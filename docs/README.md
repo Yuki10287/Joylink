@@ -1,0 +1,22 @@
+# 文档导航
+
+## 当前规格
+
+| 文档 | 用途 |
+| --- | --- |
+| [需求基线 1.0](requirements.md) | 项目目标、范围和核心规则。 |
+| [SRS 1.0](requirements/srs.md) | 开发与测试的行为依据。 |
+| [验收场景 1.0](requirements/acceptance.md) | 具体测试场景及预期结果。 |
+| [配套事项与决策索引](requirements/open-questions.md) | 交付准备、需求追溯和编号管理。 |
+
+## 运行说明
+
+- [后端](../backend/README.md)
+- [前端](../frontend/README.md)
+- [本地联调数据](../database/fixtures/README.md)
+
+运行说明随对应代码维护，业务行为按 SRS 1.0 实现和验收。
+
+## 历史资料
+
+[归档索引](archive/README.md)统一收录旧需求、旧设计、接口约定和过程记录，仅供讨论与追溯。原始参考材料和独立原型分别保留在本地 refs/ 与 prototype/。

@@ -37,7 +37,7 @@ $env:Path = "$env:JAVA_HOME\bin;$env:Path"
 
 脚本固定连接本机 `joylink` 和 `joylink_app`，避免继承意外的远程连接地址。它会在本地提示输入应用密码，在测试期间临时放入当前 PowerShell 进程环境供 Maven 子进程继承，结束后恢复或移除相关环境变量；密码不会写入项目文件或命令行参数。测试核对实际数据库名、匹配到的 MySQL 账户、16 张表以及 MyBatis 自动配置，不写入业务数据。
 
-目录查询、认证、收货地址、租赁车、订单和模拟支付接口契约分别见 `docs/catalog-api.md`、`docs/auth-api.md`、`docs/address-api.md`、`docs/cart-api.md`、`docs/order-api.md`、`docs/payment-api.md`。MyBatis XML 位于 `src/main/resources/mapper/`，后续新增查询应继续使用参数绑定，不把用户输入拼接进 SQL。认证使用服务端内存 Session；密码不写入日志或响应。
+业务行为与验收以 [SRS 1.0](../docs/requirements/srs.md) 为准；旧接口和数据库设计已收入[历史归档](../docs/archive/README.md)，仅供讨论追溯。MyBatis XML 位于 `src/main/resources/mapper/`，后续新增查询应继续使用参数绑定，不把用户输入拼接进 SQL。认证使用服务端内存 Session；密码不写入日志或响应。
 
 目录联调数据位于 `database/fixtures/catalog-demo.sql`，不会随应用启动自动执行。需要验证筛选和详情时，在 `backend` 目录运行 `.\scripts\load-catalog-fixture.ps1`；脚本只加载固定的本地演示数据，不重置已有 fixture 库存。
 

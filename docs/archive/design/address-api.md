@@ -1,5 +1,7 @@
 # JoyLink 收货地址接口约定
 
+> 历史资料，仅供讨论与追溯；开发与验收以 [SRS 1.0](../../requirements/srs.md) 为准。原位置：docs/address-api.md。
+
 版本：v0.1（2026-09-30）
 
 接口只服务当前登录顾客，使用认证阶段创建的服务端 Session。所有查询和写入都按 Session 中的用户 ID 隔离，前端不能提交或替换 `user_id`。

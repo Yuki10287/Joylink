@@ -1,0 +1,70 @@
+# Dependencies and generated output
+node_modules/
+target/
+build/
+dist/
+dist-ssr/
+coverage/
+.vite/
+.cache/
+.m2/
+*.class
+*.jar
+*.war
+
+# IDE and local workspace files
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/
+.vs/
+*.code-workspace
+.DS_Store
+Thumbs.db
+Desktop.ini
+*.swp
+*.swo
+*~
+
+# Local configuration and credentials
+.env
+.env.*
+!.env.example
+!.env.*.example
+!.env.sample
+!.env.template
+*.local
+application-local.properties
+application-local.yml
+application-local.yaml
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.keystore
+
+# Logs, temporary files and runtime data
+logs/
+*.log
+*.pid
+*.tmp
+*.temp
+runtime/
+
+# Python tooling
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+htmlcov/
+
+# Local reference inputs and out-of-scope experiments
+/refs/
+/prototype/
