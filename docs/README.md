@@ -9,6 +9,12 @@
 | [验收场景 1.0](requirements/acceptance.md) | 具体测试场景及预期结果。 |
 | [配套事项与决策索引](requirements/open-questions.md) | 交付准备、需求追溯和编号管理。 |
 
+## 系统设计
+
+| 文档 | 用途 |
+| --- | --- |
+| [系统架构设计](design/system-architecture.md) | 总体架构与技术选型，含安全、后台任务、部署拓扑及 ADR。 |
+
 ## 运行说明
 
 - [后端](../backend/README.md)
