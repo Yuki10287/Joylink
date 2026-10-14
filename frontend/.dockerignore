@@ -2,7 +2,9 @@
 **
 !package.json
 !package-lock.json
-!vite.config.js
+!vite.config.ts
+!vitest.config.ts
+!tsconfig.json
 !index.html
 !src/
 !src/**

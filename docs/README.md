@@ -26,7 +26,8 @@
 
 ## 验证记录
 
-当前整合验证：[2026-10-14 main 代码整合](verification/2026-10-14-main-integration.md)，记录整合范围、实际测试及尚未实现的目标规则。
+- [2026-10-14 工程重构](verification/2026-10-14-engineering-refactor.md)：枚举、分层、MyBatis-Plus、前端 TypeScript/模块拆分，以及数据库迁移暂缓依据。
+- [2026-10-14 main 代码整合](verification/2026-10-14-main-integration.md)：此前整合范围、实际测试及尚未实现的目标规则。
 
 ## 历史资料
 

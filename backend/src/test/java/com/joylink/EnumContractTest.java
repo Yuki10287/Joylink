@@ -36,7 +36,11 @@ class EnumContractTest {
 
     @Test
     void enumsMatchTheCurrentDatabaseCheckConstraints() throws Exception {
-        String sql = Files.readString(Path.of("../database/schema.sql"));
+        Path schema = Path.of("../database/schema.sql");
+        // The standalone backend Docker context excludes the repository-level database directory.
+        org.junit.jupiter.api.Assumptions.assumeTrue(Files.isRegularFile(schema),
+                "DDL contract check requires the complete repository; run it before building the standalone image");
+        String sql = Files.readString(schema);
         assertCodes(sql, "chk_rental_order_status", OrderStatus.values());
         assertCodes(sql, "chk_user_account_role", com.joylink.account.auth.model.AccountRole.values());
         assertCodes(sql, "chk_user_account_status", com.joylink.account.auth.model.AccountStatus.values());
