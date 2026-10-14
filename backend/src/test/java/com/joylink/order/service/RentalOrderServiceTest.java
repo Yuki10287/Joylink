@@ -39,6 +39,28 @@ class RentalOrderServiceTest {
     private OrderNumberGenerator numberGenerator;
 
     @Test
+    void listingUsesOnlyPageAndCountQueries() {
+        when(mapper.findOrdersByUserId(7L,10L,10)).thenReturn(List.of(order(900L,"JLTEST001")));
+        when(mapper.countOrdersByUserId(7L)).thenReturn(11L);
+        var page = new RentalOrderService(mapper, numberGenerator).list(7L,2,10);
+        assertThat(page.total()).isEqualTo(11L);
+        assertThat(page.items()).hasSize(1);
+        verify(mapper).findOrdersByUserId(7L,10L,10);
+        verify(mapper).countOrdersByUserId(7L);
+        org.mockito.Mockito.verifyNoMoreInteractions(mapper);
+    }
+
+    @Test
+    void invalidPageBoundsFailBeforeDatabaseAccess() {
+        var service = new RentalOrderService(mapper, numberGenerator);
+        for (int[] params : new int[][]{{0,10},{1,0},{1,51}}) {
+            assertThatThrownBy(() -> service.list(7L,params[0],params[1]))
+                    .isInstanceOf(com.joylink.order.exception.InvalidOrderRequestException.class);
+        }
+        org.mockito.Mockito.verifyNoInteractions(mapper);
+    }
+
+    @Test
     void createsPendingOrderFromCurrentCartAndClearsOnlySnapshottedItems() {
         RentalCart cart = cart(31L, 7L, 7);
         OrderCreationItemRow first = gameRow(101L, 501L, "星海远征", "12.00", "80.00", true);

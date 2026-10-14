@@ -38,6 +38,10 @@ spring:
       - org.springframework.boot.autoconfigure.security.servlet.UserDetailsServiceAutoConfiguration
       - org.springframework.boot.actuate.autoconfigure.security.servlet.ManagementWebSecurityAutoConfiguration
 
+joylink:
+  mail:
+    from: ${JOYLINK_SMTP_FROM:}
+
 server:
   port: ${SERVER_PORT:8080}
   shutdown: graceful

@@ -43,6 +43,8 @@ import com.joylink.catalog.model.CatalogQuery;
 import com.joylink.order.cart.mapper.RentalCartMapper;
 import com.joylink.order.mapper.RentalOrderMapper;
 import com.joylink.order.payment.mapper.PaymentMapper;
+import com.joylink.order.shipment.mapper.ShipmentMapper;
+import com.joylink.notification.mapper.ShipmentEmailMapper;
 import com.joylink.shared.config.MybatisPlusConfiguration;
 
 class MybatisPlusConfigurationTest {
@@ -61,7 +63,8 @@ class MybatisPlusConfigurationTest {
                             .containsExactly(context.getBean(MybatisPlusInterceptor.class));
                     for (Class<?> mapper : new Class<?>[] {UserAccountMapper.class,
                             UserAddressMapper.class, GameCatalogMapper.class, RentalCartMapper.class,
-                            RentalOrderMapper.class, PaymentMapper.class}) {
+                            RentalOrderMapper.class, PaymentMapper.class,
+                            ShipmentMapper.class, ShipmentEmailMapper.class}) {
                         assertThat(context).hasSingleBean(mapper);
                         assertThat(configuration.hasMapper(mapper)).isTrue();
                         for (var method : mapper.getDeclaredMethods()) {

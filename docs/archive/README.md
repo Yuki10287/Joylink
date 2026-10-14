@@ -19,7 +19,7 @@
 | [认证接口](design/auth-api.md) | 账户与会话约定。 |
 | [地址接口](design/address-api.md) | 地址及默认地址约定。 |
 | [租赁车接口](design/cart-api.md) | 旧租期及租赁车约定。 |
-| [订单接口](design/order-api.md) | 早期建单与订单查询约定。 |
+| [订单接口](design/order-api.md) | 旧版建单、订单查询、发货、邮件及确认收货约定。 |
 | [模拟支付接口](design/payment-api.md) | 早期支付记录及库存处理约定。 |
 | [支付宝沙箱原型说明](design/alipay-sandbox.md) | 范围外独立原型的历史运行说明；代码保留于本地 prototype/。 |
 
@@ -34,5 +34,7 @@
 | [AI 使用记录](records/ai-usage-log.md) | 当时各阶段的辅助记录。 |
 | [环境检查](records/environment.md) | 历史机器与工具环境。 |
 | [原首页快照](records/readme-before-archive.md) | 本次整理前的进度、方案和文档入口。 |
+
+main 的 2026-10-12 浏览器验收截图保留在 [evidence](records/evidence/)；按当时的旧业务规则理解，不作为 SRS 1.0 的验收证据。
 
 归档保留原日期和正文，调整了目录、文件链接及历史标识。历史环境、测试结果和进度按其记录日期理解。

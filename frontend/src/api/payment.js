@@ -1,4 +1,4 @@
-const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/$/, '')
+const API_BASE_URL = (import.meta.env?.VITE_API_BASE_URL || '').replace(/\/$/, '')
 
 /**
  * 模拟支付接口错误：保留服务端状态码和稳定业务码，供页面区分库存不足、订单状态冲突等情况。
@@ -12,16 +12,25 @@ export class PaymentApiError extends Error {
   }
 }
 
-export async function payOrder(orderId, requestNo, signal) {
+export async function payOrder(orderId, signal) {
+  const { requestNo } = await fetchPaymentRequest(orderId, signal)
+  return paymentRequest(orderId, '', 'POST', { requestNo }, signal)
+}
+
+export async function fetchPaymentRequest(orderId, signal) {
+  return paymentRequest(orderId, '/request', 'GET', undefined, signal)
+}
+
+async function paymentRequest(orderId, suffix, method, body, signal) {
   const response = await fetch(
-    `${API_BASE_URL}/api/orders/${encodeURIComponent(orderId)}/payment`,
+    `${API_BASE_URL}/api/orders/${encodeURIComponent(orderId)}/payment${suffix}`,
     {
-      method: 'POST',
+      method,
       headers: {
         Accept: 'application/json',
         'Content-Type': 'application/json',
       },
-      body: JSON.stringify({ requestNo }),
+      body: body === undefined ? undefined : JSON.stringify(body),
       credentials: 'include',
       signal,
     },

@@ -4,6 +4,13 @@
         "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.joylink.order.payment.mapper.PaymentMapper">
 
+    <select id="findRequestNoForOwner" resultType="string">
+        SELECT COALESCE(p.request_no, CONCAT('joylink-order-', o.id))
+        FROM rental_order o
+        LEFT JOIN payment_record p ON p.order_id = o.id AND p.record_type = 'PAYMENT'
+        WHERE o.id = #{orderId} AND o.user_id = #{userId}
+    </select>
+
     <resultMap id="paymentOrderMap" type="com.joylink.order.model.RentalOrder">
         <id property="id" column="id" />
         <result property="orderNo" column="order_no" />
@@ -38,23 +45,21 @@
         FOR UPDATE
     </select>
 
-    <select id="findPaymentForUpdate" resultMap="paymentRecordMap">
+    <select id="findPaymentForOrder" resultMap="paymentRecordMap">
         SELECT id, order_id, record_type, status, amount, request_no,
                attempt_count, failure_reason
         FROM payment_record
         WHERE order_id = #{orderId}
           AND record_type = 'PAYMENT'
         LIMIT 1
-        FOR UPDATE
     </select>
 
-    <select id="findPaymentByRequestNoForUpdate" resultMap="paymentRecordMap">
+    <select id="findPaymentByRequestNo" resultMap="paymentRecordMap">
         SELECT id, order_id, record_type, status, amount, request_no,
                attempt_count, failure_reason
         FROM payment_record
         WHERE request_no = #{requestNo}
         LIMIT 1
-        FOR UPDATE
     </select>
 
     <insert id="insertPayment" parameterType="com.joylink.order.payment.model.PaymentRecord"
@@ -117,6 +122,7 @@
     <update id="markPaymentSuccess">
         UPDATE payment_record
         SET status = 'SUCCESS',
+            attempt_count = attempt_count + 1,
             failure_reason = NULL,
             completed_at = CURRENT_TIMESTAMP(3)
         WHERE id = #{paymentId}

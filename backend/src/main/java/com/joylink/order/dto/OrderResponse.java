@@ -16,5 +16,8 @@ public record OrderResponse(
         LocalDateTime createdAt,
         OrderAddressResponse shippingAddress,
         List<OrderItemResponse> items,
-        List<OrderStatusHistoryResponse> statusHistory) {
+        List<OrderStatusHistoryResponse> statusHistory,
+        ShipmentResponse shipment,
+        LocalDateTime receivedAt,
+        LocalDateTime returnDueAt) {
 }

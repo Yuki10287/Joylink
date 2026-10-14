@@ -39,6 +39,15 @@ public class PaymentService {
         this.mapper = mapper;
     }
 
+    @Transactional(readOnly = true)
+    public String requestNo(long userId, long orderId) {
+        String requestNo = mapper.findRequestNoForOwner(orderId, userId);
+        if (requestNo == null) {
+            throw new PaymentOrderNotFoundException();
+        }
+        return requestNo;
+    }
+
     @Transactional
     public PaymentResult pay(long userId, long orderId, String requestNo) {
         if (userId <= 0 || orderId <= 0) {
@@ -49,13 +58,14 @@ public class PaymentService {
             throw new IllegalArgumentException("requestNo must not be blank");
         }
 
-        // 先锁订单，再锁该订单的支付记录；同一订单的并发重试因此串行化。
+        // 订单锁串行化同一订单的支付。支付记录用普通读取，避免未存在记录的间隙锁互锁；
+        // 跨订单的请求号竞争由唯一键约束处理。
         RentalOrder order = mapper.findOrderByIdAndUserIdForUpdate(orderId, userId);
         if (order == null) {
             throw new PaymentOrderNotFoundException();
         }
 
-        PaymentRecord payment = mapper.findPaymentForUpdate(orderId);
+        PaymentRecord payment = mapper.findPaymentForOrder(orderId);
         if (payment != null) {
             if (!normalizedRequestNo.equals(payment.getRequestNo())) {
                 throw new PaymentRequestConflictException();
@@ -64,7 +74,7 @@ public class PaymentService {
                 return PaymentResult.success(response(order, payment, SUCCESS, order.getStatus()));
             }
         } else {
-            PaymentRecord requestRecord = mapper.findPaymentByRequestNoForUpdate(normalizedRequestNo);
+            PaymentRecord requestRecord = mapper.findPaymentByRequestNo(normalizedRequestNo);
             if (requestRecord != null) {
                 throw new PaymentRequestConflictException();
             }

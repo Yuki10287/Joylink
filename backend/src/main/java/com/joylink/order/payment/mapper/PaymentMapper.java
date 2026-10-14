@@ -15,12 +15,14 @@ import com.joylink.order.payment.model.PaymentRecord;
 @Mapper
 public interface PaymentMapper {
 
+    String findRequestNoForOwner(@Param("orderId") long orderId, @Param("userId") long userId);
+
     RentalOrder findOrderByIdAndUserIdForUpdate(@Param("orderId") long orderId,
             @Param("userId") long userId);
 
-    PaymentRecord findPaymentForUpdate(@Param("orderId") long orderId);
+    PaymentRecord findPaymentForOrder(@Param("orderId") long orderId);
 
-    PaymentRecord findPaymentByRequestNoForUpdate(@Param("requestNo") String requestNo);
+    PaymentRecord findPaymentByRequestNo(@Param("requestNo") String requestNo);
 
     int insertPayment(PaymentRecord payment);
 

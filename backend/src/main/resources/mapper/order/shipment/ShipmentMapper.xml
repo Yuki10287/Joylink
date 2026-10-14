@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.joylink.order.shipment.mapper.ShipmentMapper">
+    <sql id="columns">
+        id, order_no, user_id, status, rental_days, rent_amount, deposit_amount,
+        payable_amount, created_at, outbound_carrier, outbound_tracking_no, shipped_at
+    </sql>
+    <select id="list" resultType="com.joylink.order.model.RentalOrder">
+        SELECT <include refid="columns"/> FROM rental_order
+        <if test="status != null">WHERE status = #{status}</if>
+        ORDER BY created_at DESC, id DESC LIMIT #{size} OFFSET #{offset}
+    </select>
+    <select id="count" resultType="long">
+        SELECT COUNT(*) FROM rental_order
+        <if test="status != null">WHERE status = #{status}</if>
+    </select>
+    <select id="find" resultType="com.joylink.order.model.RentalOrder">
+        SELECT <include refid="columns"/> FROM rental_order WHERE id = #{orderId}
+    </select>
+    <select id="lock" resultType="com.joylink.order.model.RentalOrder">
+        SELECT <include refid="columns"/> FROM rental_order WHERE id = #{orderId} FOR UPDATE
+    </select>
+    <update id="ship">
+        UPDATE rental_order SET status = 'SHIPPED', outbound_carrier = #{carrier},
+            outbound_tracking_no = #{trackingNo}, shipped_at = CURRENT_TIMESTAMP(3),
+            version = version + 1
+        WHERE id = #{orderId} AND status = 'PENDING_SHIPMENT'
+    </update>
+    <insert id="insertHistory">
+        INSERT INTO order_status_history
+            (order_id, from_status, to_status, operator_type, operator_user_id, reason)
+        VALUES (#{orderId}, 'PENDING_SHIPMENT', 'SHIPPED', 'ADMIN', #{adminId}, '管理员录入物流并发货')
+    </insert>
+    <insert id="insertAudit">
+        INSERT INTO operation_log (log_type, actor_user_id, action, target_type, target_id, result, detail_json)
+        VALUES ('ADMIN_OPERATION', #{adminId}, 'SHIP_ORDER', 'RENTAL_ORDER', #{orderId}, 'SUCCESS',
+            JSON_OBJECT('carrier', #{carrier}, 'trackingNo', #{trackingNo}))
+    </insert>
+    <insert id="queueEmail">
+        INSERT INTO email_record (order_id, email_type, recipient, subject, status)
+        SELECT ro.id, 'SHIPMENT_CONFIRMATION', ua.email,
+            CONCAT('JoyLink 订单 ', ro.order_no, ' 已发货'), 'PENDING'
+        FROM rental_order ro JOIN user_account ua ON ua.id = ro.user_id
+        WHERE ro.id = #{orderId}
+    </insert>
+</mapper>

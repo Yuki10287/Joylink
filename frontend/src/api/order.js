@@ -1,4 +1,4 @@
-const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/$/, '')
+const API_BASE_URL = (import.meta.env?.VITE_API_BASE_URL || '').replace(/\/$/, '')
 
 /**
  * 订单接口错误：保留 HTTP 状态码和服务端稳定错误码，供页面显示简短提示。
@@ -12,7 +12,7 @@ export class OrderApiError extends Error {
   }
 }
 
-async function requestJson(path, { method = 'GET', body, signal } = {}) {
+export async function requestJson(path, { method = 'GET', body, signal } = {}) {
   const headers = { Accept: 'application/json' }
   if (body !== undefined) {
     headers['Content-Type'] = 'application/json'
@@ -59,10 +59,14 @@ export function createOrder(addressId, signal) {
   })
 }
 
-export function fetchOrders(signal) {
-  return requestJson('/api/orders', { signal })
+export function fetchOrders(page = 1, size = 10, signal) {
+  return requestJson(`/api/orders?page=${page}&size=${size}`, { signal })
 }
 
 export function fetchOrder(orderId, signal) {
   return requestJson(`/api/orders/${encodeURIComponent(orderId)}`, { signal })
+}
+
+export function confirmOrderReceipt(orderId, signal) {
+  return requestJson(`/api/orders/${encodeURIComponent(orderId)}/receipt`, { method: 'POST', signal })
 }

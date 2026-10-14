@@ -14,6 +14,11 @@
         <result property="depositAmount" column="deposit_amount" />
         <result property="payableAmount" column="payable_amount" />
         <result property="createdAt" column="created_at" />
+        <result property="outboundCarrier" column="outbound_carrier" />
+        <result property="outboundTrackingNo" column="outbound_tracking_no" />
+        <result property="shippedAt" column="shipped_at" />
+        <result property="receivedAt" column="received_at" />
+        <result property="returnDueAt" column="return_due_at" />
     </resultMap>
 
     <resultMap id="orderAddressMap" type="com.joylink.order.mapper.model.OrderAddressRow">
@@ -141,16 +146,40 @@
         FROM rental_order
         WHERE user_id = #{userId}
         ORDER BY created_at DESC, id DESC
+        LIMIT #{size} OFFSET #{offset}
+    </select>
+
+    <select id="countOrdersByUserId" resultType="long">
+        SELECT COUNT(*) FROM rental_order WHERE user_id = #{userId}
     </select>
 
     <select id="findOrderByIdAndUserId" resultMap="orderMap">
         SELECT id, order_no, user_id, status, rental_days, rent_amount, deposit_amount,
-               payable_amount, created_at
+               payable_amount, created_at, outbound_carrier, outbound_tracking_no, shipped_at,
+               received_at, return_due_at
         FROM rental_order
         WHERE id = #{orderId}
           AND user_id = #{userId}
         LIMIT 1
     </select>
+
+    <select id="lockOwnedOrder" resultMap="orderMap">
+        SELECT id, user_id, status, received_at, return_due_at FROM rental_order
+        WHERE id = #{orderId} AND user_id = #{userId} FOR UPDATE
+    </select>
+
+    <update id="confirmReceipt">
+        UPDATE rental_order SET status = 'RENTING', received_at = CURRENT_TIMESTAMP(3),
+            return_due_at = DATE_ADD(CURRENT_TIMESTAMP(3), INTERVAL rental_days DAY),
+            version = version + 1
+        WHERE id = #{orderId} AND user_id = #{userId} AND status = 'SHIPPED'
+    </update>
+
+    <insert id="insertReceiptHistory">
+        INSERT INTO order_status_history
+            (order_id, from_status, to_status, operator_type, operator_user_id, reason)
+        VALUES (#{orderId}, 'SHIPPED', 'RENTING', 'CUSTOMER', #{userId}, '顾客确认收货，开始租期')
+    </insert>
 
     <select id="findShippingAddressByOrderId" resultMap="orderAddressMap">
         SELECT receiver_name, phone, province, city, district, detail, postal_code

@@ -1,6 +1,7 @@
 <!-- AI 辅助：本页交互骨架经 Codex 协助整理，目录与认证契约和业务范围由项目使用者确认。 -->
 <script setup>
-import { computed, onMounted, reactive, ref } from 'vue'
+import { computed, onMounted, onUnmounted, reactive, ref, watch } from 'vue'
+import { allowedView, viewFromHash } from './api/navigation'
 
 import { fetchGameById, fetchGames } from './api/catalog'
 import { AuthApiError, fetchCurrentUser, login, logout, register } from './api/auth'
@@ -19,8 +20,9 @@ import {
   setDefaultAddress,
   updateAddress,
 } from './api/address'
-import { OrderApiError, createOrder, fetchOrders } from './api/order'
+import { OrderApiError, createOrder, fetchOrders, fetchOrder, confirmOrderReceipt } from './api/order'
 import { PaymentApiError, payOrder } from './api/payment'
+import AdminOrders from './components/AdminOrders.vue'
 
 const DEFAULT_PAGE_SIZE = 12
 
@@ -52,6 +54,21 @@ const authForm = reactive({
 })
 const currentUser = ref(null)
 const authChecking = ref(true)
+const activeView = ref(viewFromHash(window.location.hash))
+const viewTitles = { catalog: '卡带库', cart: '我的租赁车', orders: '我的订单', account: '账户与地址', admin: '管理后台' }
+function navigate(view) {
+  window.location.hash = `/${allowedView(view, currentUser.value, authChecking.value)}`
+}
+function syncView() {
+  activeView.value = allowedView(viewFromHash(window.location.hash), currentUser.value, authChecking.value)
+  closeDetail()
+  window.scrollTo({ top: 0 })
+}
+watch([currentUser, authChecking], () => {
+  const requested = viewFromHash(window.location.hash)
+  const permitted = allowedView(requested, currentUser.value, authChecking.value)
+  if (permitted !== requested) navigate(permitted)
+})
 const authLoading = ref(false)
 const authError = ref('')
 const authSuccess = ref('')
@@ -75,7 +92,13 @@ const ordersError = ref('')
 const orderNotice = ref('')
 const orderAction = ref('')
 const paymentAction = ref('')
-const paymentRequests = reactive({})
+const orderPage = ref(1)
+const orderTotal = ref(0)
+const orderDetails = reactive({})
+const orderDetailLoading = ref(null)
+const receiptConfirmId = ref(null)
+const receiptAction = ref(null)
+let receiptController
 
 let listController
 let detailController
@@ -214,6 +237,7 @@ function formatLanguages(languages) {
 function cartErrorMessage(error) {
   if (error instanceof CartApiError) {
     if (error.code === 'AUTHENTICATION_REQUIRED' || error.status === 401) {
+      expireSession()
       return '请先登录后使用租赁车。'
     }
     if (error.code === 'GAME_NOT_RENTABLE') {
@@ -293,6 +317,8 @@ async function addToCart(game) {
   clearCartMessages()
   if (!currentUser.value) {
     cartNotice.value = '请先登录后加入租赁车。'
+    closeDetail()
+    navigate('account')
     return
   }
   if (!game?.id || cartGameIds.value.has(Number(game.id))) {
@@ -367,6 +393,7 @@ function createEmptyAddressForm() {
 function addressErrorMessage(error) {
   if (error instanceof AddressApiError) {
     if (error.code === 'AUTHENTICATION_REQUIRED' || error.status === 401) {
+      expireSession()
       return '请先登录后管理收货地址。'
     }
     if (error.code === 'INVALID_ADDRESS_REQUEST' || error.status === 400) {
@@ -577,7 +604,11 @@ async function removeAddress(address) {
 
 function orderErrorMessage(error) {
   if (error instanceof OrderApiError) {
+    if (error.code === 'RECEIPT_STATE_CONFLICT') {
+      return '订单状态已变化，当前不能确认收货，请刷新订单核对。'
+    }
     if (error.code === 'AUTHENTICATION_REQUIRED' || error.status === 401) {
+      expireSession()
       return '请先登录后查看订单。'
     }
     if (error.code === 'INVALID_ORDER_REQUEST' || error.status === 400) {
@@ -603,13 +634,14 @@ function orderErrorMessage(error) {
 function paymentErrorMessage(error) {
   if (error instanceof PaymentApiError) {
     if (error.code === 'AUTHENTICATION_REQUIRED' || error.status === 401) {
+      expireSession()
       return '登录状态已失效，请重新登录后支付。'
     }
     if (error.code === 'INSUFFICIENT_STOCK') {
       return '库存不足，订单仍为待支付；补充库存后可以再次尝试。'
     }
     if (error.code === 'PAYMENT_REQUEST_CONFLICT') {
-      return '该订单已有不同的支付尝试，请刷新订单后重试。'
+      return '支付请求发生冲突，请重新点击模拟支付以获取当前请求号。'
     }
     if (error.code === 'PAYMENT_ORDER_STATE_CONFLICT') {
       return '订单状态已经变化，请刷新订单列表。'
@@ -625,17 +657,34 @@ function paymentErrorMessage(error) {
   return error?.message || '模拟支付暂时无法完成，请稍后重试。'
 }
 
-function requestNoForOrder(order) {
-  const key = String(order?.id || '')
-  if (!key) {
-    return ''
+async function receiveOrder(order) {
+  if (!currentUser.value || receiptAction.value !== null || orderDetailLoading.value !== null || order.status !== 'SHIPPED' || receiptConfirmId.value !== order.id) return
+  const userId = currentUser.value.id
+  const request = new AbortController()
+  receiptController = request
+  receiptAction.value = order.id
+  clearOrderMessages()
+  try {
+    const result = await confirmOrderReceipt(order.id, request.signal)
+    if (request.signal.aborted || currentUser.value?.id !== userId) return
+    const row = orders.value.find((item) => item.id === order.id)
+    if (row) {
+      row.status = result.status
+      orderDetails[order.id] = result
+    }
+    receiptConfirmId.value = null
+    orderNotice.value = `订单 ${result.orderNo} 已确认收货，租期已开始。请于 ${formatOrderDate(result.returnDueAt)} 前归还。`
+  } catch (error) {
+    if (!request.signal.aborted && currentUser.value?.id === userId) {
+      ordersError.value = error instanceof OrderApiError ? orderErrorMessage(error)
+        : '确认结果尚未核实，请刷新订单查看；重复确认不会重置租期。'
+    }
+  } finally {
+    if (receiptController === request) {
+      receiptAction.value = null
+      receiptController = undefined
+    }
   }
-  if (!paymentRequests[key]) {
-    const randomPart = globalThis.crypto?.randomUUID?.()
-      || `${Date.now()}-${Math.random().toString(16).slice(2)}`
-    paymentRequests[key] = `joylink-${randomPart}`.slice(0, 64)
-  }
-  return paymentRequests[key]
 }
 
 async function payPendingOrder(order) {
@@ -648,8 +697,7 @@ async function payPendingOrder(order) {
   paymentController = new AbortController()
   paymentAction.value = `pay:${order.id}`
   try {
-    const requestNo = requestNoForOrder(order)
-    const result = await payOrder(order.id, requestNo, paymentController.signal)
+    const result = await payOrder(order.id, paymentController.signal)
     orderNotice.value = result?.orderNo
       ? `订单 ${result.orderNo} 支付成功，已进入待发货。`
       : '模拟支付成功，订单已进入待发货。'
@@ -657,7 +705,6 @@ async function payPendingOrder(order) {
   } catch (error) {
     if (error.name !== 'AbortError') {
       ordersError.value = paymentErrorMessage(error)
-      // 保留当前订单的请求号，库存补充后可用同一请求号重试。
       await loadOrders({ silent: true })
     }
   } finally {
@@ -665,7 +712,8 @@ async function payPendingOrder(order) {
   }
 }
 
-async function loadOrders({ silent = false } = {}) {
+async function loadOrders({ silent = false, page = orderPage.value } = {}) {
+  receiptConfirmId.value = null
   if (!currentUser.value) {
     orders.value = []
     ordersError.value = ''
@@ -683,8 +731,11 @@ async function loadOrders({ silent = false } = {}) {
   }
 
   try {
-    const result = await fetchOrders(orderController.signal)
-    orders.value = Array.isArray(result) ? result : []
+    const result = await fetchOrders(page, 10, orderController.signal)
+    orders.value = result.items
+    orderPage.value = result.page
+    orderTotal.value = result.total
+    Object.keys(orderDetails).forEach((key) => delete orderDetails[key])
   } catch (error) {
     if (error.name !== 'AbortError') {
       orders.value = []
@@ -698,6 +749,23 @@ async function loadOrders({ silent = false } = {}) {
 function clearOrderMessages() {
   ordersError.value = ''
   orderNotice.value = ''
+}
+
+async function toggleOrderDetails(order) {
+  if (orderDetails[order.id]) {
+    delete orderDetails[order.id]
+    return
+  }
+  const userId = currentUser.value?.id
+  orderDetailLoading.value = order.id
+  try {
+    const detail = await fetchOrder(order.id)
+    if (currentUser.value?.id === userId) orderDetails[order.id] = detail
+  } catch (error) {
+    ordersError.value = orderErrorMessage(error)
+  } finally {
+    orderDetailLoading.value = null
+  }
 }
 
 async function createPendingOrder() {
@@ -723,7 +791,8 @@ async function createPendingOrder() {
     orderNotice.value = result?.orderNo
       ? `订单 ${result.orderNo} 已创建，当前状态为待支付。`
       : '待支付订单已创建。'
-    await Promise.all([loadCart({ silent: true }), loadOrders({ silent: true })])
+    await Promise.all([loadCart({ silent: true }), loadOrders({ silent: true, page: 1 })])
+    if (currentUser.value) navigate('orders')
   } catch (error) {
     if (error.name !== 'AbortError') {
       ordersError.value = orderErrorMessage(error)
@@ -926,7 +995,9 @@ async function submitAuth() {
       await loadOrders({ silent: true })
       authForm.password = ''
       authForm.confirmPassword = ''
-      authSuccess.value = `登录成功，欢迎回来，${currentUser.value.nickname}。`
+      if (currentUser.value) {
+        authSuccess.value = `登录成功，欢迎回来，${currentUser.value.nickname}。`
+      }
     }
   } catch (error) {
     if (error.name !== 'AbortError') {
@@ -937,38 +1008,55 @@ async function submitAuth() {
   }
 }
 
+function clearAuthenticatedState() {
+  receiptController?.abort()
+  receiptController = undefined
+  receiptAction.value = null
+  receiptConfirmId.value = null
+  cartController?.abort()
+  cartController = undefined
+  addressController?.abort()
+  addressController = undefined
+  orderController?.abort()
+  orderController = undefined
+  orderCreateController?.abort()
+  orderCreateController = undefined
+  paymentController?.abort()
+  paymentController = undefined
+  currentUser.value = null
+  cart.value = null
+  addresses.value = []
+  selectedAddressId.value = ''
+  orders.value = []
+  ordersError.value = ''
+  orderAction.value = ''
+  paymentAction.value = ''
+  orderPage.value = 1
+  orderTotal.value = 0
+  Object.keys(orderDetails).forEach((key) => delete orderDetails[key])
+  clearCartMessages()
+  clearAddressMessages()
+  clearOrderMessages()
+  closeAddressForm()
+  authMode.value = 'login'
+  authForm.password = ''
+  authForm.confirmPassword = ''
+}
+
+function expireSession() {
+  clearAuthenticatedState()
+  authSuccess.value = ''
+  authError.value = '登录状态已失效，请重新登录。'
+  navigate('account')
+}
+
 async function logoutCurrentUser() {
   authError.value = ''
   authSuccess.value = ''
   authLoading.value = true
   try {
     await logout()
-    cartController?.abort()
-    cartController = undefined
-    addressController?.abort()
-    addressController = undefined
-    orderController?.abort()
-    orderController = undefined
-    orderCreateController?.abort()
-    orderCreateController = undefined
-    paymentController?.abort()
-    paymentController = undefined
-    currentUser.value = null
-    cart.value = null
-    addresses.value = []
-    selectedAddressId.value = ''
-    orders.value = []
-    ordersError.value = ''
-    orderAction.value = ''
-    paymentAction.value = ''
-    Object.keys(paymentRequests).forEach((key) => delete paymentRequests[key])
-    clearCartMessages()
-    clearAddressMessages()
-    clearOrderMessages()
-    closeAddressForm()
-    authMode.value = 'login'
-    authForm.password = ''
-    authForm.confirmPassword = ''
+    clearAuthenticatedState()
     authSuccess.value = '已退出登录。'
   } catch (error) {
     authError.value = authErrorMessage(error)
@@ -978,23 +1066,62 @@ async function logoutCurrentUser() {
 }
 
 onMounted(() => {
+  window.addEventListener('hashchange', syncView)
   loadGames()
   refreshCurrentUser()
 })
+onUnmounted(() => window.removeEventListener('hashchange', syncView))
 </script>
 
 <template>
-  <main class="catalog-shell">
-    <header class="catalog-header">
-      <div>
-        <p class="brand">JoyLink</p>
-        <h1 id="page-title">Switch 卡带目录</h1>
-        <p class="subtitle">先找到想玩的，再决定是否租回家。</p>
+  <div class="joylink-site">
+    <a class="skip-link" href="#main-content" @click.prevent="$refs.mainContent.focus()">跳到主要内容</a>
+    <header class="site-header">
+      <div class="site-header-inner">
+        <a class="site-logo" href="#/catalog" aria-label="JoyLink 首页"><span class="logo-mark" aria-hidden="true">J<span>•</span></span>JoyLink<span class="logo-caption">卡带租赁</span></a>
+        <nav class="site-nav" aria-label="主导航">
+          <a href="#/catalog" :aria-current="activeView === 'catalog' ? 'page' : undefined">卡带库</a>
+          <a href="#/cart" :aria-current="activeView === 'cart' ? 'page' : undefined">租赁车<span v-if="cartItemCount" class="nav-count">{{ cartItemCount }}</span></a>
+          <a href="#/orders" :aria-current="activeView === 'orders' ? 'page' : undefined">我的订单</a>
+          <a v-if="currentUser?.role === 'ADMIN'" href="#/admin" :aria-current="activeView === 'admin' ? 'page' : undefined">管理后台</a>
+        </nav>
+        <a class="account-link" href="#/account" :aria-current="activeView === 'account' ? 'page' : undefined"><span class="account-dot" aria-hidden="true"></span>{{ authChecking ? '账户' : currentUser ? currentUser.nickname : '登录 / 注册' }}</a>
       </div>
-      <span class="readonly-badge">租赁准备</span>
     </header>
+    <main id="main-content" ref="mainContent" tabindex="-1" class="catalog-shell">
+    <section v-show="activeView === 'catalog'" class="catalog-hero" aria-labelledby="page-title">
+      <div class="hero-copy">
+        <p class="eyebrow">LESS TO BUY. MORE TO PLAY.</p>
+        <h1 id="page-title">下一段冒险，<br>不必买下。</h1>
+        <p class="hero-description">想玩的卡带，租来试试。<br>在 JoyLink，让每一次好奇都有新的开始。</p>
+        <a class="hero-cta" href="#catalog-browse" @click.prevent="$refs.catalogBrowse.scrollIntoView({ behavior: 'smooth' })">发现想玩的游戏 <span aria-hidden="true">↗</span></a>
+        <p class="hero-note">Switch 实体卡带 · 3 / 7 / 14 天灵活租期</p>
+      </div>
+      <div class="hero-art" aria-hidden="true">
+        <span class="art-orbit"></span><span class="art-spark">✳</span>
+        <div class="art-ticket"><span>NEW ADVENTURE</span><strong>随时，开玩。</strong><span>YOUR NEXT PLAY / JOYLINK</span></div>
+        <svg class="console-art" viewBox="0 0 480 290" fill="none">
+          <rect x="24" y="66" width="432" height="186" rx="45" fill="#242b30"/>
+          <path d="M69 66H92V252H69C44 252 24 232 24 207V111C24 86 44 66 69 66Z" fill="#ef725d"/>
+          <path d="M388 66H411C436 66 456 86 456 111V207C456 232 436 252 411 252H388V66Z" fill="#c3d3bb"/>
+          <rect x="104" y="80" width="272" height="158" rx="9" fill="#ece9d9"/>
+          <circle cx="282" cy="117" r="23" fill="#efba66"/>
+          <path d="M104 211L171 128L258 226L322 164L376 221V238H104Z" fill="#8b9d86"/>
+          <path d="M104 227L218 175L296 238H104Z" fill="#485f52"/>
+          <circle cx="58" cy="117" r="16" fill="#343a3c"/><path d="M48 180H68M58 170V190" stroke="#343a3c" stroke-width="8" stroke-linecap="round"/>
+          <circle cx="422" cy="197" r="16" fill="#343a3c"/><g fill="#343a3c"><circle cx="422" cy="110" r="6"/><circle cx="422" cy="140" r="6"/><circle cx="407" cy="125" r="6"/><circle cx="437" cy="125" r="6"/></g>
+        </svg>
+        <span class="art-caption">借一份快乐，开启新世界。</span>
+      </div>
+    </section>
+    <div v-show="activeView === 'catalog'" class="rental-steps" aria-label="租赁流程"><span><b>01</b> 挑选喜欢的卡带</span><span><b>02</b> 选择租期并下单</span><span><b>03</b> 确认收货，开始畅玩</span></div>
+    <header v-if="activeView !== 'catalog'" class="page-heading"><p class="eyebrow">JOYLINK / {{ activeView.toUpperCase() }}</p><h1>{{ viewTitles[activeView] }}</h1><a href="#/catalog">← 继续挑选卡带</a></header>
+    <div v-if="!currentUser && !authChecking && ['cart', 'orders'].includes(activeView)" class="signin-prompt"><p>登录后，把想玩的卡带和租赁记录留在这里。</p><a href="#/account" class="hero-cta">登录 / 注册 →</a></div>
+    <div v-if="activeView === 'catalog' && (cartNotice || cartError)" class="site-notice" role="status"><span>{{ cartError || cartNotice }}</span><a href="#/cart">查看租赁车 →</a></div>
+    <div v-if="activeView === 'orders' && orderNotice" class="site-notice" role="status">{{ orderNotice }}</div>
+    <p v-if="activeView === 'orders' && ordersError && orderList.length" class="auth-message auth-error" role="alert">{{ ordersError }}</p>
 
-    <section class="auth-panel" aria-labelledby="auth-title">
+    <section v-show="activeView === 'account'" class="auth-panel" aria-labelledby="auth-title">
       <div class="section-heading auth-heading">
         <div>
           <p class="eyebrow">ACCOUNT</p>
@@ -1008,7 +1135,7 @@ onMounted(() => {
       <div v-else-if="currentUser" class="auth-session">
         <div>
           <p class="auth-user-name">{{ currentUser.nickname }}</p>
-          <p class="auth-user-meta">{{ currentUser.email }} · {{ currentUser.role }}</p>
+          <p class="auth-user-meta">{{ currentUser.email }} · {{ currentUser.role === 'ADMIN' ? '管理员' : '顾客' }}</p>
         </div>
         <button class="secondary-button auth-action" type="button" :disabled="authLoading" @click="logoutCurrentUser">
           {{ authLoading ? '处理中…' : '退出登录' }}
@@ -1101,7 +1228,10 @@ onMounted(() => {
       <p v-if="authSuccess" class="auth-message auth-success" role="status">{{ authSuccess }}</p>
     </section>
 
-    <section class="cart-panel" aria-labelledby="cart-title">
+    <AdminOrders v-if="currentUser?.role === 'ADMIN' && activeView === 'admin'" :key="currentUser.id"
+      @session-expired="expireSession" @permission-denied="refreshCurrentUser" />
+
+    <section v-show="activeView === 'cart'" class="cart-panel" aria-labelledby="cart-title">
       <div class="section-heading cart-heading">
         <div>
           <p class="eyebrow">RENTAL CART</p>
@@ -1181,7 +1311,7 @@ onMounted(() => {
       <p v-if="cartNotice" class="cart-message cart-success" role="status">{{ cartNotice }}</p>
     </section>
 
-    <section class="address-panel" aria-labelledby="address-title">
+    <section v-show="activeView === 'account' && currentUser" class="address-panel" aria-labelledby="address-title">
       <div class="section-heading address-heading">
         <div>
           <p class="eyebrow">SHIPPING ADDRESS</p>
@@ -1319,7 +1449,7 @@ onMounted(() => {
       <p v-if="addressNotice" class="address-message address-success" role="status">{{ addressNotice }}</p>
     </section>
 
-    <section class="order-panel" aria-labelledby="order-create-title">
+    <section v-show="activeView === 'cart' && currentUser" class="order-panel" aria-labelledby="order-create-title">
       <div class="section-heading order-heading">
         <div>
           <p class="eyebrow">CHECKOUT</p>
@@ -1345,6 +1475,7 @@ onMounted(() => {
                   {{ address.isDefault ? '（默认）' : '' }}
                 </option>
               </select>
+              <a class="inline-link" href="#/account">管理收货地址 →</a>
             </label>
 
             <div class="order-cart-preview">
@@ -1376,7 +1507,7 @@ onMounted(() => {
 
         <div v-else class="order-empty-address">
           <p class="state-title">请先添加收货地址</p>
-          <p>订单会保存下单时的地址快照，请在上方地址区新增地址后继续。</p>
+          <p>订单会保存下单时的地址快照。<a href="#/account">前往账户添加收货地址 →</a></p>
         </div>
       </template>
 
@@ -1384,13 +1515,14 @@ onMounted(() => {
       <p v-if="orderNotice" class="order-message order-success" role="status">{{ orderNotice }}</p>
     </section>
 
-    <section class="orders-panel" aria-labelledby="orders-title">
+    <section v-show="activeView === 'orders'" class="orders-panel" aria-labelledby="orders-title">
       <div class="section-heading orders-heading">
         <div>
           <p class="eyebrow">MY ORDERS</p>
-          <h2 id="orders-title">我的订单</h2>
+          <h2 id="orders-title">租赁记录</h2>
         </div>
         <p class="section-hint">订单金额和地址均为下单时快照</p>
+        <button v-if="currentUser" class="secondary-button" type="button" :disabled="ordersLoading || receiptAction !== null" @click="loadOrders()">刷新订单</button>
       </div>
 
       <div v-if="!currentUser" class="orders-guest">
@@ -1414,10 +1546,32 @@ onMounted(() => {
             </span>
           </div>
           <div class="order-card-body">
-            <p><span>条目</span>{{ orderItemsLabel(order) }}</p>
             <p><span>租期</span>{{ order.rentalDays || '—' }} 天</p>
             <p><span>应付</span><strong>{{ formatMoney(order.payableAmount) }}</strong></p>
-            <p class="order-address-snapshot"><span>地址</span>{{ orderAddressLabel(order.shippingAddress) }}</p>
+            <button class="secondary-button" type="button" :disabled="orderDetailLoading !== null || receiptAction !== null" @click="toggleOrderDetails(order)">
+              {{ orderDetailLoading === order.id ? '读取中…' : orderDetails[order.id] ? '收起详情' : '查看详情' }}
+            </button>
+            <template v-if="orderDetails[order.id]">
+              <p><span>条目</span>{{ orderItemsLabel(orderDetails[order.id]) }}</p>
+              <p class="order-address-snapshot"><span>地址</span>{{ orderAddressLabel(orderDetails[order.id].shippingAddress) }}</p>
+              <template v-if="orderDetails[order.id].shipment">
+                <p><span>物流公司</span>{{ orderDetails[order.id].shipment.carrier }}</p>
+                <p><span>物流单号</span>{{ orderDetails[order.id].shipment.trackingNo }}</p>
+                <p><span>发货时间</span>{{ formatOrderDate(orderDetails[order.id].shipment.shippedAt) }}</p>
+              </template>
+              <template v-if="orderDetails[order.id].receivedAt">
+                <p><span>确认收货</span>{{ formatOrderDate(orderDetails[order.id].receivedAt) }}</p>
+                <p><span>归还截止</span>{{ formatOrderDate(orderDetails[order.id].returnDueAt) }}</p>
+              </template>
+            </template>
+          </div>
+          <div v-if="order.status === 'SHIPPED'" class="order-card-actions">
+            <template v-if="receiptConfirmId === order.id">
+              <span>请确认已收到卡带。提交后开始计算 {{ order.rentalDays }} 天租期。</span>
+              <button class="primary-button" type="button" :disabled="receiptAction !== null || orderDetailLoading !== null" @click="receiveOrder(order)">{{ receiptAction === order.id ? '确认中…' : '已收到，开始租期' }}</button>
+              <button class="secondary-button" type="button" :disabled="receiptAction !== null" @click="receiptConfirmId = null">取消</button>
+            </template>
+            <button v-else class="primary-button" type="button" :disabled="receiptAction !== null || orderDetailLoading !== null" @click="receiptConfirmId = order.id">确认收货</button>
           </div>
           <div v-if="order.status === 'PENDING_PAYMENT'" class="order-card-actions">
             <button
@@ -1436,15 +1590,20 @@ onMounted(() => {
         <p class="state-title">还没有订单</p>
         <p>确认下单后，待支付订单会显示在这里。</p>
       </div>
+      <div v-if="currentUser && orderTotal > 0" class="order-card-actions">
+        <button class="secondary-button" type="button" :disabled="ordersLoading || receiptAction !== null || orderPage <= 1" @click="loadOrders({ page: orderPage - 1 })">上一页</button>
+        <span>第 {{ orderPage }} / {{ Math.ceil(orderTotal / 10) }} 页，共 {{ orderTotal }} 笔</span>
+        <button class="secondary-button" type="button" :disabled="ordersLoading || receiptAction !== null || orderPage * 10 >= orderTotal" @click="loadOrders({ page: orderPage + 1 })">下一页</button>
+      </div>
     </section>
 
-    <section class="filter-panel" aria-labelledby="filter-title">
+    <section v-show="activeView === 'catalog'" id="catalog-browse" ref="catalogBrowse" class="filter-panel" aria-labelledby="filter-title">
       <div class="section-heading">
         <div>
           <p class="eyebrow">CATALOG</p>
-          <h2 id="filter-title">查找卡带</h2>
+          <h2 id="filter-title">找到你的下一款游戏</h2>
         </div>
-        <p class="section-hint">当前只读取公开、在架的游戏目录</p>
+        <p class="section-hint">按喜好挑选，按自己的节奏玩。</p>
       </div>
 
       <form class="filter-form" @submit.prevent="applyFilters">
@@ -1458,7 +1617,7 @@ onMounted(() => {
           />
         </label>
 
-        <label>
+        <details class="advanced-filters"><summary>更多筛选</summary><div class="advanced-fields"><label>
           <span>分类 ID</span>
           <input v-model="filters.categoryId" type="number" min="1" inputmode="numeric" placeholder="可选" />
         </label>
@@ -1472,6 +1631,7 @@ onMounted(() => {
           <span>支持人数</span>
           <input v-model="filters.players" type="number" min="1" inputmode="numeric" placeholder="可选" />
         </label>
+        </div></details>
 
         <label class="checkbox-field">
           <input v-model="filters.availableOnly" type="checkbox" />
@@ -1489,11 +1649,10 @@ onMounted(() => {
       </form>
     </section>
 
-    <section class="results-section" aria-live="polite" aria-labelledby="results-title">
+    <section v-show="activeView === 'catalog'" class="results-section" aria-live="polite" aria-labelledby="results-title">
       <div class="results-heading">
         <div>
-          <p class="eyebrow">RESULTS</p>
-          <h2 id="results-title">可浏览卡带</h2>
+          <h2 id="results-title">{{ hasActiveFilters ? '筛选结果' : '在架卡带' }}</h2>
         </div>
         <p v-if="!loading && !errorMessage" class="result-count">共 {{ total }} 条</p>
       </div>
@@ -1598,9 +1757,13 @@ onMounted(() => {
             >
               {{ cartButtonLabel(selectedGame) }}
             </button>
+            <p v-if="cartError || cartNotice" class="auth-message" role="status">{{ cartError || cartNotice }}</p>
+            <a v-if="isInCart(selectedGame)" class="inline-link" href="#/cart">前往租赁车 →</a>
           </div>
         </div>
       </section>
     </div>
   </main>
+  <footer class="site-footer"><a class="footer-brand" href="#/catalog">JoyLink<span>让好游戏，连接下一份快乐。</span></a><p>Switch 卡带租赁平台 · 课程项目</p><a href="#/account">账户与收货地址 ↗</a></footer>
+  </div>
 </template>

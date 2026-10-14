@@ -1,7 +1,6 @@
 package com.joylink.order.cart.controller;
 
 import jakarta.servlet.http.HttpServletRequest;
-import jakarta.servlet.http.HttpSession;
 import jakarta.validation.Valid;
 
 import org.springframework.http.HttpStatus;
@@ -15,11 +14,10 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import com.joylink.account.auth.controller.AuthController;
+import com.joylink.account.auth.service.CurrentUser;
 import com.joylink.order.cart.dto.AddCartItemRequest;
 import com.joylink.order.cart.dto.CartResponse;
 import com.joylink.order.cart.dto.UpdateCartRequest;
-import com.joylink.order.cart.exception.CartUnauthenticatedException;
 import com.joylink.order.cart.service.RentalCartService;
 
 /**
@@ -32,43 +30,34 @@ import com.joylink.order.cart.service.RentalCartService;
 public class RentalCartController {
 
     private final RentalCartService service;
+    private final CurrentUser currentUser;
 
-    public RentalCartController(RentalCartService service) {
+    public RentalCartController(RentalCartService service, CurrentUser currentUser) {
         this.service = service;
+        this.currentUser = currentUser;
     }
 
     @GetMapping
     public CartResponse getCart(HttpServletRequest request) {
-        return service.getCart(requireUserId(request));
+        return service.getCart(currentUser.requireId(request));
     }
 
     @PutMapping
     public CartResponse updateCart(@Valid @RequestBody UpdateCartRequest body,
             HttpServletRequest request) {
-        return service.updateRentalDays(requireUserId(request), body.rentalDays());
+        return service.updateRentalDays(currentUser.requireId(request), body.rentalDays());
     }
 
     @PostMapping("/items")
     public ResponseEntity<CartResponse> addItem(@Valid @RequestBody AddCartItemRequest body,
             HttpServletRequest request) {
-        CartResponse response = service.addItem(requireUserId(request), body.gameId());
+        CartResponse response = service.addItem(currentUser.requireId(request), body.gameId());
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 
     @DeleteMapping("/items/{gameId}")
     public CartResponse removeItem(@PathVariable long gameId, HttpServletRequest request) {
-        return service.removeItem(requireUserId(request), gameId);
+        return service.removeItem(currentUser.requireId(request), gameId);
     }
 
-    private long requireUserId(HttpServletRequest request) {
-        HttpSession session = request.getSession(false);
-        if (session == null) {
-            throw new CartUnauthenticatedException();
-        }
-        Object value = session.getAttribute(AuthController.SESSION_USER_ID);
-        if (value instanceof Number number && number.longValue() > 0) {
-            return number.longValue();
-        }
-        throw new CartUnauthenticatedException();
-    }
 }

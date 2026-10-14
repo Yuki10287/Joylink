@@ -1,22 +1,20 @@
 package com.joylink.order.payment.controller;
 
 import jakarta.servlet.http.HttpServletRequest;
-import jakarta.servlet.http.HttpSession;
 import jakarta.validation.Valid;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import com.joylink.account.auth.controller.AuthController;
+import com.joylink.account.auth.service.CurrentUser;
 import com.joylink.order.payment.dto.PaymentError;
 import com.joylink.order.payment.dto.PaymentRequest;
-import com.joylink.order.payment.dto.PaymentResponse;
-import com.joylink.order.payment.exception.PaymentUnauthenticatedException;
 import com.joylink.order.payment.service.PaymentResult;
 import com.joylink.order.payment.service.PaymentService;
 
@@ -26,15 +24,17 @@ import com.joylink.order.payment.service.PaymentService;
 public class PaymentController {
 
     private final PaymentService service;
+    private final CurrentUser currentUser;
 
-    public PaymentController(PaymentService service) {
+    public PaymentController(PaymentService service, CurrentUser currentUser) {
         this.service = service;
+        this.currentUser = currentUser;
     }
 
     @PostMapping
     public ResponseEntity<?> pay(@PathVariable long orderId,
             @Valid @RequestBody PaymentRequest body, HttpServletRequest request) {
-        PaymentResult result = service.pay(requireUserId(request), orderId, body.requestNo());
+        PaymentResult result = service.pay(currentUser.requireId(request), orderId, body.requestNo());
         if (result.success()) {
             return ResponseEntity.ok(result.response());
         }
@@ -43,15 +43,9 @@ public class PaymentController {
                         result.response().requestNo()));
     }
 
-    private long requireUserId(HttpServletRequest request) {
-        HttpSession session = request.getSession(false);
-        if (session == null) {
-            throw new PaymentUnauthenticatedException();
-        }
-        Object value = session.getAttribute(AuthController.SESSION_USER_ID);
-        if (value instanceof Number number && number.longValue() > 0) {
-            return number.longValue();
-        }
-        throw new PaymentUnauthenticatedException();
+    @GetMapping("/request")
+    public PaymentRequest paymentRequest(@PathVariable long orderId, HttpServletRequest request) {
+        return new PaymentRequest(service.requestNo(currentUser.requireId(request), orderId));
     }
+
 }

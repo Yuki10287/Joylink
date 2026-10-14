@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.joylink.notification.mapper.ShipmentEmailMapper">
+    <sql id="emailQuery">
+        SELECT e.id, e.order_id, e.recipient, e.subject, e.status, e.attempt_count, e.last_error,
+            e.sent_at, ro.order_no, ro.outbound_carrier AS carrier, ro.outbound_tracking_no AS tracking_no
+        FROM email_record e JOIN rental_order ro ON ro.id=e.order_id
+        WHERE e.order_id=#{orderId} AND e.email_type='SHIPMENT_CONFIRMATION'
+    </sql>
+    <select id="find" resultType="com.joylink.notification.model.ShipmentEmail">
+        <include refid="emailQuery"/>
+    </select>
+    <select id="lock" resultType="com.joylink.notification.model.ShipmentEmail">
+        <include refid="emailQuery"/> FOR UPDATE
+    </select>
+    <update id="recordAttempt">
+        UPDATE email_record SET status=#{status}, attempt_count=attempt_count+1,
+            last_error=#{error}, last_attempted_at=CURRENT_TIMESTAMP(3),
+            sent_at=CASE WHEN #{status}='SENT' THEN CURRENT_TIMESTAMP(3) ELSE NULL END
+        WHERE id=#{id}
+    </update>
+</mapper>

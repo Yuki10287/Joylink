@@ -19,14 +19,45 @@ import com.joylink.order.payment.dto.PaymentResponse;
 import com.joylink.order.payment.service.PaymentResult;
 import com.joylink.order.payment.service.PaymentService;
 
+@org.springframework.context.annotation.Import(com.joylink.account.auth.service.CurrentUser.class)
 @WebMvcTest({PaymentController.class, PaymentExceptionHandler.class})
 class PaymentControllerTest {
+
+    @MockitoBean
+    private com.joylink.account.auth.service.AuthService authService;
+
+    @org.junit.jupiter.api.BeforeEach
+    void activeAccount() {
+        when(authService.findActiveUser(7L)).thenReturn(java.util.Optional.of(
+                new com.joylink.account.auth.dto.AuthUserResponse(7L, "alice@example.com", "Alice", "CUSTOMER")));
+    }
+
+    @Test
+    void disabledAccountInvalidatesExistingSession() throws Exception {
+        when(authService.findActiveUser(7L)).thenReturn(java.util.Optional.empty());
+        var session = new org.springframework.mock.web.MockHttpSession();
+        session.setAttribute(AuthController.SESSION_USER_ID, 7L);
+        mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/api/orders/900/payment/request").session(session))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.code").value("AUTHENTICATION_REQUIRED"));
+        org.assertj.core.api.Assertions.assertThat(session.isInvalid()).isTrue();
+        org.mockito.Mockito.verifyNoInteractions(service);
+    }
 
     @Autowired
     private MockMvc mockMvc;
 
     @MockitoBean
     private PaymentService service;
+
+    @Test
+    void retrievesExistingRequestNumberForSessionOwner() throws Exception {
+        when(service.requestNo(7L,9L)).thenReturn("old-browser-request");
+        mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/api/orders/9/payment/request")
+                        .sessionAttr(AuthController.SESSION_USER_ID,7L))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.requestNo").value("old-browser-request"));
+    }
 
     @Test
     void paymentRequiresLogin() throws Exception {

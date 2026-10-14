@@ -24,6 +24,12 @@ import com.joylink.order.payment.mapper.PaymentMapper;
 @ActiveProfiles("test")
 class JoyLinkBackendApplicationTests {
 
+    @MockitoBean
+    private com.joylink.notification.mapper.ShipmentEmailMapper shipmentEmailMapper;
+
+    @MockitoBean
+    private com.joylink.order.shipment.mapper.ShipmentMapper shipmentMapper;
+
 	@Autowired
 	private MockMvc mockMvc;
 
@@ -68,7 +74,10 @@ class JoyLinkBackendApplicationTests {
 				.andExpect(jsonPath("$.paths['/api/addresses'].post").exists())
 				.andExpect(jsonPath("$.paths['/api/cart'].get").exists())
 				.andExpect(jsonPath("$.paths['/api/orders'].post").exists())
-				.andExpect(jsonPath("$.paths['/api/orders/{orderId}/payment'].post").exists());
+				.andExpect(jsonPath("$.paths['/api/orders/{orderId}/payment'].post").exists())
+				.andExpect(jsonPath("$.paths['/api/orders/{orderId}/receipt'].post").exists())
+				.andExpect(jsonPath("$.paths['/api/admin/orders/{orderId}/shipment'].post").exists())
+				.andExpect(jsonPath("$.paths['/api/admin/orders/{orderId}/shipment-email'].post").exists());
 	}
 
 }

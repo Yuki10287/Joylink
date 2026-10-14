@@ -38,10 +38,19 @@ public interface RentalOrderMapper {
     int deleteCartItemsByIds(@Param("cartItemIds") List<Long> cartItemIds,
             @Param("cartId") long cartId);
 
-    List<RentalOrder> findOrdersByUserId(@Param("userId") long userId);
+    List<RentalOrder> findOrdersByUserId(@Param("userId") long userId,
+            @Param("offset") long offset, @Param("size") int size);
+
+    long countOrdersByUserId(@Param("userId") long userId);
 
     RentalOrder findOrderByIdAndUserId(@Param("orderId") long orderId,
             @Param("userId") long userId);
+
+    RentalOrder lockOwnedOrder(@Param("orderId") long orderId, @Param("userId") long userId);
+
+    int confirmReceipt(@Param("orderId") long orderId, @Param("userId") long userId);
+
+    int insertReceiptHistory(@Param("orderId") long orderId, @Param("userId") long userId);
 
     OrderAddressRow findShippingAddressByOrderId(@Param("orderId") long orderId);
 

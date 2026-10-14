@@ -24,9 +24,31 @@ import com.joylink.order.cart.dto.CartResponse;
 import com.joylink.order.cart.exception.GameNotRentableException;
 import com.joylink.order.cart.service.RentalCartService;
 
+@org.springframework.context.annotation.Import(com.joylink.account.auth.service.CurrentUser.class)
 @WebMvcTest({RentalCartController.class, RentalCartExceptionHandler.class})
 // AI 辅助：会话、请求校验和状态码测试经 Codex 协助整理，响应边界由项目使用者复核。
 class RentalCartControllerTest {
+
+    @MockitoBean
+    private com.joylink.account.auth.service.AuthService authService;
+
+    @org.junit.jupiter.api.BeforeEach
+    void activeAccount() {
+        when(authService.findActiveUser(7L)).thenReturn(java.util.Optional.of(
+                new com.joylink.account.auth.dto.AuthUserResponse(7L, "alice@example.com", "Alice", "CUSTOMER")));
+    }
+
+    @Test
+    void disabledAccountInvalidatesExistingSession() throws Exception {
+        when(authService.findActiveUser(7L)).thenReturn(java.util.Optional.empty());
+        var session = new org.springframework.mock.web.MockHttpSession();
+        session.setAttribute(AuthController.SESSION_USER_ID, 7L);
+        mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/api/cart").session(session))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.code").value("AUTHENTICATION_REQUIRED"));
+        org.assertj.core.api.Assertions.assertThat(session.isInvalid()).isTrue();
+        org.mockito.Mockito.verifyNoInteractions(service);
+    }
 
     @Autowired
     private MockMvc mockMvc;

@@ -12,6 +12,8 @@ import com.joylink.order.cart.model.RentalCart;
 import com.joylink.order.dto.OrderAddressResponse;
 import com.joylink.order.dto.OrderItemResponse;
 import com.joylink.order.dto.OrderResponse;
+import com.joylink.order.dto.OrderPage;
+import com.joylink.order.dto.OrderSummary;
 import com.joylink.order.dto.OrderStatusHistoryResponse;
 import com.joylink.order.exception.EmptyCartException;
 import com.joylink.order.exception.InvalidOrderRequestException;
@@ -25,7 +27,7 @@ import com.joylink.order.model.OrderItemSnapshot;
 import com.joylink.order.model.RentalOrder;
 import com.joylink.order.model.OrderStatusHistory;
 
-/** 当前顾客的待支付订单创建及只读查询。 */
+/** 当前顾客的订单创建、查询及确认收货。 */
 @Service
 public class RentalOrderService {
 
@@ -102,16 +104,16 @@ public class RentalOrderService {
     }
 
     @Transactional(readOnly = true)
-    public List<OrderResponse> list(long userId) {
+    public OrderPage list(long userId, int page, int size) {
         requirePositiveUserId(userId);
-        List<RentalOrder> orders = mapper.findOrdersByUserId(userId);
-        if (orders == null) {
-            return List.of();
+        if (page < 1 || size < 1 || size > 50) {
+            throw new InvalidOrderRequestException();
         }
-        return orders.stream().map(order -> toResponse(order,
-                mapper.findShippingAddressByOrderId(order.getId()),
-                mapper.findOrderItems(order.getId()),
-                mapper.findOrderStatusHistory(order.getId()))).toList();
+        long offset = ((long) page - 1) * size;
+        var orders = mapper.findOrdersByUserId(userId, offset, size);
+        return new OrderPage(orders.stream()
+                .map(OrderSummary::from).toList(),
+                mapper.countOrdersByUserId(userId), page, size);
     }
 
     @Transactional(readOnly = true)
@@ -128,6 +130,22 @@ public class RentalOrderService {
                 mapper.findShippingAddressByOrderId(orderId),
                 mapper.findOrderItems(orderId),
                 mapper.findOrderStatusHistory(orderId));
+    }
+
+    @Transactional
+    public OrderResponse confirmReceipt(long userId, long orderId) {
+        requirePositiveUserId(userId);
+        RentalOrder order = mapper.lockOwnedOrder(orderId, userId);
+        if (order == null) throw new OrderNotFoundException();
+        // 重复确认只读取原有租期；不修改时间、库存或历史。
+        if ("RENTING".equals(order.getStatus())) return getById(userId, orderId);
+        if (!"SHIPPED".equals(order.getStatus())) {
+            throw new com.joylink.order.exception.ReceiptStateException();
+        }
+        if (mapper.confirmReceipt(orderId, userId) != 1 || mapper.insertReceiptHistory(orderId, userId) != 1) {
+            throw new IllegalStateException("Receipt transaction write count mismatch");
+        }
+        return getById(userId, orderId);
     }
 
     private OrderItemSnapshot snapshot(OrderCreationItemRow row, int rentalDays) {
@@ -196,7 +214,10 @@ public class RentalOrderService {
         return new OrderResponse(order.getId(), order.getOrderNo(), order.getStatus(),
                 order.getRentalDays(), money(order.getRentAmount()), money(order.getDepositAmount()),
                 money(order.getPayableAmount()), order.getCreatedAt(), addressResponse,
-                itemResponses, historyResponses);
+                itemResponses, historyResponses, order.getShippedAt() == null ? null :
+                    new com.joylink.order.dto.ShipmentResponse(order.getOutboundCarrier(),
+                            order.getOutboundTrackingNo(), order.getShippedAt()),
+                order.getReceivedAt(), order.getReturnDueAt());
     }
 
     private void requirePositiveUserId(long userId) {

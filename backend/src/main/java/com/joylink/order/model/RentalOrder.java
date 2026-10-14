@@ -17,6 +17,23 @@ public class RentalOrder {
     private LocalDateTime paidAt;
     private Integer version;
     private LocalDateTime createdAt;
+    private String outboundCarrier;
+    private String outboundTrackingNo;
+    private LocalDateTime shippedAt;
+    private LocalDateTime receivedAt;
+    private LocalDateTime returnDueAt;
+
+    public LocalDateTime getReceivedAt() { return receivedAt; }
+    public void setReceivedAt(LocalDateTime receivedAt) { this.receivedAt = receivedAt; }
+    public LocalDateTime getReturnDueAt() { return returnDueAt; }
+    public void setReturnDueAt(LocalDateTime returnDueAt) { this.returnDueAt = returnDueAt; }
+
+    public String getOutboundCarrier() { return outboundCarrier; }
+    public void setOutboundCarrier(String outboundCarrier) { this.outboundCarrier = outboundCarrier; }
+    public String getOutboundTrackingNo() { return outboundTrackingNo; }
+    public void setOutboundTrackingNo(String outboundTrackingNo) { this.outboundTrackingNo = outboundTrackingNo; }
+    public LocalDateTime getShippedAt() { return shippedAt; }
+    public void setShippedAt(LocalDateTime shippedAt) { this.shippedAt = shippedAt; }
 
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }

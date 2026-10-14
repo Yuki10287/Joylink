@@ -7,3 +7,6 @@ spring:
     host: "" # 暂无 SMTP 时留空；无需启用 Profile。
     username: ""
     password: ""
+joylink:
+  mail:
+    from: "" # 发货邮件的发件地址，须与 SMTP 服务允许的地址一致。

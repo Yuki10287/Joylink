@@ -1,9 +1,6 @@
 package com.joylink.order.controller;
 
-import java.util.List;
-
 import jakarta.servlet.http.HttpServletRequest;
-import jakarta.servlet.http.HttpSession;
 import jakarta.validation.Valid;
 
 import org.springframework.http.HttpStatus;
@@ -13,12 +10,13 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-import com.joylink.account.auth.controller.AuthController;
+import com.joylink.account.auth.service.CurrentUser;
 import com.joylink.order.dto.CreateOrderRequest;
 import com.joylink.order.dto.OrderResponse;
-import com.joylink.order.exception.OrderUnauthenticatedException;
+import com.joylink.order.dto.OrderPage;
 import com.joylink.order.service.RentalOrderService;
 
 /** 当前登录顾客的订单接口。 */
@@ -27,37 +25,35 @@ import com.joylink.order.service.RentalOrderService;
 public class RentalOrderController {
 
     private final RentalOrderService service;
+    private final CurrentUser currentUser;
 
-    public RentalOrderController(RentalOrderService service) {
+    public RentalOrderController(RentalOrderService service, CurrentUser currentUser) {
         this.service = service;
+        this.currentUser = currentUser;
     }
 
     @PostMapping
     public ResponseEntity<OrderResponse> create(@Valid @RequestBody CreateOrderRequest body,
             HttpServletRequest request) {
-        OrderResponse response = service.create(requireUserId(request), body.addressId());
+        OrderResponse response = service.create(currentUser.requireId(request), body.addressId());
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 
     @GetMapping
-    public List<OrderResponse> list(HttpServletRequest request) {
-        return service.list(requireUserId(request));
+    public OrderPage list(HttpServletRequest request,
+            @RequestParam(defaultValue = "1") int page,
+            @RequestParam(defaultValue = "10") int size) {
+        return service.list(currentUser.requireId(request), page, size);
+    }
+
+    @PostMapping("/{orderId}/receipt")
+    public OrderResponse confirmReceipt(@PathVariable long orderId, HttpServletRequest request) {
+        return service.confirmReceipt(currentUser.requireId(request), orderId);
     }
 
     @GetMapping("/{orderId}")
     public OrderResponse get(@PathVariable long orderId, HttpServletRequest request) {
-        return service.getById(requireUserId(request), orderId);
+        return service.getById(currentUser.requireId(request), orderId);
     }
 
-    private long requireUserId(HttpServletRequest request) {
-        HttpSession session = request.getSession(false);
-        if (session == null) {
-            throw new OrderUnauthenticatedException();
-        }
-        Object value = session.getAttribute(AuthController.SESSION_USER_ID);
-        if (value instanceof Number number && number.longValue() > 0) {
-            return number.longValue();
-        }
-        throw new OrderUnauthenticatedException();
-    }
 }

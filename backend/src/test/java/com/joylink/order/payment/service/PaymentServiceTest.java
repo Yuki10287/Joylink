@@ -34,8 +34,8 @@ class PaymentServiceTest {
     void successfulPaymentLocksAndDecrementsAllGames() {
         RentalOrder order = order(900L, "JL900");
         when(mapper.findOrderByIdAndUserIdForUpdate(900L, 7L)).thenReturn(order);
-        when(mapper.findPaymentForUpdate(900L)).thenReturn(null);
-        when(mapper.findPaymentByRequestNoForUpdate("req-1")).thenReturn(null);
+        when(mapper.findPaymentForOrder(900L)).thenReturn(null);
+        when(mapper.findPaymentByRequestNo("req-1")).thenReturn(null);
         when(mapper.insertPayment(any(PaymentRecord.class))).thenAnswer(invocation -> {
             PaymentRecord value = invocation.getArgument(0);
             value.setId(33L);
@@ -56,7 +56,7 @@ class PaymentServiceTest {
         assertThat(result.response().orderStatus()).isEqualTo("PENDING_SHIPMENT");
         InOrder orderCalls = inOrder(mapper);
         orderCalls.verify(mapper).findOrderByIdAndUserIdForUpdate(900L, 7L);
-        orderCalls.verify(mapper).findPaymentForUpdate(900L);
+        orderCalls.verify(mapper).findPaymentForOrder(900L);
         orderCalls.verify(mapper).findInventoryForUpdate(List.of(1L, 2L));
         orderCalls.verify(mapper).decrementInventory(1L);
         orderCalls.verify(mapper).decrementInventory(2L);
@@ -68,7 +68,7 @@ class PaymentServiceTest {
         RentalOrder order = order(900L, "JL900");
         PaymentRecord payment = payment(33L, 900L, "req-1", "SUCCESS", 1);
         when(mapper.findOrderByIdAndUserIdForUpdate(900L, 7L)).thenReturn(order);
-        when(mapper.findPaymentForUpdate(900L)).thenReturn(payment);
+        when(mapper.findPaymentForOrder(900L)).thenReturn(payment);
 
         PaymentResult result = new PaymentService(mapper).pay(7L, 900L, "req-1");
 
@@ -79,11 +79,11 @@ class PaymentServiceTest {
     }
 
     @Test
-    void insufficientStockCommitsFailedAttemptWithoutChangingOrder() {
+    void insufficientStockRequestsFailureRecordWithoutChangingOrder() {
         RentalOrder order = order(900L, "JL900");
         when(mapper.findOrderByIdAndUserIdForUpdate(900L, 7L)).thenReturn(order);
-        when(mapper.findPaymentForUpdate(900L)).thenReturn(null);
-        when(mapper.findPaymentByRequestNoForUpdate("req-1")).thenReturn(null);
+        when(mapper.findPaymentForOrder(900L)).thenReturn(null);
+        when(mapper.findPaymentByRequestNo("req-1")).thenReturn(null);
         when(mapper.insertPayment(any(PaymentRecord.class))).thenAnswer(invocation -> {
             PaymentRecord value = invocation.getArgument(0);
             value.setId(33L);
@@ -107,7 +107,7 @@ class PaymentServiceTest {
         RentalOrder order = order(900L, "JL900");
         PaymentRecord payment = payment(33L, 900L, "req-1", "FAILED", 1);
         when(mapper.findOrderByIdAndUserIdForUpdate(900L, 7L)).thenReturn(order);
-        when(mapper.findPaymentForUpdate(900L)).thenReturn(payment);
+        when(mapper.findPaymentForOrder(900L)).thenReturn(payment);
         when(mapper.findOrderItemsForPayment(900L)).thenReturn(List.of(item(1L)));
         when(mapper.findInventoryForUpdate(List.of(1L))).thenReturn(List.of(inventory(1L, 1)));
         when(mapper.decrementInventory(1L)).thenReturn(1);
@@ -123,7 +123,7 @@ class PaymentServiceTest {
     @Test
     void anotherRequestNumberForTheSameOrderIsRejected() {
         when(mapper.findOrderByIdAndUserIdForUpdate(900L, 7L)).thenReturn(order(900L, "JL900"));
-        when(mapper.findPaymentForUpdate(900L)).thenReturn(payment(33L, 900L, "req-1", "FAILED", 1));
+        when(mapper.findPaymentForOrder(900L)).thenReturn(payment(33L, 900L, "req-1", "FAILED", 1));
 
         assertThatThrownBy(() -> new PaymentService(mapper).pay(7L, 900L, "req-2"))
                 .isInstanceOf(PaymentRequestConflictException.class);

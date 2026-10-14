@@ -1,6 +1,16 @@
 # JoyLink 前端
 
-JoyLink｜Switch 卡带租赁平台的 Vue 3 前端项目。当前包含一个只读游戏目录切片和最小顾客认证切片：页面通过 `GET /api/catalog/games` 查询公开目录，并通过 `/api/auth/register`、`/api/auth/login`、`/api/auth/me`、`/api/auth/logout` 管理顾客会话；不写入假账户，也不填充演示数据。
+JoyLink｜Switch 卡带租赁平台的 Vue 3 前端项目。当前包含游戏目录、认证、租赁车、收货地址、订单、模拟支付、管理员发货和顾客确认收货。页面使用统一导航和页脚，按用途显示对应内容，不再把全部业务面板堆在首页。
+
+## 页面入口
+
+- `#/catalog`：首页与游戏目录，搜索、筛选和卡带详情。
+- `#/cart`：租赁车、租期和确认下单。
+- `#/orders`：顾客订单、支付、物流与确认收货。
+- `#/account`：登录、注册、账户和收货地址。
+- `#/admin`：管理员发货管理；角色验证后才显示入口和面板。
+
+使用轻量 hash 导航，地址可收藏、刷新及前进后退；切页保留筛选与表单状态。前端入口限制不替代后端权限校验。新增样式包含桌面与窄屏断点，实际浏览器视觉与交互仍需验收。
 
 ## Docker 联调
 
@@ -22,6 +32,7 @@ npm run dev
 ## 构建检查
 
 ```bash
+npm test
 npm run build
 ```
 
@@ -32,7 +43,7 @@ npm run build
 - Vue 3
 - Vite
 
-当前只使用浏览器原生 `fetch`，暂不引入 Vue Router、Element Plus 或 Axios。
+当前整合版本保留 JavaScript、手写 hash 导航和浏览器原生 `fetch`。TypeScript、Vue Router、Element Plus、Axios 和 Pinia 仍按[已确认架构](../docs/design/system-architecture.md)在后续切片落实。
 
 ## 当前认证约定
 
