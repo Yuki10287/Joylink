@@ -1,9 +1,7 @@
 spring:
   autoconfigure:
-    # Profile 的列表会替换主配置列表，因此保留本阶段的安全自动配置排除。
+    # 仅供隔离持久化的 Mock 测试；真实 MySQL 集成测试不启用此 Profile。
+    # 保留 Spring Security 自动配置，不绕过认证、授权或 CSRF。
     exclude:
       - org.springframework.boot.autoconfigure.jdbc.DataSourceAutoConfiguration
       - com.baomidou.mybatisplus.autoconfigure.MybatisPlusAutoConfiguration
-      - org.springframework.boot.autoconfigure.security.servlet.SecurityAutoConfiguration
-      - org.springframework.boot.autoconfigure.security.servlet.UserDetailsServiceAutoConfiguration
-      - org.springframework.boot.actuate.autoconfigure.security.servlet.ManagementWebSecurityAutoConfiguration

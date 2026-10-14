@@ -1,5 +1,7 @@
 # Docker 开发与联调
 
+本分支后端源码已移除，现有配置保留，完整构建和联调须待新后端实现后验证。以下配置说明已同步清理旧 Session 的安全绕过，历史业务和测试描述不代表当前分支仍提供对应能力。
+
 参考 CampusHub 的环境划分：开发时后端与 Vite 在本机调试，数据库可使用本机 MySQL，或使用 `dev` 的数据库容器；`test` 运行 MySQL、后端、前端静态服务、入口 Nginx 四个容器。环境各自有独立的项目网络和数据卷。
 
 Spring Boot 连接 MySQL 的端口统一为 `3306`，由环境决定连接目标。开发容器替代本机 MySQL，两者二选一；测试库可与开发库同时运行。
@@ -89,7 +91,7 @@ JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64 \
 | --- | --- |
 | `application.yml` | 统一声明数据库、SMTP、Session、代理、健康检查和 MyBatis-Plus 配置，以及环境变量占位符和默认值。 |
 | `application-local.example.yml` | 位于 `src/main/resources` 的本机配置模板；复制后的 `application-local.yml` 自动加载且不提交，两者均不打包。 |
-| `application-test.yml` | 普通 Mock 测试排除数据库与尚未迁移的安全自动配置。 |
+| `application-test.yml` | 隔离持久化的 Mock 测试仅排除数据源与 MyBatis-Plus 自动配置，保留安全自动配置；真实 MySQL 集成测试不启用此 Profile。 |
 
 本机私有文件只填写密码等私有值或需要覆盖的值；容器环境由 `deploy/test/docker-compose.yml` 向主配置的占位符注入具体值：数据库连接 `mysql:3306`，启用代理转发头处理。各运行环境统一使用 `/actuator/health` 检查应用及数据库，健康检查共用后端 `8080`，入口 Nginx 不转发管理端点。不需要额外的 Spring Profile。
 
@@ -97,7 +99,7 @@ SMTP 就绪后，在 `deploy/test/.env` 中填写 `JOYLINK_SMTP_HOST/PORT/USERNA
 
 MySQL 和容器 JVM 使用 UTC，JDBC 明确使用 UTC 会话及 `useAffectedRows=false`。私有 Docker 网络和本机开发的 JDBC 默认不使用数据库 TLS；连接远程数据库时通过完整 JDBC URL 配置其 TLS 要求。页面时间规则仍以 SRS 和后续业务迁移为准。
 
-当前仍保留旧 Session 认证，安全自动配置排除含 Actuator 的安全自动配置，避免引入默认登录链；正式安全切片需一起移除这些排除。测试环境的 Cookie Secure 为 false，Swagger 和 OpenAPI 通过入口 Nginx 访问，Actuator 保持内部访问。未来 HTTPS 环境须启用 Secure Cookie 并完成 CSRF 等安全配置。
+主配置与测试配置不再排除 Spring Security 或 Actuator 的安全自动配置。正式安全链仍待实现，须按架构处理账户认证、权限、Session/CSRF 和内部 `/actuator/health` 探针，不能依赖旧的安全绕过。测试环境的 Cookie Secure 为 false，Swagger 和 OpenAPI 的代理路径保留，Actuator 保持内部访问。HTTPS 环境须启用 Secure Cookie。
 
 ## 停止、重建与数据
 

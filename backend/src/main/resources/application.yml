@@ -29,14 +29,6 @@ spring:
       "[mail.smtp.connectiontimeout]": 5000
       "[mail.smtp.timeout]": 5000
       "[mail.smtp.writetimeout]": 5000
-  # 暂时保持旧接口的 Session 行为。
-  # 认证切片接入 SecurityFilterChain、统一身份及 CSRF 后，须移除这些排除。
-  # 这不是新架构的正式安全配置。
-  autoconfigure:
-    exclude:
-      - org.springframework.boot.autoconfigure.security.servlet.SecurityAutoConfiguration
-      - org.springframework.boot.autoconfigure.security.servlet.UserDetailsServiceAutoConfiguration
-      - org.springframework.boot.actuate.autoconfigure.security.servlet.ManagementWebSecurityAutoConfiguration
 
 joylink:
   mail:

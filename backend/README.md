@@ -1,5 +1,7 @@
 # JoyLink 后端
 
+**本分支状态：**旧 Java 源码、Mapper XML 和测试代码已移除；应用配置、本机私有配置、测试配置、Maven 和 Docker 工程文件保留，其中为旧 Session 兼容而关闭 Spring Security 的配置已清理。新后端尚未编写，当前不能启动；以下配置说明已同步，代码与测试描述仍记录清理前的状态。
+
 单个 Java 17 / Spring Boot 应用，按[系统架构](../docs/design/system-architecture.md)组织业务包。已完成依赖、模块目录、YAML 配置及 [Docker 开发与联调环境](../deploy/README.md)接入；已有 API、业务规则、SQL 和数据库结构仍待逐步迁移，不能据此认为已通过 SRS 1.0 验收。
 
 已整合 main 的统一会话检查、支付重试、订单分页、管理员发货、SMTP 邮件与手动重试、顾客确认收货，以及对应的真实 MySQL/SMTP 测试。整合保留旧版接口与业务规则，正式需求和架构继续以 rebuild 的文档为准。
@@ -65,12 +67,12 @@ com.joylink
 
 **迁移边界：** 保留旧 16 表、邮箱登录、3/7/14 天租期、支付时扣库存、独立支付记录与订单状态历史；未迁入新 12 表业务模型，也未实现正式 Security/CSRF 切片。
 
-## YAML 配置与认证过渡
+## YAML 配置
 
 - 主配置：`src/main/resources/application.yml` 统一声明数据库、SMTP、Session、代理、健康检查和 MyBatis-Plus 配置，以及环境变量占位符和默认值。
 - 容器环境值：由 `deploy/test/docker-compose.yml` 注入主配置的占位符，不需要额外的 Spring Profile；`/actuator/health` 检查应用及数据库连接，与业务 API 共用 `8080`，不映射到宿主机。
 - 本机私有配置：将 `src/main/resources/application-local.example.yml` 复制为同目录 `application-local.yml`，本机启动通过 classpath 自动加载且不提交；Maven JAR 插件和 Docker 构建上下文均排除本机配置及模板。
-- 测试配置：`src/test/resources/application-test.yml`，排除数据源和 MyBatis-Plus 自动配置，供 Mock 应用上下文测试使用。
+- 测试配置：`src/test/resources/application-test.yml`，仅排除数据源和 MyBatis-Plus 自动配置，供隔离持久化的 Mock 测试使用；保留 Spring Security 自动配置，真实 MySQL 集成测试不启用此 Profile。
 - MyBatis-Plus 配置前缀为 `mybatis-plus`；XML 扫描范围为 `classpath*:mapper/**/*.xml`。
 - 数据库初始化保持关闭，不在应用启动时执行 `database/schema.sql` 或 fixture。
 
@@ -87,7 +89,7 @@ com.joylink
 | `JOYLINK_SMTP_FROM` | 默认空，对应 `joylink.mail.from`；填写 SMTP 服务允许的发件地址后才尝试发送 |
 | `JOYLINK_FORWARD_HEADERS_STRATEGY` | 本机 `none`；Compose 注入 `framework` |
 
-**Security 仅完成依赖接入，正式认证尚未迁移。** 主配置暂时排除 `SecurityAutoConfiguration`、`UserDetailsServiceAutoConfiguration` 和 `ManagementWebSecurityAutoConfiguration`，保持旧接口的 Session 处理，避免依赖变更意外引入默认登录页及默认账号。未新增放行全部请求的安全链，也未实现新 CSRF 交互。本阶段仅本机联调；后续认证切片实现统一身份、权限和 CSRF 时，应一起移除主配置和测试配置中的这些排除。
+主配置与测试配置均已移除旧 Session 兼容用的 `SecurityAutoConfiguration`、`UserDetailsServiceAutoConfiguration` 和 `ManagementWebSecurityAutoConfiguration` 排除项。后续应用启动时不再由 YAML 关闭 Spring Security；正式的账户认证、权限、Session/CSRF 交互和内部健康检查访问规则仍需按架构实现 `SecurityFilterChain`，不能把移除排除项视为安全功能已完成。
 
 Mail 配置统一放在主配置中，保留 SMTP/STARTTLS 和有限超时；启动不测试 SMTP 连接，健康检查不包含邮件服务，因此未填写 SMTP 时也能启动。邮件行为与配置见下节。Springdoc 使用默认配置，文档地址为 `/v3/api-docs`，交互页面为 `/swagger-ui/index.html`；本机开发通过 `http://localhost:8080` 访问，容器联调通过入口 `http://localhost` 访问。生成内容反映当前实现，不替代正式行为规格。
 
