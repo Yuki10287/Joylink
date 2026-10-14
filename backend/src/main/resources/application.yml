@@ -66,6 +66,7 @@ management:
       enabled: false
 
 mybatis-plus:
+  type-handlers-package: com.joylink.shared
   mapper-locations: classpath*:mapper/**/*.xml
   global-config:
     db-config:

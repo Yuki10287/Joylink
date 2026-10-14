@@ -1,12 +1,12 @@
 # JoyLink 后端
 
-当前分支已建立 Spring Boot 启动入口、基础配置与配置测试。旧业务代码已移除，账户、目录、订单、通知及运营查询尚未实现；当前可以启动基础应用，但不能完成租赁业务。
+当前分支已建立 Spring Boot 启动入口、基础配置及目标 12 表的 Entity、Mapper。旧业务代码已移除，账户、目录、订单、通知及运营查询的业务服务尚未实现；当前可以启动基础应用，但不能完成租赁业务。
 
 业务依据为 [SRS](../docs/requirements/srs.md)和[验收场景](../docs/requirements/acceptance.md)，技术与事务依据为[系统架构](../docs/design/system-architecture.md)、[数据库设计](../docs/design/database-transactions.md)及[编码约束](../docs/reviews/coding-constraints.md)。
 
 ## 包与配置
 
-根包为 `com.joylink`，保留 `account`、`catalog`、`order`、`notification`、`operations` 五个业务包和 `shared` 共用包。模块内部默认扁平；多个同类配置类集中在 `shared.config`，不预建各层子包。测试目录与被测模块对应，空目录保留 `.gitkeep`。自定义 SQL 在确有需要时放入 `src/main/resources/mapper/`。
+根包为 `com.joylink`，保留 `account`、`catalog`、`order`、`notification`、`operations` 五个业务包和 `shared` 共用包。模块内保持浅层结构，已有多个同类文件时集中归组：账户、目录、订单和通知使用 `entity`、`mapper`；多个枚举按归属放入 `order.enums`、`notification.enums`、`shared.audit.enums`。订单 JSON 值对象与实体放在一起，不为一个 record 建单独的 DTO 包。共用配置集中在 `shared.config`，操作记录实体及 Mapper 放在 `shared.audit`。单独的 `AccountRole`、`MailProperties`、`UuidBinaryTypeHandler` 留在所属包，不为它们各建一层。测试目录与被测范围对应，空模块保留 `.gitkeep`。自定义 SQL 在确有需要时放入 `src/main/resources/mapper/`。
 
 | 位置 | 已提供的配置 / Bean |
 | --- | --- |
@@ -27,9 +27,30 @@ DataSource、事务管理器、JavaMailSender、ObjectMapper、Bean Validation �
 - `src/test/resources/application-test.yml`：仅供隔离持久化的 Mock 测试，排除 DataSource/MyBatis-Plus 自动配置，保留完整安全过滤链。真实 MySQL 配置测试不使用此 Profile。
 - [Compose 配置](../deploy/README.md)：开发 MySQL 对外 `3306`；完整环境内部连接 `mysql:3306`，宿主机测试数据库端口为 `3307`。环境配置不另建 Spring Profile。
 
-Hikari 默认隔离级别为 `READ COMMITTED`；统计用例须显式开启 `REPEATABLE READ` 只读事务。JDBC 保留 UTC 会话和 `useAffectedRows=false` 的匹配行语义。应用不执行初始化 SQL；现存 `database/schema.sql` 仍是旧 16 表脚本，本次未改动或运行它，不能作为目标 12 表模型的验收依据。
+Hikari 默认隔离级别为 `READ COMMITTED`；统计用例须显式开启 `REPEATABLE READ` 只读事务。JDBC 保留 UTC 会话和 `useAffectedRows=false` 的匹配行语义。应用不执行初始化 SQL；`database/schema.sql` 已按目标 12 表编写，仅供新空库初始化，不迁移已有旧模型。初始化边界见[数据库说明](../database/README.md)。
 
 数据库使用 `JOYLINK_DB_URL/USERNAME/PASSWORD`；SMTP 使用 `JOYLINK_SMTP_HOST/PORT/USERNAME/PASSWORD/FROM`。也可通过标准 `SPRING_DATASOURCE_*` / Spring Mail 外部属性覆盖。SMTP 保留 STARTTLS/587 和有限的连接、读取、写入超时，不在启动或健康检查中连接邮件服务器。
+
+## 基本持久层
+
+| 模块 | Entity / 对应 Mapper |
+| --- | --- |
+| `account.entity` / `account.mapper` | `Account`、`Address` |
+| `catalog.entity` / `catalog.mapper` | `Category`、`Game` |
+| `order.entity` / `order.mapper` | `RentalCart`、`CartItem`、`CheckoutConfirmation`、`RentalOrder`、`OrderItem` |
+| `notification.entity` / `notification.mapper` | `ShipmentNotice`、`MailAttempt` |
+| `shared.audit` | `OperationLog`、`OperationLogMapper`；配套枚举在 `shared.audit.enums` |
+| `operations` | 无自有表，待业务查询接口确定后实现 |
+
+实体与 Mapper 按上表在各模块内归组。普通单表读写、条件查询和分页使用 `BaseMapper`；`RentalCart.customerId`、`ShipmentNotice.orderId` 明确为输入主键。MyBatis-Plus [不支持联合主键的单列 ID 方法](https://baomidou.com/en/reference/question/#why-mybatis-plus-doesnt-support-composite-primary-keys-and-enforces-unique-id)，因此 `CartItemMapper`、`OrderItemMapper` 使用参数化注解 SQL，同时绑定两列。订单明细只提供插入和读取。
+
+- 金额使用 `BigDecimal`，时间用 `LocalDateTime` 对应 UTC `DATETIME(6)`；不增加可租量、应付总额、逾期天数等派生列。
+- 状态、角色和结果采用普通枚举，MyBatis 默认 `EnumTypeHandler` 和 Jackson 按枚举名称映射字符串，不保存 ordinal，也不重复声明同名 `code` 属性。枚举名称是数据库和 JSON 契约，重命名须同步处理已有数据与调用方。日志操作及对象类型暂仅列入设计明确的 `ORDER_STATE_CHANGED` / `ORDER`，其余编码随业务用例补充。
+- `Game.languages/playerCounts` 使用类型化 List，确认内容使用 `CheckoutRequestContent`，日志详情使用 `JsonNode`；JSON 字段启用 `JacksonTypeHandler` 和 `autoResultMap`。
+- 确认 UUID 通过 `UuidBinaryTypeHandler` 映射 `BINARY(16)`，字节顺序与 `UUID_TO_BIN(uuid, 0)` 一致；全局注册保证 Wrapper 查询参数也能正确绑定。
+- 保留 MyBatis-Plus 默认非空更新策略。清空可选租期、通知下次时间等字段时，使用明确的 `LambdaUpdateWrapper.set(..., null)`，避免部分实体更新意外清空其他字段。
+
+Mapper 是模块内部的数据访问能力，不能替代业务 Service。状态迁移、库存原子增减、锁顺序、日志只追加及确认/快照不可修改等规则仍须由后续业务用例实施，当前不提供这些业务操作，也不直接向 HTTP 暴露实体。
 
 ## 安全基础与后续接入
 
@@ -58,7 +79,18 @@ Hikari 默认隔离级别为 `READ COMMITTED`；统计用例须显式开启 `REP
 JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64 sh ./mvnw -B -ntp clean verify
 ```
 
-默认执行无数据库的基础配置、安全过滤链、CSRF、Session、BCrypt、JSON、调度隔离及正常停机测试。真实 MySQL 配置测试只有在 `JOYLINK_TEST_DB_URL` 为 `jdbc:mysql://127.0.0.1:<端口>/joylink_config_test` 时执行；账号使用 `JOYLINK_TEST_DB_USERNAME` 和 `JOYLINK_TEST_DB_PASSWORD`。它验证连接隔离级别、UTC、统计事务隔离覆盖与连接归还、真实分页和自动计数，只执行查询，不建表或加载旧 SQL。
+默认执行无数据库的基础配置、安全过滤链、CSRF、Session、BCrypt、JSON、枚举编码、调度隔离及正常停机测试；真实 MySQL 测试在未指定测试数据库时跳过。
+
+执行全部测试（需要 Docker、Maven、OpenSSL 和 Java 17）：
+
+```bash
+bash backend/test-mysql.sh
+# 本地依赖已缓存时可追加 -o
+```
+
+上面的命令从仓库根目录执行。脚本创建随机本机端口、tmpfs 存储的一次性 MySQL 8.4 容器，仅替换正式 SQL 的数据库名后初始化测试库；重复加载目录 fixture 并核对其不重置库存，然后执行 `mvn -B -ntp clean verify`。退出时删除该临时容器，不触碰现有数据卷。
+
+真实连接配置测试使用 `JOYLINK_TEST_DB_URL=jdbc:mysql://127.0.0.1:<端口>/joylink_config_test`；持久层测试使用 `JOYLINK_PERSISTENCE_TEST_DB_URL=jdbc:mysql://127.0.0.1:<端口>/joylink_persistence_test`。两者共享 `JOYLINK_TEST_DB_USERNAME/PASSWORD`，测试覆盖连接隔离、UTC、12 表映射、联合主键、UUID/JSON/枚举、DECIMAL/微秒时间、分页、外键、唯一键和 CHECK。持久层测试数据逐例回滚，直接构造数据库行来验证映射与同表约束，不声称这些行由完整业务流程产生。
 
 打包后，通过外部配置提供目标数据库连接，再启动：
 

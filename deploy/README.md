@@ -114,6 +114,6 @@ docker compose down
 
 只修改入口转发配置时，在 `deploy/test` 执行 `docker compose exec nginx nginx -t && docker compose exec nginx nginx -s reload`；无需重建前后端镜像。
 
-MySQL 官方入口仅在全新数据卷执行 `database/schema.sql`；已有卷不会自动更新 schema 或重设密码。修改 `.env` 不会修改已有数据库账号密码，应保持与已有数据卷一致。需要新模型时使用另一个 Compose 项目名创建独立空卷，并通过正式业务切片迁移 SQL。日常操作不要添加 `down -v`，也不要对旧数据目录执行初始化或清空。
+MySQL 官方入口仅在全新数据卷执行 `database/schema.sql`；该脚本现为目标 12 表模型，仅支持空库初始化，不迁移旧 16 表数据。已有卷不会自动更新 schema 或重设密码。修改 `.env` 不会修改已有数据库账号密码，应保持与已有数据卷一致。需要新模型时使用另一个 Compose 项目名创建独立空卷。日常操作不要添加 `down -v`，也不要对旧数据目录执行初始化或清空。
 
 参考：[Compose 启动顺序](https://docs.docker.com/compose/how-tos/startup-order/)、[MySQL 镜像初始化](https://hub.docker.com/_/mysql)、[Spring Boot 外部配置](https://docs.spring.io/spring-boot/3.5/reference/features/external-config.html)、[Actuator health](https://docs.spring.io/spring-boot/3.5/reference/actuator/endpoints.html)。
