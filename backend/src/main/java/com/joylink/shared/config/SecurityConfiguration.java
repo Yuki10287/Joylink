@@ -1,5 +1,7 @@
 package com.joylink.shared.config;
 
+import com.joylink.shared.web.ApiSecurityHandler;
+import jakarta.servlet.DispatcherType;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.util.List;
@@ -94,9 +96,11 @@ public class SecurityConfiguration {
     @Bean
     SecurityFilterChain securityFilterChain(HttpSecurity http, AuthenticationManager authenticationManager,
             SecurityContextRepository contextRepository, CookieCsrfTokenRepository csrfRepository,
-            CsrfTokenRequestHandler csrfHandler) throws Exception {
+            CsrfTokenRequestHandler csrfHandler, ApiSecurityHandler errorHandler) throws Exception {
         http.authenticationManager(authenticationManager)
                 .authorizeHttpRequests(requests -> requests
+                        // 让 Boot 默认错误处理保留原状态，避免错误分派再次被改成 401。
+                        .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
                         .requestMatchers(EndpointRequest.to(HealthEndpoint.class)).permitAll()
                         .requestMatchers(HttpMethod.GET, "/v3/api-docs", "/v3/api-docs/**",
                                 "/swagger-ui.html", "/swagger-ui/**").permitAll()
@@ -112,10 +116,8 @@ public class SecurityConfiguration {
                 .httpBasic(AbstractHttpConfigurer::disable)
                 .logout(AbstractHttpConfigurer::disable)
                 .exceptionHandling(errors -> errors
-                        .authenticationEntryPoint((request, response, exception) ->
-                                response.setStatus(HttpServletResponse.SC_UNAUTHORIZED))
-                        .accessDeniedHandler((request, response, exception) ->
-                                response.setStatus(HttpServletResponse.SC_FORBIDDEN)));
+                        .authenticationEntryPoint(errorHandler)
+                        .accessDeniedHandler(errorHandler));
         return http.build();
     }
 

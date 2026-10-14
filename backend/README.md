@@ -1,6 +1,6 @@
 # JoyLink 后端
 
-当前分支已建立 Spring Boot 启动入口、基础配置及目标 12 表的 Entity、Mapper。旧业务代码已移除，账户、目录、订单、通知及运营查询的业务服务尚未实现；当前可以启动基础应用，但不能完成租赁业务。
+当前分支已建立 Spring Boot 启动入口、基础配置、统一响应与异常基础设施，以及目标 12 表的 Entity、Mapper。旧业务代码已移除，账户、目录、订单、通知及运营查询的业务服务尚未实现；当前可以启动基础应用，但不能完成租赁业务。
 
 业务依据为 [SRS](../docs/requirements/srs.md)和[验收场景](../docs/requirements/acceptance.md)，技术与事务依据为[系统架构](../docs/design/system-architecture.md)、[数据库设计](../docs/design/database-transactions.md)及[编码约束](../docs/reviews/coding-constraints.md)。
 
@@ -14,6 +14,7 @@
 | `shared.config.MybatisPlusConfiguration` | MySQL 分页拦截器；普通自增主键与下划线映射在 YAML 中配置。 |
 | `shared.config.JsonConfiguration` | 定制 Boot 的 ObjectMapper：UTC、拒绝把数字 ordinal 解析为枚举；保留 Boot 的 Java Time 支持。 |
 | `shared.config.SecurityConfiguration` | BCrypt、认证管理器、安全链、Session 安全上下文仓库、认证成功时的会话策略，以及适配 SPA 的 CSRF Cookie/Header 处理。 |
+| `shared.config.WebConfiguration` | 在安全链之前为普通请求注册请求关联过滤器。 |
 | `shared.config.SchedulingConfiguration` | UTC Clock、订单调度线程池、独立的单线程邮件调度通道。 |
 | `shared.config.OpenApiConfiguration` | Springdoc 的 JoyLink 文档元信息。 |
 | `notification.MailProperties` | 绑定并校验 `joylink.mail.from`；开发环境允许空值。 |
@@ -52,6 +53,21 @@ Hikari 默认隔离级别为 `READ COMMITTED`；统计用例须显式开启 `REP
 
 Mapper 是模块内部的数据访问能力，不能替代业务 Service。状态迁移、库存原子增减、锁顺序、日志只追加及确认/快照不可修改等规则仍须由后续业务用例实施，当前不提供这些业务操作，也不直接向 HTTP 暴露实体。
 
+## 统一响应与异常
+
+对外格式见[公共响应与异常规范](../docs/design/response-and-error-contract.md)。`shared.error` 保存业务异常和错误码枚举；`shared.web` 负责协议适配，多个响应类型归入 `response`，金额与 UTC 时间序列化器归入 `json`。
+
+- Controller 使用 `ApiResponse.ok(data, requestId)`；请求编号通过 `RequestIdFilter.requestId(request)` 取得。无结果调用 `ApiResponse.ok(requestId)`，仍返回 `data: null` 的成功 JSON，不使用 204。分页通过 `PageResult.from(page, toDto)` 转成 `list/total/page/pageSize`。没有自动包装所有返回值的 Advice，健康检查、OpenAPI、原始文本和二进制内容保持原格式。
+- Service 使用 `BusinessException(ErrorCode)`，或传入经过控制的公开提示；不传入 SQL/第三方异常消息，也不在业务层选择 HTTP 状态。`ErrorCode` 声明 HTTP 状态与默认提示，`ErrorResponse.of(...)` 构造错误响应。MVC 保留 `ResponseEntityExceptionHandler` 的处理流程，只转换已登记的响应；未登记的 HTTP 错误保留 Spring 默认响应。
+- 请求体与查询条件使用 DTO 和 `@Valid`，字段名与 JSON 名称一致；校验注解写明公开提示。DTO 校验和字段绑定失败返回 `VALIDATION_FAILED`，详情只有 `field` 和 `message`；绑定失败使用固定提示。JSON 解析和单独的参数、Header 等绑定失败返回 `INVALID_REQUEST` 和空详情。数据库、事务及内部校验异常默认按 500 处理。
+- 身份不足和方法权限异常交回 Spring Security 分流，`ApiSecurityHandler` 输出 401、403 和 CSRF 错误 JSON；全局异常处理器只单独映射登录凭证错误。容器错误分派及过滤器意外故障交给 Boot 默认处理；安全链放行内部 ERROR 分派，正常访问 `/error` 仍要求认证。
+- `RequestIdFilter` 只负责生成 `X-Request-Id`、设置和清理普通请求的 MDC，使统一 JSON 与请求处理日志可关联；不捕获下游异常，也不额外处理错误/异步分派。MVC 未预期异常在 `GlobalExceptionHandler` 统一处理，诊断只记录异常类型和代码位置。
+- 禁止缓存的响应头使用 Spring Security 默认配置，`X-Request-Id` 只由过滤器设置。MVC 使用框架的格式协商与序列化；安全层拒绝输出 JSON。HEAD 不输出响应体，响应已提交后的处理沿用框架和安全处理器的基本检查。
+- 程序异常日志在 `GlobalExceptionHandler` 中记录，与数据库 `operation_log` 无关。数据库操作记录应由内部业务 Service 统一追加并参与相应事务，该 Service 随业务操作实现。
+- 响应 DTO 的 BIGINT 编号显式使用 Jackson `ToStringSerializer`；金额使用 `MoneySerializer`（不允许静默舍入），数据库 UTC `LocalDateTime` 使用 `UtcDateTimeSerializer`。这些转换不全局修改 ObjectMapper，分页计数、持久化 JSON 和框架元数据保持原类型。后续具体 DTO 的 OpenAPI schema 同步声明实际字符串类型。
+
+所有验证用探针接口和模拟故障过滤器只存在于 `src/test`，不进入应用 JAR。当前没有新增注册、登录或其他业务 API，也没有替换旧前端请求层；业务幂等、改密失效和事务拒绝语义仍在各业务切片中验证。
+
 ## 安全基础与后续接入
 
 - 健康检查 `/actuator/health` 可供容器内部探针访问；入口 Nginx 拒绝代理 Actuator。当前开发联调允许 GET OpenAPI/Swagger 路径，其他请求默认要求登录。
@@ -59,7 +75,7 @@ Mapper 是模块内部的数据访问能力，不能替代业务 Service。状�
 - 使用原生 HttpSession 保存 Spring Security 上下文。JSON 登录入口完成认证后，须调用已提供的 `SessionAuthenticationStrategy`（更换 Session ID 并刷新 CSRF），再显式通过 `SecurityContextRepository` 保存身份。
 - CSRF 始终启用。前端读取 `XSRF-TOKEN` Cookie，发送 `X-XSRF-TOKEN` 请求头；请求属性仍保留 XOR 处理，参考 [Spring Security 6.5 SPA CSRF](https://docs.spring.io/spring-security/reference/6.5/servlet/exploits/csrf.html#csrf-integration-javascript-spa)。CSRF Cookie 可由 JavaScript 读取，登录 Session Cookie 继续使用 HttpOnly，两者用途不同。
 - `JOYLINK_SESSION_COOKIE_SECURE` 同时约束 Session 与 CSRF Cookie；HTTPS 环境设为 `true`。本机默认不信任代理头，受控 Nginx 后使用 `JOYLINK_FORWARD_HEADERS_STRATEGY=framework`。
-- 已启用方法安全，认证/拒绝访问目前返回 HTTP 401/403。公开业务路径、角色与对象归属、统一业务错误响应、登录/退出及 `auth_version` 改密失效逻辑随账户和业务模块实现；本轮不新增这些接口。
+- 已启用方法安全，认证/拒绝访问返回统一 JSON 错误及对应的 HTTP 401/403，CSRF 拒绝使用独立错误码。公开业务路径、角色与对象归属、登录/退出及 `auth_version` 改密失效逻辑随账户和业务模块实现。
 
 这些是认证基础配置，不等于 FR-AUTH 或完整安全功能已验收。当前旧前端不能直接完成登录和业务请求。
 
@@ -79,7 +95,7 @@ Mapper 是模块内部的数据访问能力，不能替代业务 Service。状�
 JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64 sh ./mvnw -B -ntp clean verify
 ```
 
-默认执行无数据库的基础配置、安全过滤链、CSRF、Session、BCrypt、JSON、枚举编码、调度隔离及正常停机测试；真实 MySQL 测试在未指定测试数据库时跳过。
+默认执行无数据库的基础配置、安全过滤链、CSRF、Session、BCrypt、JSON、枚举编码、调度隔离及正常停机测试，也验证响应字段、校验与异常映射、MDC 隔离和 Tomcat 中的 Boot 默认错误处理；真实 MySQL 测试在未指定测试数据库时跳过。
 
 执行全部测试（需要 Docker、Maven、OpenSSL 和 Java 17）：
 
