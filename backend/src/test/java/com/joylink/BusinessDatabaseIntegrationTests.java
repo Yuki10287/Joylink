@@ -1,17 +1,18 @@
 package com.joylink;
 
 import static org.assertj.core.api.Assertions.*;
-
+import com.joylink.notification.model.EmailStatus;
+import com.joylink.notification.model.ShipmentDetails;
+import com.joylink.order.model.OrderStatus;
+import com.joylink.order.payment.exception.PaymentOrderNotFoundException;
+import com.joylink.order.payment.service.PaymentResult;
+import com.joylink.order.payment.service.PaymentService;
+import com.joylink.order.service.RentalOrderService;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.concurrent.*;
 import javax.sql.DataSource;
-
-import com.joylink.order.service.RentalOrderService;
-import com.joylink.order.payment.service.PaymentService;
-import com.joylink.order.payment.service.PaymentResult;
-import com.joylink.order.payment.exception.PaymentOrderNotFoundException;
 import org.junit.jupiter.api.*;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -56,6 +57,10 @@ class BusinessDatabaseIntegrationTests {
     @Autowired RentalOrderService orders;
     @Autowired com.joylink.order.shipment.service.ShipmentService shipments;
     @Autowired org.springframework.test.web.servlet.MockMvc mvc;
+    @Autowired com.joylink.account.auth.service.AuthService accounts;
+    @Autowired com.joylink.account.address.service.UserAddressService addresses;
+    @Autowired com.joylink.order.cart.service.RentalCartService carts;
+    @Autowired com.joylink.catalog.service.InventoryService inventory;
 
     @BeforeAll
     void schema() throws Exception {
@@ -72,7 +77,7 @@ class BusinessDatabaseIntegrationTests {
         jdbc.execute("DROP TRIGGER IF EXISTS reject_payment_test");
         jdbc.execute("DROP TRIGGER IF EXISTS reject_shipment_email_test");
         jdbc.execute("DROP TRIGGER IF EXISTS reject_receipt_history_test");
-        for (String table : new String[]{"email_record", "operation_log", "order_status_history", "payment_record", "rental_order_item",
+        for (String table : new String[]{"rental_cart_item", "rental_cart", "user_address", "email_record", "operation_log", "order_status_history", "payment_record", "rental_order_item",
                 "order_shipping_address", "rental_order", "game_inventory", "game", "category", "user_account"}) {
             jdbc.update("DELETE FROM " + table);
         }
@@ -90,6 +95,44 @@ class BusinessDatabaseIntegrationTests {
 
     int number(String sql) { return jdbc.queryForObject(sql, Integer.class); }
 
+    @Test
+    void plusCrudRoundTripsEnumsOwnershipNullableFieldsAndGeneratedKeys() {
+        var account = accounts.register(new com.joylink.account.auth.dto.RegisterRequest(
+                "plus@example.com", "Plus", "valid-test-password"));
+        assertThat(account.id()).isPositive();
+        assertThat(account.role()).isEqualTo(com.joylink.account.auth.model.AccountRole.CUSTOMER);
+        assertThat(accounts.findActiveUser(account.id())).contains(account);
+        assertThat(jdbc.queryForObject("SELECT status FROM user_account WHERE id=?", String.class, account.id())).isEqualTo("ACTIVE");
+        var address = addresses.create(account.id(), new com.joylink.account.address.dto.AddressRequest(
+                "Tester", "12345", "Province", "City", "District", "Street", "210000", true));
+        assertThat(address.id()).isPositive();
+        assertThat(addresses.list(account.id())).hasSize(1);
+        assertThatThrownBy(() -> addresses.update(7, address.id(), new com.joylink.account.address.dto.AddressRequest(
+                "Other", "12345", "Province", "City", "District", "Street", null, false)))
+                .isInstanceOf(com.joylink.account.address.exception.AddressNotFoundException.class);
+        addresses.update(account.id(), address.id(), new com.joylink.account.address.dto.AddressRequest(
+                "Tester", "12345", "Province", "City", "District", "New street", null, true));
+        assertThat(addresses.list(account.id()).get(0).postalCode()).isNull();
+        assertThat(carts.addItem(account.id(), 1).items()).hasSize(1);
+        var order = orders.create(account.id(), address.id());
+        assertThat(order.status()).isEqualTo(OrderStatus.PENDING_PAYMENT);
+        assertThat(orders.list(account.id(), 1, 10).total()).isEqualTo(1);
+        assertThat(orders.list(7, 1, 10).total()).isEqualTo(1);
+        addresses.delete(account.id(), address.id());
+        assertThat(addresses.list(account.id())).isEmpty();
+    }
+
+    @Test
+    void moduleWritesRequireTheCoordinatingSpringTransaction() {
+        assertThat(org.springframework.aop.support.AopUtils.isAopProxy(payment)).isTrue();
+        assertThat(org.springframework.aop.support.AopUtils.isAopProxy(inventory)).isTrue();
+        assertThatThrownBy(() -> inventory.occupyForPayment(java.util.List.of(1L)))
+                .isInstanceOf(org.springframework.transaction.IllegalTransactionStateException.class);
+        assertThatThrownBy(() -> shipmentEmails.queue(101, "customer@example.com", "Test"))
+                .isInstanceOf(org.springframework.transaction.IllegalTransactionStateException.class);
+        assertThat(number("SELECT available_quantity FROM game_inventory WHERE game_id=1")).isEqualTo(1);
+    }
+
     void prepareShipment() {
         jdbc.update("INSERT INTO user_account(id,email,password_hash,nickname,role) VALUES(8,'admin@example.com','test-only','Admin','ADMIN')");
         assertThat(payment.pay(7,101,"shipment-payment").success()).isTrue();
@@ -101,16 +144,16 @@ class BusinessDatabaseIntegrationTests {
         shipments.ship(8,101,"测试物流","SMTP-101");
         try (var rejected = new com.joylink.notification.LocalSmtpServer(true)) {
             testMailSender.setPort(rejected.port());
-            assertThat(shipmentEmails.send(101).status()).isEqualTo("FAILED");
+            assertThat(shipmentEmails.send(101, new ShipmentDetails("TEST-101", "测试物流", "SMTP-101")).status()).isEqualTo(EmailStatus.FAILED);
         }
         assertThat(number("SELECT COUNT(*) FROM rental_order WHERE status='SHIPPED'")).isEqualTo(1);
         assertThat(number("SELECT attempt_count FROM email_record")).isEqualTo(1);
         assertThat(number("SELECT available_quantity FROM game_inventory WHERE game_id=1")).isZero();
         try (var accepted = new com.joylink.notification.LocalSmtpServer(false)) {
             testMailSender.setPort(accepted.port());
-            assertThat(shipmentEmails.send(101).status()).isEqualTo("SENT");
+            assertThat(shipmentEmails.send(101, new ShipmentDetails("TEST-101", "测试物流", "SMTP-101")).status()).isEqualTo(EmailStatus.SENT);
             assertThat(accepted.message()).isNotBlank();
-            assertThat(shipmentEmails.send(101).attemptCount()).isEqualTo(2);
+            assertThat(shipmentEmails.send(101, new ShipmentDetails("TEST-101", "测试物流", "SMTP-101")).attemptCount()).isEqualTo(2);
         }
         assertThat(number("SELECT COUNT(*) FROM email_record WHERE status='SENT' AND last_error IS NULL AND sent_at IS NOT NULL")).isEqualTo(1);
         assertThat(number("SELECT COUNT(*) FROM order_status_history WHERE to_status='SHIPPED'")).isEqualTo(1);
@@ -125,18 +168,18 @@ class BusinessDatabaseIntegrationTests {
             ExecutorService pool = Executors.newFixedThreadPool(2);
             var ready = new CountDownLatch(2);
             var start = new CountDownLatch(1);
-            Callable<String> task = () -> {
+            Callable<EmailStatus> task = () -> {
                 ready.countDown();
                 if (!start.await(10,TimeUnit.SECONDS)) throw new IllegalStateException("start timeout");
-                return shipmentEmails.send(101).status();
+                return shipmentEmails.send(101, new ShipmentDetails("TEST-101", "测试物流", "SMTP-101")).status();
             };
             try {
                 var first = pool.submit(task);
                 var second = pool.submit(task);
                 assertThat(ready.await(10,TimeUnit.SECONDS)).isTrue();
                 start.countDown();
-                assertThat(first.get(20,TimeUnit.SECONDS)).isEqualTo("SENT");
-                assertThat(second.get(20,TimeUnit.SECONDS)).isEqualTo("SENT");
+                assertThat(first.get(20,TimeUnit.SECONDS)).isEqualTo(EmailStatus.SENT);
+                assertThat(second.get(20,TimeUnit.SECONDS)).isEqualTo(EmailStatus.SENT);
                 assertThat(number("SELECT attempt_count FROM email_record")).isEqualTo(1);
             } finally { pool.shutdownNow(); pool.awaitTermination(10,TimeUnit.SECONDS); }
         }
@@ -151,7 +194,7 @@ class BusinessDatabaseIntegrationTests {
         var before = jdbc.queryForObject("SELECT CURRENT_TIMESTAMP(3)", java.time.LocalDateTime.class);
         var received = orders.confirmReceipt(7,101);
         var after = jdbc.queryForObject("SELECT CURRENT_TIMESTAMP(3)", java.time.LocalDateTime.class);
-        assertThat(received.status()).isEqualTo("RENTING");
+        assertThat(received.status()).isEqualTo(OrderStatus.RENTING);
         assertThat(received.receivedAt()).isBetween(before, after);
         assertThat(received.returnDueAt()).isEqualTo(received.receivedAt().plusDays(days));
         int version = number("SELECT version FROM rental_order WHERE id=101");
@@ -166,8 +209,8 @@ class BusinessDatabaseIntegrationTests {
 
     @Test
     void receiptCannotSkipShipmentOrReopenClosedOrder() {
-        for (String state : new String[]{"PENDING_PAYMENT","PENDING_SHIPMENT","RETURN_REQUESTED","COMPLETED","CANCELLED"}) {
-            jdbc.update("UPDATE rental_order SET status=? WHERE id=101",state);
+        for (OrderStatus state : new OrderStatus[]{OrderStatus.PENDING_PAYMENT,OrderStatus.PENDING_SHIPMENT,OrderStatus.RETURN_REQUESTED,OrderStatus.COMPLETED,OrderStatus.CANCELLED}) {
+            jdbc.update("UPDATE rental_order SET status=? WHERE id=101",state.getCode());
             assertThatThrownBy(() -> orders.confirmReceipt(7,101))
                     .isInstanceOf(com.joylink.order.exception.ReceiptStateException.class);
             assertThat(number("SELECT COUNT(*) FROM rental_order WHERE received_at IS NOT NULL")).isZero();
@@ -183,7 +226,7 @@ class BusinessDatabaseIntegrationTests {
         assertThatThrownBy(() -> orders.confirmReceipt(7,999)).isInstanceOf(com.joylink.order.exception.OrderNotFoundException.class);
         jdbc.update("UPDATE user_account SET status='DISABLED' WHERE id=7");
         mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post("/api/orders/101/receipt")
-                .sessionAttr(com.joylink.account.auth.controller.AuthController.SESSION_USER_ID,7L))
+                .sessionAttr(com.joylink.shared.security.SessionKeys.USER_ID,7L))
                 .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.status().isUnauthorized());
         assertThat(number("SELECT COUNT(*) FROM rental_order WHERE status='SHIPPED' AND received_at IS NULL")).isEqualTo(1);
     }
@@ -230,7 +273,7 @@ class BusinessDatabaseIntegrationTests {
     void shipmentPersistsLogisticsAuditAndPendingEmailWithoutDeductingAgain() {
         prepareShipment();
         var result = shipments.ship(8,101," 测试快递 "," DEMO-101 ");
-        assertThat(result.status()).isEqualTo("SHIPPED");
+        assertThat(result.status()).isEqualTo(OrderStatus.SHIPPED);
         assertThat(result.shipment().carrier()).isEqualTo("测试快递");
         assertThat(result.shipment().trackingNo()).isEqualTo("DEMO-101");
         assertThat(result.shipment().shippedAt()).isNotNull();
@@ -303,20 +346,20 @@ class BusinessDatabaseIntegrationTests {
         for (int i=102;i<=112;i++) order(i,1);
         assertThat(shipments.list(null,1,10).items()).hasSize(10);
         assertThat(shipments.list(null,2,10).items()).hasSize(2);
-        var pending = shipments.list("PENDING_SHIPMENT",1,10);
+        var pending = shipments.list(OrderStatus.PENDING_SHIPMENT,1,10);
         assertThat(pending.total()).isEqualTo(1);
         assertThat(pending.items()).extracting("id").containsExactly(101L);
         assertThatThrownBy(() -> shipments.list(null,1,51)).isInstanceOf(com.joylink.order.exception.InvalidOrderRequestException.class);
-        assertThatThrownBy(() -> shipments.list("FAKE",1,10)).isInstanceOf(com.joylink.order.exception.InvalidOrderRequestException.class);
+        assertThatThrownBy(() -> OrderStatus.valueOf("FAKE")).isInstanceOf(IllegalArgumentException.class);
     }
 
     @Test
     void httpAdminAuthorizationAndShipmentRoundTrip() throws Exception {
         prepareShipment();
         var customer = new org.springframework.mock.web.MockHttpSession();
-        customer.setAttribute(com.joylink.account.auth.controller.AuthController.SESSION_USER_ID,7L);
+        customer.setAttribute(com.joylink.shared.security.SessionKeys.USER_ID,7L);
         var admin = new org.springframework.mock.web.MockHttpSession();
-        admin.setAttribute(com.joylink.account.auth.controller.AuthController.SESSION_USER_ID,8L);
+        admin.setAttribute(com.joylink.shared.security.SessionKeys.USER_ID,8L);
         for (String path : new String[]{"/api/admin/orders","/api/admin/orders/101"}) {
             mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get(path))
                     .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.status().isUnauthorized());
@@ -348,7 +391,7 @@ class BusinessDatabaseIntegrationTests {
         jdbc.update("UPDATE user_account SET status='DISABLED' WHERE id=7");
         for (String path : new String[]{"/api/cart", "/api/addresses", "/api/orders", "/api/orders/101/payment/request"}) {
             var session = new org.springframework.mock.web.MockHttpSession();
-            session.setAttribute(com.joylink.account.auth.controller.AuthController.SESSION_USER_ID, 7L);
+            session.setAttribute(com.joylink.shared.security.SessionKeys.USER_ID, 7L);
             mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get(path).session(session))
                     .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.status().isUnauthorized());
             assertThat(session.isInvalid()).isTrue();

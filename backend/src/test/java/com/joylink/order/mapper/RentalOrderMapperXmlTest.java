@@ -1,11 +1,9 @@
 package com.joylink.order.mapper;
 
 import static org.assertj.core.api.Assertions.assertThat;
-
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.Map;
-
 import org.apache.ibatis.builder.xml.XMLMapperBuilder;
 import org.apache.ibatis.session.Configuration;
 import org.junit.jupiter.api.Test;
@@ -24,7 +22,6 @@ class RentalOrderMapperXmlTest {
 
         String namespace = "com.joylink.order.mapper.RentalOrderMapper.";
         assertThat(configuration.hasStatement(namespace + "findCartByUserIdForUpdate")).isTrue();
-        assertThat(configuration.hasStatement(namespace + "insertOrder")).isTrue();
         assertThat(configuration.hasStatement(namespace + "insertInitialStatusHistory")).isTrue();
         assertThat(configuration.hasStatement(namespace + "findOrderStatusHistory")).isTrue();
         String lockSql = configuration.getMappedStatement(namespace + "findCartByUserIdForUpdate")

@@ -1,13 +1,13 @@
 package com.joylink.order.cart.mapper;
 
-import java.util.List;
-
-import org.apache.ibatis.annotations.Mapper;
-import org.apache.ibatis.annotations.Param;
-
+import com.baomidou.mybatisplus.core.mapper.BaseMapper;
+import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.joylink.order.cart.mapper.model.RentableGameRow;
 import com.joylink.order.cart.mapper.model.RentalCartRow;
 import com.joylink.order.cart.model.RentalCart;
+import java.util.List;
+import org.apache.ibatis.annotations.Mapper;
+import org.apache.ibatis.annotations.Param;
 
 /**
  * 租赁车持久化接口。
@@ -15,9 +15,11 @@ import com.joylink.order.cart.model.RentalCart;
  * AI 辅助：查询和写入边界经 Codex 协助整理，库存只读不在加入租赁车时扣减。
  */
 @Mapper
-public interface RentalCartMapper {
+public interface RentalCartMapper extends BaseMapper<RentalCart> {
 
-    RentalCart findCartByUserId(@Param("userId") long userId);
+    default RentalCart findCartByUserId(long userId) {
+        return selectOne(Wrappers.<RentalCart>lambdaQuery().eq(RentalCart::getUserId, userId));
+    }
 
     List<RentalCartRow> findCartItems(@Param("userId") long userId);
 
@@ -25,7 +27,7 @@ public interface RentalCartMapper {
 
     int countCartItem(@Param("cartId") long cartId, @Param("gameId") long gameId);
 
-    int insertCart(RentalCart cart);
+    default int insertCart(RentalCart cart) { return insert(cart); }
 
     int updateRentalDays(@Param("cartId") long cartId, @Param("userId") long userId,
             @Param("rentalDays") int rentalDays);

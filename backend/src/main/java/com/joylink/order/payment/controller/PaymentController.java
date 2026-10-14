@@ -1,22 +1,20 @@
 package com.joylink.order.payment.controller;
 
+import com.joylink.order.payment.dto.PaymentRequest;
+import com.joylink.order.payment.service.PaymentResult;
+import com.joylink.order.payment.service.PaymentService;
+import com.joylink.shared.security.CurrentUser;
+import com.joylink.shared.web.ApiError;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
-
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
-
-import com.joylink.account.auth.service.CurrentUser;
-import com.joylink.order.payment.dto.PaymentError;
-import com.joylink.order.payment.dto.PaymentRequest;
-import com.joylink.order.payment.service.PaymentResult;
-import com.joylink.order.payment.service.PaymentService;
 
 /** 当前登录顾客的本地模拟支付接口。 */
 @RestController
@@ -39,7 +37,7 @@ public class PaymentController {
             return ResponseEntity.ok(result.response());
         }
         return ResponseEntity.status(HttpStatus.CONFLICT)
-                .body(new PaymentError(result.failureCode(), result.failureMessage(),
+                .body(new ApiError(result.failureCode(), result.failureMessage(),
                         result.response().requestNo()));
     }
 

@@ -9,22 +9,19 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
-
+import com.joylink.account.auth.model.AccountRole;
+import com.joylink.order.cart.dto.CartResponse;
+import com.joylink.order.cart.exception.GameNotRentableException;
+import com.joylink.order.cart.service.RentalCartService;
 import java.math.BigDecimal;
 import java.util.List;
-
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
-import com.joylink.account.auth.controller.AuthController;
-import com.joylink.order.cart.dto.CartResponse;
-import com.joylink.order.cart.exception.GameNotRentableException;
-import com.joylink.order.cart.service.RentalCartService;
-
-@org.springframework.context.annotation.Import(com.joylink.account.auth.service.CurrentUser.class)
+@org.springframework.context.annotation.Import(com.joylink.shared.security.CurrentUser.class)
 @WebMvcTest({RentalCartController.class, RentalCartExceptionHandler.class})
 // AI 辅助：会话、请求校验和状态码测试经 Codex 协助整理，响应边界由项目使用者复核。
 class RentalCartControllerTest {
@@ -35,14 +32,14 @@ class RentalCartControllerTest {
     @org.junit.jupiter.api.BeforeEach
     void activeAccount() {
         when(authService.findActiveUser(7L)).thenReturn(java.util.Optional.of(
-                new com.joylink.account.auth.dto.AuthUserResponse(7L, "alice@example.com", "Alice", "CUSTOMER")));
+                new com.joylink.account.auth.dto.AuthUserResponse(7L, "alice@example.com", "Alice", AccountRole.CUSTOMER)));
     }
 
     @Test
     void disabledAccountInvalidatesExistingSession() throws Exception {
         when(authService.findActiveUser(7L)).thenReturn(java.util.Optional.empty());
         var session = new org.springframework.mock.web.MockHttpSession();
-        session.setAttribute(AuthController.SESSION_USER_ID, 7L);
+        session.setAttribute(com.joylink.shared.security.SessionKeys.USER_ID, 7L);
         mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/api/cart").session(session))
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.code").value("AUTHENTICATION_REQUIRED"));
@@ -67,7 +64,7 @@ class RentalCartControllerTest {
     void getCartUsesTheSessionUserId() throws Exception {
         when(service.getCart(7L)).thenReturn(emptyCart());
 
-        mockMvc.perform(get("/api/cart").sessionAttr(AuthController.SESSION_USER_ID, 7L))
+        mockMvc.perform(get("/api/cart").sessionAttr(com.joylink.shared.security.SessionKeys.USER_ID, 7L))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.rentalDays").value(3))
                 .andExpect(jsonPath("$.items").isEmpty())
@@ -81,7 +78,7 @@ class RentalCartControllerTest {
         when(service.updateRentalDays(7L, 14)).thenReturn(emptyCart());
 
         mockMvc.perform(put("/api/cart")
-                        .sessionAttr(AuthController.SESSION_USER_ID, 7L)
+                        .sessionAttr(com.joylink.shared.security.SessionKeys.USER_ID, 7L)
                         .contentType("application/json")
                         .content("{\"rentalDays\":14}"))
                 .andExpect(status().isOk());
@@ -92,7 +89,7 @@ class RentalCartControllerTest {
     @Test
     void malformedUpdateReturnsBadRequest() throws Exception {
         mockMvc.perform(put("/api/cart")
-                        .sessionAttr(AuthController.SESSION_USER_ID, 7L)
+                        .sessionAttr(com.joylink.shared.security.SessionKeys.USER_ID, 7L)
                         .contentType("application/json")
                         .content("{\"rentalDays\":null}"))
                 .andExpect(status().isBadRequest())
@@ -104,7 +101,7 @@ class RentalCartControllerTest {
         when(service.addItem(7L, 101L)).thenReturn(emptyCart());
 
         mockMvc.perform(post("/api/cart/items")
-                        .sessionAttr(AuthController.SESSION_USER_ID, 7L)
+                        .sessionAttr(com.joylink.shared.security.SessionKeys.USER_ID, 7L)
                         .contentType("application/json")
                         .content("{\"gameId\":101}"))
                 .andExpect(status().isCreated())
@@ -118,7 +115,7 @@ class RentalCartControllerTest {
         when(service.addItem(7L, 999L)).thenThrow(new GameNotRentableException());
 
         mockMvc.perform(post("/api/cart/items")
-                        .sessionAttr(AuthController.SESSION_USER_ID, 7L)
+                        .sessionAttr(com.joylink.shared.security.SessionKeys.USER_ID, 7L)
                         .contentType("application/json")
                         .content("{\"gameId\":999}"))
                 .andExpect(status().isConflict())
@@ -130,7 +127,7 @@ class RentalCartControllerTest {
         when(service.removeItem(7L, 101L)).thenReturn(emptyCart());
 
         mockMvc.perform(delete("/api/cart/items/101")
-                        .sessionAttr(AuthController.SESSION_USER_ID, 7L))
+                        .sessionAttr(com.joylink.shared.security.SessionKeys.USER_ID, 7L))
                 .andExpect(status().isOk());
 
         verify(service).removeItem(7L, 101L);

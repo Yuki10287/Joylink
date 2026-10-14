@@ -1,5 +1,6 @@
 package com.joylink.order.mapper.model;
 
+import com.joylink.catalog.model.ShelfStatus;
 import java.math.BigDecimal;
 
 /** 下单时从租赁车重查的游戏当前状态与价格。 */
@@ -10,7 +11,7 @@ public class OrderCreationItemRow {
     private String gameName;
     private BigDecimal dailyRent;
     private BigDecimal deposit;
-    private String shelfStatus;
+    private ShelfStatus shelfStatus;
     private java.time.LocalDateTime deletedAt;
     private Boolean categoryEnabled;
 
@@ -24,8 +25,8 @@ public class OrderCreationItemRow {
     public void setDailyRent(BigDecimal dailyRent) { this.dailyRent = dailyRent; }
     public BigDecimal getDeposit() { return deposit; }
     public void setDeposit(BigDecimal deposit) { this.deposit = deposit; }
-    public String getShelfStatus() { return shelfStatus; }
-    public void setShelfStatus(String shelfStatus) { this.shelfStatus = shelfStatus; }
+    public ShelfStatus getShelfStatus() { return shelfStatus; }
+    public void setShelfStatus(ShelfStatus shelfStatus) { this.shelfStatus = shelfStatus; }
     public java.time.LocalDateTime getDeletedAt() { return deletedAt; }
     public void setDeletedAt(java.time.LocalDateTime deletedAt) { this.deletedAt = deletedAt; }
     public Boolean getCategoryEnabled() { return categoryEnabled; }

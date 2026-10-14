@@ -20,9 +20,9 @@
 
 MyBatis-Plus 使用 [Boot 3 专用 Starter](https://baomidou.com/getting-started/install/)，替换原 MyBatis Starter，不同时引入两套自动配置。Springdoc 按[官方兼容矩阵](https://springdoc.org/v2/#what-is-the-compatibility-matrix-of-springdoc-openapi-with-spring-boot)选用 Boot 3.5 对应的 2.8.x。
 
-现有 Mapper 接口与自定义 XML 继续使用，不为本次整合批量改写成 BaseMapper。Spring 原生调度无需额外依赖；目前没有自动任务实现，也未引入 Redis、JWT 或迁移框架。
+账户、地址、购物车主表、订单主表、支付记录和共用操作日志已实际使用 MyBatis-Plus 的 BaseMapper；查询/更新通过 Lambda Wrapper 约束字段和对象归属。不是只引入依赖或空继承。Spring 原生调度无需额外依赖；目前没有自动任务实现，也未引入 Redis、JWT 或迁移框架。
 
-共用配置 `shared.config.MybatisPlusConfiguration` 已注册 MySQL 分页拦截器，配套依赖见[分页插件说明](https://baomidou.com/plugins/pagination/)。查询传入 `IPage`/`Page` 时由插件生成分页 SQL；当前旧目录查询仍使用原有 `LIMIT` 和计数 SQL，不携带 `IPage`，行为保持不变。后续迁入插件分页时，同步移除对应 SQL 的手工分页，保留接口参数和响应契约。
+共用配置 `shared.config.MybatisPlusConfiguration` 已注册 MySQL 分页拦截器，配套依赖见[分页插件说明](https://baomidou.com/plugins/pagination/)。顾客订单与管理员订单列表实际使用 Page/selectPage 自动生成分页 SQL，原手写 LIMIT 已移除；公开目录的多表、语言聚合查询保留自定义 SQL 和配套计数。订单快照、历史写入、FOR UPDATE、库存条件扣减和含数据库时间计算的条件状态迁移仍保留 XML；稳定业务编码由枚举绑定，不在 SQL 重复定义状态字符串。
 
 Lombok 按[官方 Maven 配置](https://projectlombok.org/setup/maven)启用注解处理器，运行 JAR 排除 Lombok。目录行模型和查询参数使用 `@Getter`/`@Setter`，目录 Controller/Service 使用 `@RequiredArgsConstructor`；已有简单 DTO 继续使用 record。仅移除等价样板代码，不批量改动业务方法，也不默认使用会生成 `toString()` 的 `@Data`。本轮不添加 DevTools 或覆盖率门槛，测试沿用 JUnit、Mockito 和 MockMvc。
 
@@ -43,7 +43,7 @@ com.joylink
 ├── account                 账户与资料
 │   ├── auth                现有认证实现
 │   └── address             现有地址实现
-├── catalog                 目录与库存，目前保留目录查询
+├── catalog                 目录查询、库存锁定与条件扣减
 ├── order                   租赁订单及事务协调
 │   ├── cart                现有租赁车实现
 │   ├── payment             现有模拟支付实现
@@ -52,12 +52,18 @@ com.joylink
 ├── operations              运营查询，待实现
 └── shared                  共用能力
     ├── config              持久化等基础设施配置
-    └── audit               共用操作记录，待实现
+    ├── audit               共用操作记录写入
+    ├── security            当前会话的 Web 适配
+    └── web / error         统一错误响应与错误码
 ```
 
-每个已有功能保留 Controller / Service / Mapper / DTO 等内部结构。空模块以 `package-info.java` 说明责任，不预生成接口、实体或空 Service。它们是同一个应用内的业务模块，不拆分 Maven 子工程。
+已有业务通过 Service 接口暴露能力，实现放在 service.impl；Controller 和跨模块调用只依赖业务契约。Servlet/Session 适配集中在 shared.security 和 Web 入口，业务 Service 不反向依赖 Controller 或 HTTP 异常。operations 空模块以 package-info.java 说明责任，不预生成空实现。这些模块仍属于同一个应用。
 
-**迁移边界：** 当前完成包归属对齐和 main 代码整合。旧 SQL 仍存在跨模块读取/库存写入，发货直接登记旧邮件表，旧订单状态历史和支付记录仍保留；数据写入责任、正式模块协作接口及新事务规则随对应业务切片实现。
+**数据写入归属：** order 协调付款和发货事务；库存写入经 catalog.InventoryService，邮件待办经 notification.ShipmentEmailService，操作记录经 shared.audit.AuditService，三者使用 MANDATORY 参加发起方本地事务。通知不反向读取订单：发送所需物流由订单业务接口传入。保留必要的跨模块只读联查。
+
+**枚举与错误契约：** 角色、账户/货架/订单/支付/邮件状态、记录类型、操作者、日志类型/动作/对象/结果和错误码均为枚举；实体、DTO、Service 与 Mapper 参数使用对应类型。@EnumValue 标记稳定数据库编码，@JsonValue 输出同一编码，JSON 拒绝数字 ordinal。DDL 枚举取值一致性有测试保护。所有业务错误使用 ApiError(code, message, 可选 requestNo)，参数错误和 MVC 404/405/415 保留原 HTTP 状态；内部失败不返回异常原文。
+
+**迁移边界：** 保留旧 16 表、邮箱登录、3/7/14 天租期、支付时扣库存、独立支付记录与订单状态历史；未迁入新 12 表业务模型，也未实现正式 Security/CSRF 切片。
 
 ## YAML 配置与认证过渡
 
@@ -89,7 +95,7 @@ Mail 配置统一放在主配置中，保留 SMTP/STARTTLS 和有限超时；启
 
 在忽略的 `src/main/resources/application-local.yml` 中填写 `spring.mail.host/port/username/password` 和 `joylink.mail.from`，或通过上表环境变量注入。Compose 使用 `deploy/test/.env` 中的 `JOYLINK_SMTP_*`。无需启用额外 Profile；不要提交实际授权码。未配置发送器或有效发件地址时不尝试发送，状态和次数保持原值；配置存在不等于认证或网络可用。
 
-当前发货 API 只登记邮件待办，管理页面在发货成功后另行请求发送，也支持手动发送/重试。发送失败不回滚发货；成功记录不重发。SMTP 的连接、读、写超时分别为 5 秒，`SENT` 仅表示 SMTP 接受发送。本轮保留 main 的发送事务及单条邮件结果记录，没有自动扫描、四次重试轮次、逐次发送历史或正常重启续发；这些按正式通知设计后续迁移。测试使用本机 SMTP 接收器，不向外部邮箱发送。
+当前发货 API 只登记邮件待办，管理页面在发货成功后另行请求发送，也支持手动发送/重试。发送失败不回滚发货；成功记录不重发。SMTP 的连接、读、写超时分别为 5 秒，`SENT` 仅表示 SMTP 接受发送。SMTP 调用处于数据库事务外；读取和结果保存使用短事务，不持数据库行锁等待网络。单实例使用固定数量的互斥锁串行化同一邮件发送，不按请求删除锁。SMTP 已结束但结果提交失败时，内存保留本次结果，下一次显式重试先恢复结果；条件更新和预期尝试次数防止提交响应丢失导致重复计数。进程崩溃造成的“SMTP 已接受、结果未落库”仍无法仅靠现有表保证绝对不重发。没有自动扫描、四次重试轮次、逐次发送历史或正常重启续发；这些按正式通知设计后续迁移。测试使用本机 SMTP 接收器，不向外部邮箱发送。
 
 ## Docker 启动与数据库检查
 
@@ -115,7 +121,7 @@ env -u JOYLINK_DB_PASSWORD -u JOYLINK_TEST_DB_URL JAVA_HOME=/usr/lib/jvm/java-17
 
 `MybatisPlusConfigurationTest` 验证 YAML、Mapper XML 与分页插件注册，并通过真实拦截器和 Mock Executor 检查自动计数、MySQL 分页参数及旧手工分页兼容性；不执行真实数据库查询。
 
-`BusinessDatabaseIntegrationTests` 使用真实 Spring 事务、独立 MySQL 和本机 SMTP 接收器，覆盖支付竞争、重复请求、越权/失效会话、分页、发货与收货事务、故障回滚及邮件发送。必须提供专用测试实例上的空库 `joylink_review_test`；测试会建表、清理测试表并创建故障注入触发器，不能连接业务库。未提供匹配的 URL 时跳过。
+`BusinessDatabaseIntegrationTests` 使用真实 Spring 事务、独立 MySQL 和本机 SMTP 接收器，覆盖支付竞争、重复请求、越权/失效会话、分页、发货与收货事务、故障回滚及邮件发送，以及 BaseMapper 真实 CRUD、枚举落库往返、地址归属与可空字段清空、模块事务代理。单元测试另覆盖 SMTP 结果提交响应丢失、事务外发信、无效枚举和统一错误响应。必须提供专用测试实例上的空库 `joylink_review_test`；测试会建表、清理测试表并创建故障注入触发器，不能连接业务库。未提供匹配的 URL 时跳过。
 
 在 `backend` 目录，将以下端口换成独立测试实例的端口，并在运行环境提供测试账号及密码：
 

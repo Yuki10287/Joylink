@@ -6,21 +6,18 @@ import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
-
+import com.joylink.catalog.dto.GameCatalogItem;
+import com.joylink.catalog.dto.GameCatalogPage;
+import com.joylink.catalog.model.CatalogQuery;
+import com.joylink.catalog.service.GameCatalogService;
 import java.math.BigDecimal;
 import java.util.List;
-
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
-
-import com.joylink.catalog.dto.GameCatalogPage;
-import com.joylink.catalog.dto.GameCatalogItem;
-import com.joylink.catalog.model.CatalogQuery;
-import com.joylink.catalog.service.GameCatalogService;
 
 @WebMvcTest(GameCatalogController.class)
 // AI 辅助：测试边界经 Codex 协助整理，由项目使用者确认；MockMvc 不连接真实数据库。
@@ -78,7 +75,7 @@ class GameCatalogControllerTest {
         when(service.findById(999L)).thenReturn(java.util.Optional.empty());
 
         mockMvc.perform(get("/api/catalog/games/999"))
-                .andExpect(status().isNotFound());
+                .andExpect(status().isNotFound()).andExpect(jsonPath("$.code").value("GAME_NOT_FOUND"));
     }
 
     @Test

@@ -96,15 +96,6 @@
         LIMIT 1
     </select>
 
-    <insert id="insertOrder" parameterType="com.joylink.order.model.RentalOrder"
-            useGeneratedKeys="true" keyProperty="id" keyColumn="id">
-        INSERT INTO rental_order (
-            order_no, user_id, status, rental_days, rent_amount, deposit_amount, payable_amount
-        ) VALUES (
-            #{orderNo}, #{userId}, #{status}, #{rentalDays}, #{rentAmount}, #{depositAmount}, #{payableAmount}
-        )
-    </insert>
-
     <insert id="insertShippingAddress">
         INSERT INTO order_shipping_address (
             order_id, receiver_name, phone, province, city, district, detail, postal_code
@@ -124,10 +115,12 @@
     </insert>
 
     <insert id="insertInitialStatusHistory">
+        <bind name="codePENDING_PAYMENT" value="@com.joylink.order.model.OrderStatus@PENDING_PAYMENT"/>
+        <bind name="codeCUSTOMER" value="@com.joylink.order.model.OperatorType@CUSTOMER"/>
         INSERT INTO order_status_history (
             order_id, from_status, to_status, operator_type, operator_user_id, reason
         ) VALUES (
-            #{orderId}, NULL, 'PENDING_PAYMENT', 'CUSTOMER', #{userId}, #{reason}
+            #{orderId}, NULL, #{codePENDING_PAYMENT}, #{codeCUSTOMER}, #{userId}, #{reason}
         )
     </insert>
 
@@ -140,45 +133,27 @@
         </foreach>
     </delete>
 
-    <select id="findOrdersByUserId" resultMap="orderMap">
-        SELECT id, order_no, user_id, status, rental_days, rent_amount, deposit_amount,
-               payable_amount, created_at
-        FROM rental_order
-        WHERE user_id = #{userId}
-        ORDER BY created_at DESC, id DESC
-        LIMIT #{size} OFFSET #{offset}
-    </select>
-
-    <select id="countOrdersByUserId" resultType="long">
-        SELECT COUNT(*) FROM rental_order WHERE user_id = #{userId}
-    </select>
-
-    <select id="findOrderByIdAndUserId" resultMap="orderMap">
-        SELECT id, order_no, user_id, status, rental_days, rent_amount, deposit_amount,
-               payable_amount, created_at, outbound_carrier, outbound_tracking_no, shipped_at,
-               received_at, return_due_at
-        FROM rental_order
-        WHERE id = #{orderId}
-          AND user_id = #{userId}
-        LIMIT 1
-    </select>
-
     <select id="lockOwnedOrder" resultMap="orderMap">
         SELECT id, user_id, status, received_at, return_due_at FROM rental_order
         WHERE id = #{orderId} AND user_id = #{userId} FOR UPDATE
     </select>
 
     <update id="confirmReceipt">
-        UPDATE rental_order SET status = 'RENTING', received_at = CURRENT_TIMESTAMP(3),
+        <bind name="codeSHIPPED" value="@com.joylink.order.model.OrderStatus@SHIPPED"/>
+        <bind name="codeRENTING" value="@com.joylink.order.model.OrderStatus@RENTING"/>
+        UPDATE rental_order SET status = #{codeRENTING}, received_at = CURRENT_TIMESTAMP(3),
             return_due_at = DATE_ADD(CURRENT_TIMESTAMP(3), INTERVAL rental_days DAY),
             version = version + 1
-        WHERE id = #{orderId} AND user_id = #{userId} AND status = 'SHIPPED'
+        WHERE id = #{orderId} AND user_id = #{userId} AND status = #{codeSHIPPED}
     </update>
 
     <insert id="insertReceiptHistory">
+        <bind name="codeCUSTOMER" value="@com.joylink.order.model.OperatorType@CUSTOMER"/>
+        <bind name="codeRENTING" value="@com.joylink.order.model.OrderStatus@RENTING"/>
+        <bind name="codeSHIPPED" value="@com.joylink.order.model.OrderStatus@SHIPPED"/>
         INSERT INTO order_status_history
             (order_id, from_status, to_status, operator_type, operator_user_id, reason)
-        VALUES (#{orderId}, 'SHIPPED', 'RENTING', 'CUSTOMER', #{userId}, '顾客确认收货，开始租期')
+        VALUES (#{orderId}, #{codeSHIPPED}, #{codeRENTING}, #{codeCUSTOMER}, #{userId}, '顾客确认收货，开始租期')
     </insert>
 
     <select id="findShippingAddressByOrderId" resultMap="orderAddressMap">

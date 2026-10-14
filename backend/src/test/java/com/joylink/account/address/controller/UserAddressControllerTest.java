@@ -9,21 +9,18 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
-
+import com.joylink.account.address.dto.AddressResponse;
+import com.joylink.account.address.exception.AddressNotFoundException;
+import com.joylink.account.address.service.UserAddressService;
+import com.joylink.account.auth.model.AccountRole;
 import java.util.List;
-
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
-import com.joylink.account.address.dto.AddressResponse;
-import com.joylink.account.address.exception.AddressNotFoundException;
-import com.joylink.account.address.service.UserAddressService;
-import com.joylink.account.auth.controller.AuthController;
-
-@org.springframework.context.annotation.Import(com.joylink.account.auth.service.CurrentUser.class)
+@org.springframework.context.annotation.Import(com.joylink.shared.security.CurrentUser.class)
 @WebMvcTest({UserAddressController.class, UserAddressExceptionHandler.class})
 // AI 辅助：地址会话隔离、请求校验和状态码测试经 Codex 协助整理。
 class UserAddressControllerTest {
@@ -34,14 +31,14 @@ class UserAddressControllerTest {
     @org.junit.jupiter.api.BeforeEach
     void activeAccount() {
         when(authService.findActiveUser(7L)).thenReturn(java.util.Optional.of(
-                new com.joylink.account.auth.dto.AuthUserResponse(7L, "alice@example.com", "Alice", "CUSTOMER")));
+                new com.joylink.account.auth.dto.AuthUserResponse(7L, "alice@example.com", "Alice", AccountRole.CUSTOMER)));
     }
 
     @Test
     void disabledAccountInvalidatesExistingSession() throws Exception {
         when(authService.findActiveUser(7L)).thenReturn(java.util.Optional.empty());
         var session = new org.springframework.mock.web.MockHttpSession();
-        session.setAttribute(AuthController.SESSION_USER_ID, 7L);
+        session.setAttribute(com.joylink.shared.security.SessionKeys.USER_ID, 7L);
         mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/api/addresses").session(session))
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.code").value("AUTHENTICATION_REQUIRED"));
@@ -67,7 +64,7 @@ class UserAddressControllerTest {
         when(service.list(7L)).thenReturn(List.of(response(8L, true)));
 
         mockMvc.perform(get("/api/addresses")
-                        .sessionAttr(AuthController.SESSION_USER_ID, 7L))
+                        .sessionAttr(com.joylink.shared.security.SessionKeys.USER_ID, 7L))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].id").value(8))
                 .andExpect(jsonPath("$[0].isDefault").value(true));
@@ -81,7 +78,7 @@ class UserAddressControllerTest {
                 .thenReturn(response(8L, true));
 
         mockMvc.perform(post("/api/addresses")
-                        .sessionAttr(AuthController.SESSION_USER_ID, 7L)
+                        .sessionAttr(com.joylink.shared.security.SessionKeys.USER_ID, 7L)
                         .contentType("application/json")
                         .content(validJson(true)))
                 .andExpect(status().isCreated())
@@ -92,7 +89,7 @@ class UserAddressControllerTest {
     @Test
     void invalidAddressPayloadReturnsBadRequest() throws Exception {
         mockMvc.perform(post("/api/addresses")
-                        .sessionAttr(AuthController.SESSION_USER_ID, 7L)
+                        .sessionAttr(com.joylink.shared.security.SessionKeys.USER_ID, 7L)
                         .contentType("application/json")
                         .content("{\"receiverName\":\"\"}"))
                 .andExpect(status().isBadRequest())
@@ -106,13 +103,13 @@ class UserAddressControllerTest {
         when(service.setDefault(7L, 8L)).thenReturn(response(8L, true));
 
         mockMvc.perform(put("/api/addresses/8")
-                        .sessionAttr(AuthController.SESSION_USER_ID, 7L)
+                        .sessionAttr(com.joylink.shared.security.SessionKeys.USER_ID, 7L)
                         .contentType("application/json")
                         .content(validJson(false)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.isDefault").value(false));
         mockMvc.perform(put("/api/addresses/8/default")
-                        .sessionAttr(AuthController.SESSION_USER_ID, 7L))
+                        .sessionAttr(com.joylink.shared.security.SessionKeys.USER_ID, 7L))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.isDefault").value(true));
 
@@ -125,7 +122,7 @@ class UserAddressControllerTest {
         when(service.setDefault(7L, 999L)).thenThrow(new AddressNotFoundException());
 
         mockMvc.perform(put("/api/addresses/999/default")
-                        .sessionAttr(AuthController.SESSION_USER_ID, 7L))
+                        .sessionAttr(com.joylink.shared.security.SessionKeys.USER_ID, 7L))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.code").value("ADDRESS_NOT_FOUND"));
     }
@@ -133,7 +130,7 @@ class UserAddressControllerTest {
     @Test
     void deleteReturnsNoContent() throws Exception {
         mockMvc.perform(delete("/api/addresses/8")
-                        .sessionAttr(AuthController.SESSION_USER_ID, 7L))
+                        .sessionAttr(com.joylink.shared.security.SessionKeys.USER_ID, 7L))
                 .andExpect(status().isNoContent());
 
         verify(service).delete(7L, 8L);

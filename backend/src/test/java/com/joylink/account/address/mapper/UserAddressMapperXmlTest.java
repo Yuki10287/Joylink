@@ -1,11 +1,9 @@
 package com.joylink.account.address.mapper;
 
 import static org.assertj.core.api.Assertions.assertThat;
-
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.Map;
-
 import org.apache.ibatis.builder.xml.XMLMapperBuilder;
 import org.apache.ibatis.session.Configuration;
 import org.junit.jupiter.api.Test;
@@ -24,10 +22,6 @@ class UserAddressMapperXmlTest {
         }
 
         String namespace = "com.joylink.account.address.mapper.UserAddressMapper.";
-        assertThat(configuration.hasStatement(namespace + "findByUserId")).isTrue();
-        assertThat(configuration.hasStatement(namespace + "insert")).isTrue();
-        assertThat(configuration.hasStatement(namespace + "update")).isTrue();
-        assertThat(configuration.hasStatement(namespace + "deleteByIdAndUserId")).isTrue();
 
         String lockSql = configuration.getMappedStatement(namespace + "lockUserRow")
                 .getBoundSql(Map.of("userId", 7L)).getSql();

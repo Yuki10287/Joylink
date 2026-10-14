@@ -1,10 +1,12 @@
 package com.joylink.account.address.controller;
 
-import java.util.List;
-
+import com.joylink.account.address.dto.AddressRequest;
+import com.joylink.account.address.dto.AddressResponse;
+import com.joylink.account.address.service.UserAddressService;
+import com.joylink.shared.security.CurrentUser;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
-
+import java.util.List;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -15,11 +17,6 @@ import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
-
-import com.joylink.account.address.dto.AddressRequest;
-import com.joylink.account.address.dto.AddressResponse;
-import com.joylink.account.address.service.UserAddressService;
-import com.joylink.account.auth.service.CurrentUser;
 
 /** 当前登录顾客的收货地址接口。 */
 @RestController

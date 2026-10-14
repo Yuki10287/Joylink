@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.joylink.catalog.mapper.InventoryMapper">
+    <select id="findInventoryForUpdate"
+            resultType="com.joylink.catalog.model.InventoryStock">
+        SELECT game_id, available_quantity, version
+        FROM game_inventory
+        WHERE game_id IN
+        <foreach collection="gameIds" item="gameId" open="(" separator="," close=")">
+            #{gameId}
+        </foreach>
+        ORDER BY game_id ASC
+        FOR UPDATE
+    </select>
+    <update id="decrementInventory">
+        UPDATE game_inventory
+        SET available_quantity = available_quantity - 1,
+            version = version + 1
+        WHERE game_id = #{gameId}
+          AND available_quantity &gt; 0
+    </update>
+</mapper>

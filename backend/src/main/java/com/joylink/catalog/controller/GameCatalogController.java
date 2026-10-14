@@ -1,18 +1,16 @@
 package com.joylink.catalog.controller;
 
+import com.joylink.catalog.dto.GameCatalogItem;
+import com.joylink.catalog.dto.GameCatalogPage;
+import com.joylink.catalog.model.CatalogQuery;
+import com.joylink.catalog.service.GameCatalogService;
+import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
-
-import com.joylink.catalog.dto.GameCatalogItem;
-import com.joylink.catalog.dto.GameCatalogPage;
-import com.joylink.catalog.model.CatalogQuery;
-import com.joylink.catalog.service.GameCatalogService;
-
-import lombok.RequiredArgsConstructor;
 
 /**
  * 公开游戏目录接口。
@@ -44,6 +42,6 @@ public class GameCatalogController {
     public ResponseEntity<GameCatalogItem> detail(@PathVariable long id) {
         return service.findById(id)
                 .map(ResponseEntity::ok)
-                .orElseGet(() -> ResponseEntity.notFound().build());
+                .orElseThrow(com.joylink.catalog.exception.GameNotFoundException::new);
     }
 }

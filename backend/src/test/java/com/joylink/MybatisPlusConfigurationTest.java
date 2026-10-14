@@ -7,14 +7,25 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
-
+import com.baomidou.mybatisplus.autoconfigure.MybatisPlusAutoConfiguration;
+import com.baomidou.mybatisplus.core.MybatisConfiguration;
+import com.baomidou.mybatisplus.extension.plugins.MybatisPlusInterceptor;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.joylink.account.address.mapper.UserAddressMapper;
+import com.joylink.account.auth.mapper.UserAccountMapper;
+import com.joylink.catalog.mapper.GameCatalogMapper;
+import com.joylink.catalog.model.CatalogQuery;
+import com.joylink.notification.mapper.ShipmentEmailMapper;
+import com.joylink.order.cart.mapper.RentalCartMapper;
+import com.joylink.order.mapper.RentalOrderMapper;
+import com.joylink.order.payment.mapper.PaymentMapper;
+import com.joylink.order.shipment.mapper.ShipmentMapper;
+import com.joylink.shared.config.MybatisPlusConfiguration;
 import java.io.IOException;
 import java.sql.SQLException;
 import java.util.List;
 import java.util.Map;
-
 import javax.sql.DataSource;
-
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.builder.StaticSqlSource;
 import org.apache.ibatis.executor.Executor;
@@ -31,21 +42,6 @@ import org.springframework.boot.env.YamlPropertySourceLoader;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import org.springframework.core.io.ClassPathResource;
-
-import com.baomidou.mybatisplus.autoconfigure.MybatisPlusAutoConfiguration;
-import com.baomidou.mybatisplus.core.MybatisConfiguration;
-import com.baomidou.mybatisplus.extension.plugins.MybatisPlusInterceptor;
-import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.joylink.account.address.mapper.UserAddressMapper;
-import com.joylink.account.auth.mapper.UserAccountMapper;
-import com.joylink.catalog.mapper.GameCatalogMapper;
-import com.joylink.catalog.model.CatalogQuery;
-import com.joylink.order.cart.mapper.RentalCartMapper;
-import com.joylink.order.mapper.RentalOrderMapper;
-import com.joylink.order.payment.mapper.PaymentMapper;
-import com.joylink.order.shipment.mapper.ShipmentMapper;
-import com.joylink.notification.mapper.ShipmentEmailMapper;
-import com.joylink.shared.config.MybatisPlusConfiguration;
 
 class MybatisPlusConfigurationTest {
 
@@ -68,6 +64,7 @@ class MybatisPlusConfigurationTest {
                         assertThat(context).hasSingleBean(mapper);
                         assertThat(configuration.hasMapper(mapper)).isTrue();
                         for (var method : mapper.getDeclaredMethods()) {
+                            if (method.isDefault() || method.isSynthetic() || java.lang.reflect.Modifier.isStatic(method.getModifiers())) continue;
                             assertThat(configuration.hasStatement(mapper.getName() + "." + method.getName()))
                                     .as("XML statement for %s.%s", mapper.getSimpleName(), method.getName())
                                     .isTrue();
