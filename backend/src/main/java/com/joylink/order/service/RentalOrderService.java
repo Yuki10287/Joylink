@@ -8,7 +8,7 @@ import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import com.joylink.cart.model.RentalCart;
+import com.joylink.order.cart.model.RentalCart;
 import com.joylink.order.dto.OrderAddressResponse;
 import com.joylink.order.dto.OrderItemResponse;
 import com.joylink.order.dto.OrderResponse;

@@ -1,10 +1,13 @@
 package com.joylink.catalog.model;
 
+import lombok.Getter;
+
 /**
  * 目录查询的规范化参数。页码从 1 开始，单页最多 50 条。
  *
  * AI 辅助：参数边界经 Codex 协助整理，并由项目使用者确认。
  */
+@Getter
 public final class CatalogQuery {
 
     public static final int DEFAULT_PAGE = 1;
@@ -55,35 +58,4 @@ public final class CatalogQuery {
         return normalized.isEmpty() ? null : normalized;
     }
 
-    public int getPage() {
-        return page;
-    }
-
-    public int getSize() {
-        return size;
-    }
-
-    public long getOffset() {
-        return offset;
-    }
-
-    public String getKeyword() {
-        return keyword;
-    }
-
-    public Long getCategoryId() {
-        return categoryId;
-    }
-
-    public String getLanguageCode() {
-        return languageCode;
-    }
-
-    public Integer getPlayers() {
-        return players;
-    }
-
-    public boolean isAvailableOnly() {
-        return availableOnly;
-    }
 }

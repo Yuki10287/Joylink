@@ -17,7 +17,7 @@ import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
-import com.joylink.auth.controller.AuthController;
+import com.joylink.account.auth.controller.AuthController;
 import com.joylink.order.dto.OrderResponse;
 import com.joylink.order.exception.EmptyCartException;
 import com.joylink.order.service.RentalOrderService;

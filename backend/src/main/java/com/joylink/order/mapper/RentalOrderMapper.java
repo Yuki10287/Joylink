@@ -5,7 +5,7 @@ import java.util.List;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 
-import com.joylink.cart.model.RentalCart;
+import com.joylink.order.cart.model.RentalCart;
 import com.joylink.order.mapper.model.OrderAddressRow;
 import com.joylink.order.mapper.model.OrderCreationItemRow;
 import com.joylink.order.model.OrderItemSnapshot;

@@ -56,7 +56,7 @@
         <result property="createdAt" column="created_at" />
     </resultMap>
 
-    <select id="findCartByUserIdForUpdate" resultType="com.joylink.cart.model.RentalCart">
+    <select id="findCartByUserIdForUpdate" resultType="com.joylink.order.cart.model.RentalCart">
         SELECT id, user_id, rental_days
         FROM rental_cart
         WHERE user_id = #{userId}

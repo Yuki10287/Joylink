@@ -19,7 +19,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.dao.DuplicateKeyException;
 
-import com.joylink.cart.model.RentalCart;
+import com.joylink.order.cart.model.RentalCart;
 import com.joylink.order.exception.EmptyCartException;
 import com.joylink.order.exception.OrderAddressNotFoundException;
 import com.joylink.order.exception.OrderGameNotRentableException;

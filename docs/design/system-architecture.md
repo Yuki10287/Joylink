@@ -2,7 +2,7 @@
 
 **第一部分：总体架构与技术选型**
 
-**版本：** 1.0 · **日期：** 2026-10-13
+**版本：** 1.0 · **日期：** 2026-10-14
 
 设计依据：[需求基线 1.0](../requirements.md)、[SRS 1.0](../requirements/srs.md)及[验收场景](../requirements/acceptance.md)。
 
@@ -36,10 +36,12 @@ JoyLink 面向单店整单租赁，建单与库存预扣、取消与退款、归
 | Java 17 + Spring Boot 3.x | 后端运行平台与应用集成 | 延续现有 Java 基础，承载完整租赁流程。 |
 | Maven | 依赖管理、测试和打包 | 沿用后端构建方式，固定依赖及构建产物。 |
 | Spring MVC + 内嵌 Tomcat | HTTP 请求处理与 Servlet 运行环境 | 满足同步业务 API 和原生 Session 的需要。 |
+| Jakarta Bean Validation（Boot Validation Starter） | 通过注解校验请求字段 | 使用 `@Valid` 配合必填、长度、格式和数值范围约束，减少重复输入判断。 |
+| Lombok | 编译期生成访问方法、构造器等样板代码 | 按需使用 `@Getter`、`@Setter`、`@RequiredArgsConstructor`；简单不可变 DTO 可继续使用 Java record。 |
 | Spring Security | 统一认证、授权和 Web 安全处理 | 集中维护身份与角色校验，业务层结合对象归属授权。 |
 | Servlet HttpSession + Cookie | 单实例内存登录态 | 适合第一阶段 Web 和单实例部署。 |
 | BCryptPasswordEncoder | 密码哈希与比对 | 满足 FR-AUTH-02/08 的密码安全要求。 |
-| MyBatis-Plus | 常规持久化访问，复杂查询使用自定义 SQL | 简化基础操作，保留库存更新、订单查询和统计所需的 SQL 控制。 |
+| MyBatis-Plus + 分页插件 | 常规持久化访问、分页，复杂查询使用自定义 SQL | 配套引入 `mybatis-plus-jsqlparser` 并注册 MySQL 分页拦截器；保留库存更新、订单查询和统计所需的 SQL 控制。 |
 | RESTful JSON API | 客户端与后端业务通信 | 支持 Web 和未来 Android 复用业务接口。 |
 | Springdoc OpenAPI | 生成接口文档 | 支持前后端协作和接口核对。 |
 | MySQL 8.x | 持久化业务数据、期限及追溯记录 | 支撑事务一致性、任务恢复和历史统计。 |
@@ -57,6 +59,10 @@ JoyLink 面向单店整单租赁，建单与库存预扣、取消与退款、归
 | Git + GitHub | 版本管理与交付追溯 | 满足 NFR-REPO-01 的代码仓库要求。 |
 
 实施时锁定兼容的具体版本，MyBatis-Plus 和 Springdoc 与 Spring Boot 3.x 配套。
+
+输入字段的必填、长度、格式及数值范围优先声明为 Bean Validation 注解，由请求入口触发；服务方法需要支持其他调用入口时，显式启用方法校验。权限、数据归属、唯一性、库存、状态迁移和幂等判断仍由业务模块及数据库约束保证。输入规范化与校验分别处理，不把截断、默认值或业务分支机械替换成校验注解。具体字段约束按对应 SRS 切片落实。
+
+分页查询传入 `IPage`/`Page` 时由插件处理物理分页，SQL 不再重复写 `LIMIT`；复杂查询可指定计数 SQL。接口分页参数及返回体由业务契约定义，不直接暴露框架分页对象。Lombok 仅参与编译，不打入应用运行包；敏感对象避免自动生成包含密码或凭据的 `toString()`。
 
 ## 3. 系统总体架构图
 

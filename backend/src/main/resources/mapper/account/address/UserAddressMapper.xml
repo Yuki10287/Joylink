@@ -1,0 +1,89 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.joylink.account.address.mapper.UserAddressMapper">
+
+    <resultMap id="userAddressMap" type="com.joylink.account.address.model.UserAddress">
+        <id property="id" column="id" />
+        <result property="userId" column="user_id" />
+        <result property="receiverName" column="receiver_name" />
+        <result property="phone" column="phone" />
+        <result property="province" column="province" />
+        <result property="city" column="city" />
+        <result property="district" column="district" />
+        <result property="detail" column="detail" />
+        <result property="postalCode" column="postal_code" />
+        <result property="isDefault" column="is_default" />
+    </resultMap>
+
+    <select id="findByUserId" resultMap="userAddressMap">
+        SELECT id, user_id, receiver_name, phone, province, city, district, detail,
+               postal_code, is_default
+        FROM user_address
+        WHERE user_id = #{userId}
+        ORDER BY is_default DESC, created_at DESC, id DESC
+    </select>
+
+    <select id="findByIdAndUserId" resultMap="userAddressMap">
+        SELECT id, user_id, receiver_name, phone, province, city, district, detail,
+               postal_code, is_default
+        FROM user_address
+        WHERE id = #{id}
+          AND user_id = #{userId}
+        LIMIT 1
+    </select>
+
+    <select id="lockUserRow" resultType="int">
+        SELECT id
+        FROM user_account
+        WHERE id = #{userId}
+        FOR UPDATE
+    </select>
+
+    <update id="clearDefaultByUserId">
+        UPDATE user_address
+        SET is_default = FALSE
+        WHERE user_id = #{userId}
+          AND is_default = TRUE
+    </update>
+
+    <update id="setDefault">
+        UPDATE user_address
+        SET is_default = TRUE
+        WHERE id = #{id}
+          AND user_id = #{userId}
+    </update>
+
+    <insert id="insert" parameterType="com.joylink.account.address.model.UserAddress"
+            useGeneratedKeys="true" keyProperty="id" keyColumn="id">
+        INSERT INTO user_address (
+            user_id, receiver_name, phone, province, city, district, detail,
+            postal_code, is_default
+        ) VALUES (
+            #{userId}, #{receiverName}, #{phone}, #{province}, #{city}, #{district}, #{detail},
+            #{postalCode}, #{isDefault}
+        )
+    </insert>
+
+    <update id="update" parameterType="com.joylink.account.address.model.UserAddress">
+        UPDATE user_address
+        SET receiver_name = #{receiverName},
+            phone = #{phone},
+            province = #{province},
+            city = #{city},
+            district = #{district},
+            detail = #{detail},
+            postal_code = #{postalCode},
+            is_default = #{isDefault}
+        WHERE id = #{id}
+          AND user_id = #{userId}
+    </update>
+
+    <delete id="deleteByIdAndUserId">
+        DELETE FROM user_address
+        WHERE id = #{id}
+          AND user_id = #{userId}
+    </delete>
+
+</mapper>

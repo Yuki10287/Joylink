@@ -13,19 +13,18 @@ import com.joylink.catalog.mapper.GameCatalogMapper;
 import com.joylink.catalog.mapper.model.GameCatalogRow;
 import com.joylink.catalog.model.CatalogQuery;
 
+import lombok.RequiredArgsConstructor;
+
 /**
  * 公开目录查询服务，只读取上架且未软删除的游戏。
  *
  * AI 辅助：转换和分页边界经 Codex 协助整理，行为由项目使用者测试确认。
  */
 @Service
+@RequiredArgsConstructor
 public class GameCatalogService {
 
     private final GameCatalogMapper mapper;
-
-    public GameCatalogService(GameCatalogMapper mapper) {
-        this.mapper = mapper;
-    }
 
     public GameCatalogPage list(CatalogQuery query) {
         CatalogQuery effectiveQuery = query == null ? CatalogQuery.defaults() : query;

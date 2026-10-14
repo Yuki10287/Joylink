@@ -1,0 +1,33 @@
+spring:
+  application:
+    name: joylink-backend
+  datasource:
+    url: ${JOYLINK_DB_URL:jdbc:mysql://localhost:3306/joylink}
+    username: ${JOYLINK_DB_USERNAME:joylink_app}
+    password: ${JOYLINK_DB_PASSWORD}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+  sql:
+    init:
+      mode: never
+  # 本次仅对齐依赖和模块，暂时保持旧接口的 Session 行为。
+  # 认证切片接入 SecurityFilterChain、统一身份及 CSRF 后，须移除这两项排除。
+  # 这不是新架构的正式安全配置。
+  autoconfigure:
+    exclude:
+      - org.springframework.boot.autoconfigure.security.servlet.SecurityAutoConfiguration
+      - org.springframework.boot.autoconfigure.security.servlet.UserDetailsServiceAutoConfiguration
+
+server:
+  port: 8080
+  servlet:
+    session:
+      timeout: 30m
+      cookie:
+        http-only: true
+        same-site: lax
+        secure: ${JOYLINK_SESSION_COOKIE_SECURE:false}
+
+mybatis-plus:
+  mapper-locations: classpath*:mapper/**/*.xml
+  configuration:
+    map-underscore-to-camel-case: true

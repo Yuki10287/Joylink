@@ -15,7 +15,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import com.joylink.auth.controller.AuthController;
+import com.joylink.account.auth.controller.AuthController;
 import com.joylink.order.dto.CreateOrderRequest;
 import com.joylink.order.dto.OrderResponse;
 import com.joylink.order.exception.OrderUnauthenticatedException;

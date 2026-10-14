@@ -12,6 +12,8 @@ import com.joylink.catalog.dto.GameCatalogPage;
 import com.joylink.catalog.model.CatalogQuery;
 import com.joylink.catalog.service.GameCatalogService;
 
+import lombok.RequiredArgsConstructor;
+
 /**
  * 公开游戏目录接口。
  *
@@ -19,13 +21,10 @@ import com.joylink.catalog.service.GameCatalogService;
  */
 @RestController
 @RequestMapping("/api/catalog/games")
+@RequiredArgsConstructor
 public class GameCatalogController {
 
     private final GameCatalogService service;
-
-    public GameCatalogController(GameCatalogService service) {
-        this.service = service;
-    }
 
     @GetMapping
     public GameCatalogPage list(

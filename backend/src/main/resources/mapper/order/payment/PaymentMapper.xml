@@ -1,0 +1,134 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.joylink.order.payment.mapper.PaymentMapper">
+
+    <resultMap id="paymentOrderMap" type="com.joylink.order.model.RentalOrder">
+        <id property="id" column="id" />
+        <result property="orderNo" column="order_no" />
+        <result property="userId" column="user_id" />
+        <result property="status" column="status" />
+        <result property="rentalDays" column="rental_days" />
+        <result property="rentAmount" column="rent_amount" />
+        <result property="depositAmount" column="deposit_amount" />
+        <result property="payableAmount" column="payable_amount" />
+        <result property="paidAt" column="paid_at" />
+        <result property="version" column="version" />
+    </resultMap>
+
+    <resultMap id="paymentRecordMap" type="com.joylink.order.payment.model.PaymentRecord">
+        <id property="id" column="id" />
+        <result property="orderId" column="order_id" />
+        <result property="recordType" column="record_type" />
+        <result property="status" column="status" />
+        <result property="amount" column="amount" />
+        <result property="requestNo" column="request_no" />
+        <result property="attemptCount" column="attempt_count" />
+        <result property="failureReason" column="failure_reason" />
+    </resultMap>
+
+    <select id="findOrderByIdAndUserIdForUpdate" resultMap="paymentOrderMap">
+        SELECT id, order_no, user_id, status, rental_days, rent_amount,
+               deposit_amount, payable_amount, paid_at, version
+        FROM rental_order
+        WHERE id = #{orderId}
+          AND user_id = #{userId}
+        LIMIT 1
+        FOR UPDATE
+    </select>
+
+    <select id="findPaymentForUpdate" resultMap="paymentRecordMap">
+        SELECT id, order_id, record_type, status, amount, request_no,
+               attempt_count, failure_reason
+        FROM payment_record
+        WHERE order_id = #{orderId}
+          AND record_type = 'PAYMENT'
+        LIMIT 1
+        FOR UPDATE
+    </select>
+
+    <select id="findPaymentByRequestNoForUpdate" resultMap="paymentRecordMap">
+        SELECT id, order_id, record_type, status, amount, request_no,
+               attempt_count, failure_reason
+        FROM payment_record
+        WHERE request_no = #{requestNo}
+        LIMIT 1
+        FOR UPDATE
+    </select>
+
+    <insert id="insertPayment" parameterType="com.joylink.order.payment.model.PaymentRecord"
+            useGeneratedKeys="true" keyProperty="id" keyColumn="id">
+        INSERT INTO payment_record (
+            order_id, record_type, status, amount, request_no, attempt_count
+        ) VALUES (
+            #{orderId}, 'PAYMENT', 'PENDING', #{amount}, #{requestNo}, 0
+        )
+    </insert>
+
+    <select id="findOrderItemsForPayment"
+            resultType="com.joylink.order.model.OrderItemSnapshot">
+        SELECT id, order_id, game_id, game_name_snapshot, daily_rent_snapshot,
+               deposit_snapshot, rent_subtotal
+        FROM rental_order_item
+        WHERE order_id = #{orderId}
+        ORDER BY game_id ASC, id ASC
+    </select>
+
+    <select id="findInventoryForUpdate"
+            resultType="com.joylink.order.payment.mapper.model.PaymentInventoryRow">
+        SELECT game_id, available_quantity, version
+        FROM game_inventory
+        WHERE game_id IN
+        <foreach collection="gameIds" item="gameId" open="(" separator="," close=")">
+            #{gameId}
+        </foreach>
+        ORDER BY game_id ASC
+        FOR UPDATE
+    </select>
+
+    <update id="decrementInventory">
+        UPDATE game_inventory
+        SET available_quantity = available_quantity - 1,
+            version = version + 1
+        WHERE game_id = #{gameId}
+          AND available_quantity &gt; 0
+    </update>
+
+    <update id="markOrderPaid">
+        UPDATE rental_order
+        SET status = 'PENDING_SHIPMENT',
+            paid_at = CURRENT_TIMESTAMP(3),
+            version = version + 1
+        WHERE id = #{orderId}
+          AND user_id = #{userId}
+          AND status = 'PENDING_PAYMENT'
+    </update>
+
+    <update id="markPaymentFailed">
+        UPDATE payment_record
+        SET status = 'FAILED',
+            attempt_count = #{attemptCount},
+            failure_reason = #{failureReason},
+            completed_at = NULL
+        WHERE id = #{paymentId}
+    </update>
+
+    <update id="markPaymentSuccess">
+        UPDATE payment_record
+        SET status = 'SUCCESS',
+            failure_reason = NULL,
+            completed_at = CURRENT_TIMESTAMP(3)
+        WHERE id = #{paymentId}
+    </update>
+
+    <insert id="insertPaymentStatusHistory">
+        INSERT INTO order_status_history (
+            order_id, from_status, to_status, operator_type, operator_user_id, reason
+        ) VALUES (
+            #{orderId}, 'PENDING_PAYMENT', 'PENDING_SHIPMENT',
+            'CUSTOMER', #{userId}, #{reason}
+        )
+    </insert>
+
+</mapper>
