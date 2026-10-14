@@ -1,6 +1,6 @@
 # Docker 开发与联调
 
-本分支后端源码已移除，现有配置保留，完整构建和联调须待新后端实现后验证。以下配置说明已同步清理旧 Session 的安全绕过，历史业务和测试描述不代表当前分支仍提供对应能力。
+本分支已移除旧后端业务代码并建立基础配置，现有部署配置保留。基础应用可构建和启动，完整业务联调须待各模块实现后验证；历史业务和测试描述不代表当前分支仍提供对应能力。当前配置与验证入口见 [后端说明](../backend/README.md)。
 
 参考 CampusHub 的环境划分：开发时后端与 Vite 在本机调试，数据库可使用本机 MySQL，或使用 `dev` 的数据库容器；`test` 运行 MySQL、后端、前端静态服务、入口 Nginx 四个容器。环境各自有独立的项目网络和数据卷。
 
@@ -99,7 +99,7 @@ SMTP 就绪后，在 `deploy/test/.env` 中填写 `JOYLINK_SMTP_HOST/PORT/USERNA
 
 MySQL 和容器 JVM 使用 UTC，JDBC 明确使用 UTC 会话及 `useAffectedRows=false`。私有 Docker 网络和本机开发的 JDBC 默认不使用数据库 TLS；连接远程数据库时通过完整 JDBC URL 配置其 TLS 要求。页面时间规则仍以 SRS 和后续业务迁移为准。
 
-主配置与测试配置不再排除 Spring Security 或 Actuator 的安全自动配置。正式安全链仍待实现，须按架构处理账户认证、权限、Session/CSRF 和内部 `/actuator/health` 探针，不能依赖旧的安全绕过。测试环境的 Cookie Secure 为 false，Swagger 和 OpenAPI 的代理路径保留，Actuator 保持内部访问。HTTPS 环境须启用 Secure Cookie。
+主配置与测试配置不再排除 Spring Security 或 Actuator 的安全自动配置。基础安全链已提供 Session/CSRF、未登录拦截和内部 `/actuator/health` 探针访问；账户认证器、业务权限与登录/退出接口仍待实现。测试环境的 Cookie Secure 为 false，Swagger 和 OpenAPI 的代理路径保留，Actuator 保持内部访问。HTTPS 环境须启用 Secure Cookie。
 
 ## 停止、重建与数据
 
