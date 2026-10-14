@@ -1,7 +1,7 @@
-package com.joylink.order.payment.mapper.model;
+package com.joylink.catalog.model;
 
 /** 支付时按游戏 ID 排序加锁的库存行。 */
-public class PaymentInventoryRow {
+public class InventoryStock {
 
     private Long gameId;
     private Integer availableQuantity;

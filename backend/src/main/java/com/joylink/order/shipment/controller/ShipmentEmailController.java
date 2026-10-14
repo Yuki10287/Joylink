@@ -1,8 +1,8 @@
-package com.joylink.notification.controller;
+package com.joylink.order.shipment.controller;
 
-import com.joylink.account.auth.service.CurrentUser;
 import com.joylink.notification.dto.EmailDeliveryResponse;
-import com.joylink.notification.service.ShipmentEmailService;
+import com.joylink.order.shipment.service.ShipmentService;
+import com.joylink.shared.security.CurrentUser;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.web.bind.annotation.*;
 
@@ -10,9 +10,9 @@ import org.springframework.web.bind.annotation.*;
 @RequestMapping("/api/admin/orders/{orderId}/shipment-email")
 public class ShipmentEmailController {
     private final CurrentUser currentUser;
-    private final ShipmentEmailService service;
+    private final ShipmentService service;
 
-    public ShipmentEmailController(CurrentUser currentUser, ShipmentEmailService service) {
+    public ShipmentEmailController(CurrentUser currentUser, ShipmentService service) {
         this.currentUser = currentUser;
         this.service = service;
     }
@@ -20,12 +20,12 @@ public class ShipmentEmailController {
     @GetMapping
     public EmailDeliveryResponse get(@PathVariable long orderId, HttpServletRequest request) {
         currentUser.requireAdminId(request);
-        return service.get(orderId);
+        return service.getEmail(orderId);
     }
 
     @PostMapping
     public EmailDeliveryResponse send(@PathVariable long orderId, HttpServletRequest request) {
         currentUser.requireAdminId(request);
-        return service.send(orderId);
+        return service.sendEmail(orderId);
     }
 }

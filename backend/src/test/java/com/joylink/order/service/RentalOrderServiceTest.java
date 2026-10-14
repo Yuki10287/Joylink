@@ -7,18 +7,7 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
-
-import java.math.BigDecimal;
-import java.util.List;
-
-import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.ArgumentCaptor;
-import org.mockito.InOrder;
-import org.mockito.Mock;
-import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.dao.DuplicateKeyException;
-
+import com.joylink.catalog.model.ShelfStatus;
 import com.joylink.order.cart.model.RentalCart;
 import com.joylink.order.exception.EmptyCartException;
 import com.joylink.order.exception.OrderAddressNotFoundException;
@@ -26,8 +15,18 @@ import com.joylink.order.exception.OrderGameNotRentableException;
 import com.joylink.order.mapper.RentalOrderMapper;
 import com.joylink.order.mapper.model.OrderAddressRow;
 import com.joylink.order.mapper.model.OrderCreationItemRow;
-import com.joylink.order.model.OrderItemSnapshot;
+import com.joylink.order.model.OrderStatus;
 import com.joylink.order.model.RentalOrder;
+import com.joylink.order.service.impl.RentalOrderServiceImpl;
+import java.math.BigDecimal;
+import java.util.List;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
+import org.mockito.InOrder;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.dao.DuplicateKeyException;
 
 @ExtendWith(MockitoExtension.class)
 class RentalOrderServiceTest {
@@ -42,7 +41,7 @@ class RentalOrderServiceTest {
     void listingUsesOnlyPageAndCountQueries() {
         when(mapper.findOrdersByUserId(7L,10L,10)).thenReturn(List.of(order(900L,"JLTEST001")));
         when(mapper.countOrdersByUserId(7L)).thenReturn(11L);
-        var page = new RentalOrderService(mapper, numberGenerator).list(7L,2,10);
+        var page = new RentalOrderServiceImpl(mapper, numberGenerator).list(7L,2,10);
         assertThat(page.total()).isEqualTo(11L);
         assertThat(page.items()).hasSize(1);
         verify(mapper).findOrdersByUserId(7L,10L,10);
@@ -52,7 +51,7 @@ class RentalOrderServiceTest {
 
     @Test
     void invalidPageBoundsFailBeforeDatabaseAccess() {
-        var service = new RentalOrderService(mapper, numberGenerator);
+        var service = new RentalOrderServiceImpl(mapper, numberGenerator);
         for (int[] params : new int[][]{{0,10},{1,0},{1,51}}) {
             assertThatThrownBy(() -> service.list(7L,params[0],params[1]))
                     .isInstanceOf(com.joylink.order.exception.InvalidOrderRequestException.class);
@@ -82,12 +81,12 @@ class RentalOrderServiceTest {
             return 1;
         });
 
-        var response = new RentalOrderService(mapper, numberGenerator).create(7L, 8L);
+        var response = new RentalOrderServiceImpl(mapper, numberGenerator).create(7L, 8L);
 
         assertThat(response.id()).isEqualTo(900L);
         ArgumentCaptor<RentalOrder> orderCaptor = ArgumentCaptor.forClass(RentalOrder.class);
         verify(mapper).insertOrder(orderCaptor.capture());
-        assertThat(orderCaptor.getValue().getStatus()).isEqualTo("PENDING_PAYMENT");
+        assertThat(orderCaptor.getValue().getStatus()).isEqualTo(OrderStatus.PENDING_PAYMENT);
         assertThat(orderCaptor.getValue().getRentalDays()).isEqualTo(7);
         assertThat(orderCaptor.getValue().getRentAmount()).isEqualByComparingTo("140.00");
         assertThat(orderCaptor.getValue().getDepositAmount()).isEqualByComparingTo("140.00");
@@ -104,7 +103,7 @@ class RentalOrderServiceTest {
     void emptyCartFailsBeforeAddressLookup() {
         when(mapper.findCartByUserIdForUpdate(7L)).thenReturn(null);
 
-        assertThatThrownBy(() -> new RentalOrderService(mapper, numberGenerator).create(7L, 8L))
+        assertThatThrownBy(() -> new RentalOrderServiceImpl(mapper, numberGenerator).create(7L, 8L))
                 .isInstanceOf(EmptyCartException.class);
     }
 
@@ -115,7 +114,7 @@ class RentalOrderServiceTest {
                 .thenReturn(List.of(gameRow(101L, 501L, "星海远征", "12.00", "80.00", true)));
         when(mapper.findAddressByIdAndUserId(99L, 7L)).thenReturn(null);
 
-        assertThatThrownBy(() -> new RentalOrderService(mapper, numberGenerator).create(7L, 99L))
+        assertThatThrownBy(() -> new RentalOrderServiceImpl(mapper, numberGenerator).create(7L, 99L))
                 .isInstanceOf(OrderAddressNotFoundException.class);
     }
 
@@ -126,7 +125,7 @@ class RentalOrderServiceTest {
                 .thenReturn(List.of(gameRow(101L, 501L, "已下架", "12.00", "80.00", false)));
         when(mapper.findAddressByIdAndUserId(8L, 7L)).thenReturn(address("小 Joy"));
 
-        assertThatThrownBy(() -> new RentalOrderService(mapper, numberGenerator).create(7L, 8L))
+        assertThatThrownBy(() -> new RentalOrderServiceImpl(mapper, numberGenerator).create(7L, 8L))
                 .isInstanceOf(OrderGameNotRentableException.class);
         verify(mapper, org.mockito.Mockito.never()).insertOrder(any(RentalOrder.class));
     }
@@ -151,7 +150,7 @@ class RentalOrderServiceTest {
         when(mapper.findOrderItems(900L)).thenReturn(List.of());
         when(mapper.findOrderStatusHistory(900L)).thenReturn(List.of());
 
-        new RentalOrderService(mapper, numberGenerator).create(7L, 8L);
+        new RentalOrderServiceImpl(mapper, numberGenerator).create(7L, 8L);
 
         verify(numberGenerator, org.mockito.Mockito.times(2)).generate();
     }
@@ -172,7 +171,7 @@ class RentalOrderServiceTest {
         row.setGameName(name);
         row.setDailyRent(new BigDecimal(rent));
         row.setDeposit(new BigDecimal(deposit));
-        row.setShelfStatus(rentable ? "ON_SHELF" : "OFF_SHELF");
+        row.setShelfStatus(rentable ? ShelfStatus.ON_SHELF : ShelfStatus.OFF_SHELF);
         row.setCategoryEnabled(rentable);
         return row;
     }
@@ -193,7 +192,7 @@ class RentalOrderServiceTest {
         value.setId(id);
         value.setOrderNo(number);
         value.setUserId(7L);
-        value.setStatus("PENDING_PAYMENT");
+        value.setStatus(OrderStatus.PENDING_PAYMENT);
         value.setRentalDays(3);
         value.setRentAmount(new BigDecimal("12.00"));
         value.setDepositAmount(new BigDecimal("80.00"));

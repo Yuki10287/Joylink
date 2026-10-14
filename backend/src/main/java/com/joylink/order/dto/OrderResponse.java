@@ -1,5 +1,6 @@
 package com.joylink.order.dto;
 
+import com.joylink.order.model.OrderStatus;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
@@ -8,7 +9,7 @@ import java.util.List;
 public record OrderResponse(
         long id,
         String orderNo,
-        String status,
+        OrderStatus status,
         int rentalDays,
         BigDecimal rentAmount,
         BigDecimal depositAmount,

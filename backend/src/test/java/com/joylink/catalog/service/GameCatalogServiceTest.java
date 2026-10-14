@@ -3,19 +3,17 @@ package com.joylink.catalog.service;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
-
-import java.math.BigDecimal;
-import java.util.List;
-
-import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.Mock;
-import org.mockito.junit.jupiter.MockitoExtension;
-
 import com.joylink.catalog.dto.GameCatalogPage;
 import com.joylink.catalog.mapper.GameCatalogMapper;
 import com.joylink.catalog.mapper.model.GameCatalogRow;
 import com.joylink.catalog.model.CatalogQuery;
+import com.joylink.catalog.service.impl.GameCatalogServiceImpl;
+import java.math.BigDecimal;
+import java.util.List;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
 
 @ExtendWith(MockitoExtension.class)
 // AI 辅助：服务边界测试经 Codex 协助整理，断言由项目使用者复核。
@@ -42,7 +40,7 @@ class GameCatalogServiceTest {
         when(mapper.countGames(org.mockito.ArgumentMatchers.any())).thenReturn(1L);
         when(mapper.findGames(org.mockito.ArgumentMatchers.any())).thenReturn(List.of(row));
 
-        GameCatalogPage page = new GameCatalogService(mapper).list(CatalogQuery.defaults());
+        GameCatalogPage page = new GameCatalogServiceImpl(mapper).list(CatalogQuery.defaults());
 
         assertThat(page.total()).isEqualTo(1L);
         assertThat(page.items()).singleElement().satisfies(item -> {
@@ -57,6 +55,6 @@ class GameCatalogServiceTest {
     void missingRowProducesAnEmptyOptional() {
         when(mapper.findGameById(404L)).thenReturn(null);
 
-        assertThat(new GameCatalogService(mapper).findById(404L)).isEmpty();
+        assertThat(new GameCatalogServiceImpl(mapper).findById(404L)).isEmpty();
     }
 }

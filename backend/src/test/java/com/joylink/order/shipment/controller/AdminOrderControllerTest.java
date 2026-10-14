@@ -3,15 +3,15 @@ package com.joylink.order.shipment.controller;
 import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
-
-import com.joylink.account.auth.controller.AuthController;
 import com.joylink.account.auth.dto.AuthUserResponse;
+import com.joylink.account.auth.model.AccountRole;
 import com.joylink.account.auth.service.AuthService;
-import com.joylink.account.auth.service.CurrentUser;
 import com.joylink.order.controller.RentalOrderExceptionHandler;
 import com.joylink.order.exception.OrderNotFoundException;
+import com.joylink.order.model.OrderStatus;
 import com.joylink.order.shipment.exception.ShipmentStateException;
 import com.joylink.order.shipment.service.ShipmentService;
+import com.joylink.shared.security.CurrentUser;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -27,7 +27,7 @@ class AdminOrderControllerTest {
     @MockitoBean AuthService auth;
     @MockitoBean ShipmentService service;
 
-    void role(String role) {
+    void role(AccountRole role) {
         when(auth.findActiveUser(8L)).thenReturn(Optional.of(new AuthUserResponse(8L,"admin@example.com","Test",role)));
     }
 
@@ -42,10 +42,10 @@ class AdminOrderControllerTest {
 
     @Test
     void customerCannotAccessAdminEndpoints() throws Exception {
-        role("CUSTOMER");
-        mvc.perform(get("/api/admin/orders/101").sessionAttr(AuthController.SESSION_USER_ID,8L))
+        role(AccountRole.CUSTOMER);
+        mvc.perform(get("/api/admin/orders/101").sessionAttr(com.joylink.shared.security.SessionKeys.USER_ID,8L))
                 .andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value("ADMIN_REQUIRED"));
-        mvc.perform(post("/api/admin/orders/101/shipment").sessionAttr(AuthController.SESSION_USER_ID,8L)
+        mvc.perform(post("/api/admin/orders/101/shipment").sessionAttr(com.joylink.shared.security.SessionKeys.USER_ID,8L)
                 .contentType("application/json").content("{\"carrier\":\"Demo\",\"trackingNo\":\"101\"}"))
                 .andExpect(status().isForbidden());
         verifyNoInteractions(service);
@@ -53,16 +53,26 @@ class AdminOrderControllerTest {
 
     @Test
     void listPassesBoundedPagingAndStatus() throws Exception {
-        role("ADMIN");
+        role(AccountRole.ADMIN);
         mvc.perform(get("/api/admin/orders").param("status","PENDING_SHIPMENT").param("page","2")
-                .sessionAttr(AuthController.SESSION_USER_ID,8L)).andExpect(status().isOk());
-        verify(service).list("PENDING_SHIPMENT",2,10);
+                .sessionAttr(com.joylink.shared.security.SessionKeys.USER_ID,8L)).andExpect(status().isOk());
+        verify(service).list(OrderStatus.PENDING_SHIPMENT,2,10);
+    }
+
+    @Test
+    void invalidStatusCodeIsRejectedBeforeBusinessInvocation() throws Exception {
+        role(AccountRole.ADMIN);
+        mvc.perform(get("/api/admin/orders").param("status", "PENDING_SHIPMNET")
+                .sessionAttr(com.joylink.shared.security.SessionKeys.USER_ID, 8L))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("INVALID_ORDER_REQUEST"));
+        verifyNoInteractions(service);
     }
 
     @Test
     void shipUsesSessionAdministratorNotBodyIdentity() throws Exception {
-        role("ADMIN");
-        mvc.perform(post("/api/admin/orders/101/shipment").sessionAttr(AuthController.SESSION_USER_ID,8L)
+        role(AccountRole.ADMIN);
+        mvc.perform(post("/api/admin/orders/101/shipment").sessionAttr(com.joylink.shared.security.SessionKeys.USER_ID,8L)
                 .contentType("application/json").content("{\"carrier\":\"Demo\",\"trackingNo\":\"101\",\"adminId\":99}"))
                 .andExpect(status().isOk());
         verify(service).ship(8,101,"Demo","101");
@@ -70,10 +80,10 @@ class AdminOrderControllerTest {
 
     @Test
     void invalidBodiesNeverReachShipmentService() throws Exception {
-        role("ADMIN");
+        role(AccountRole.ADMIN);
         for (String body : new String[]{"{}", "{\"carrier\":\" \",\"trackingNo\":\"101\"}",
                 "{\"carrier\":\"Demo\",\"trackingNo\":\"" + "x".repeat(101) + "\"}"}) {
-            mvc.perform(post("/api/admin/orders/101/shipment").sessionAttr(AuthController.SESSION_USER_ID,8L)
+            mvc.perform(post("/api/admin/orders/101/shipment").sessionAttr(com.joylink.shared.security.SessionKeys.USER_ID,8L)
                     .contentType("application/json").content(body))
                     .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("INVALID_ORDER_REQUEST"));
         }
@@ -82,18 +92,18 @@ class AdminOrderControllerTest {
 
     @Test
     void stateConflictMapsTo409() throws Exception {
-        role("ADMIN");
+        role(AccountRole.ADMIN);
         when(service.ship(8,101,"Demo","101")).thenThrow(new ShipmentStateException());
-        mvc.perform(post("/api/admin/orders/101/shipment").sessionAttr(AuthController.SESSION_USER_ID,8L)
+        mvc.perform(post("/api/admin/orders/101/shipment").sessionAttr(com.joylink.shared.security.SessionKeys.USER_ID,8L)
                 .contentType("application/json").content("{\"carrier\":\"Demo\",\"trackingNo\":\"101\"}"))
                 .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("SHIPMENT_STATE_CONFLICT"));
     }
 
     @Test
     void absentOrderMapsTo404() throws Exception {
-        role("ADMIN");
+        role(AccountRole.ADMIN);
         when(service.get(999)).thenThrow(new OrderNotFoundException());
-        mvc.perform(get("/api/admin/orders/999").sessionAttr(AuthController.SESSION_USER_ID,8L))
+        mvc.perform(get("/api/admin/orders/999").sessionAttr(com.joylink.shared.security.SessionKeys.USER_ID,8L))
                 .andExpect(status().isNotFound()).andExpect(jsonPath("$.code").value("ORDER_NOT_FOUND"));
     }
 }

@@ -5,15 +5,6 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
-
-import java.math.BigDecimal;
-import java.util.List;
-
-import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.Mock;
-import org.mockito.junit.jupiter.MockitoExtension;
-
 import com.joylink.order.cart.exception.CartItemAlreadyExistsException;
 import com.joylink.order.cart.exception.CartItemNotFoundException;
 import com.joylink.order.cart.exception.GameNotRentableException;
@@ -22,6 +13,13 @@ import com.joylink.order.cart.mapper.RentalCartMapper;
 import com.joylink.order.cart.mapper.model.RentableGameRow;
 import com.joylink.order.cart.mapper.model.RentalCartRow;
 import com.joylink.order.cart.model.RentalCart;
+import com.joylink.order.cart.service.impl.RentalCartServiceImpl;
+import java.math.BigDecimal;
+import java.util.List;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
 
 @ExtendWith(MockitoExtension.class)
 // AI 辅助：租赁车业务边界测试经 Codex 协助整理，金额和状态断言按项目约定复核。
@@ -34,7 +32,7 @@ class RentalCartServiceTest {
     void missingCartIsRepresentedAsAnEmptyDefaultCart() {
         when(mapper.findCartByUserId(7L)).thenReturn(null);
 
-        var response = new RentalCartService(mapper).getCart(7L);
+        var response = new RentalCartServiceImpl(mapper).getCart(7L);
 
         assertThat(response.rentalDays()).isEqualTo(3);
         assertThat(response.items()).isEmpty();
@@ -48,7 +46,7 @@ class RentalCartServiceTest {
         when(mapper.findCartByUserId(7L)).thenReturn(cart);
         when(mapper.findCartItems(7L)).thenReturn(List.of(row));
 
-        var response = new RentalCartService(mapper).getCart(7L);
+        var response = new RentalCartServiceImpl(mapper).getCart(7L);
 
         assertThat(response.items()).hasSize(1);
         assertThat(response.items().get(0).availableQuantity()).isZero();
@@ -65,7 +63,7 @@ class RentalCartServiceTest {
         when(mapper.countCartItem(11L, 101L)).thenReturn(0);
         when(mapper.findCartItems(7L)).thenReturn(List.of());
 
-        var response = new RentalCartService(mapper).addItem(7L, 101L);
+        var response = new RentalCartServiceImpl(mapper).addItem(7L, 101L);
 
         verify(mapper).insertCartItem(11L, 101L);
         assertThat(response.items()).isEmpty();
@@ -73,7 +71,7 @@ class RentalCartServiceTest {
 
     @Test
     void rejectsUnsupportedRentalDays() {
-        assertThatThrownBy(() -> new RentalCartService(mapper).updateRentalDays(7L, 5))
+        assertThatThrownBy(() -> new RentalCartServiceImpl(mapper).updateRentalDays(7L, 5))
                 .isInstanceOf(InvalidRentalDaysException.class);
     }
 
@@ -81,7 +79,7 @@ class RentalCartServiceTest {
     void rejectsUnavailableGameBeforeCreatingCart() {
         when(mapper.findRentableGameById(999L)).thenReturn(null);
 
-        assertThatThrownBy(() -> new RentalCartService(mapper).addItem(7L, 999L))
+        assertThatThrownBy(() -> new RentalCartServiceImpl(mapper).addItem(7L, 999L))
                 .isInstanceOf(GameNotRentableException.class);
     }
 
@@ -92,7 +90,7 @@ class RentalCartServiceTest {
         when(mapper.findCartByUserId(7L)).thenReturn(cart);
         when(mapper.countCartItem(11L, 101L)).thenReturn(1);
 
-        assertThatThrownBy(() -> new RentalCartService(mapper).addItem(7L, 101L))
+        assertThatThrownBy(() -> new RentalCartServiceImpl(mapper).addItem(7L, 101L))
                 .isInstanceOf(CartItemAlreadyExistsException.class);
     }
 
@@ -102,7 +100,7 @@ class RentalCartServiceTest {
         when(mapper.findCartByUserId(7L)).thenReturn(cart);
         when(mapper.deleteCartItem(11L, 101L)).thenReturn(0);
 
-        assertThatThrownBy(() -> new RentalCartService(mapper).removeItem(7L, 101L))
+        assertThatThrownBy(() -> new RentalCartServiceImpl(mapper).removeItem(7L, 101L))
                 .isInstanceOf(CartItemNotFoundException.class);
     }
 

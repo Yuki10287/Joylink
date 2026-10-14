@@ -1,7 +1,7 @@
 package com.joylink.catalog.mapper.model;
 
+import com.joylink.catalog.model.ShelfStatus;
 import java.math.BigDecimal;
-
 import lombok.Getter;
 import lombok.Setter;
 
@@ -24,7 +24,7 @@ public class GameCatalogRow {
     private Integer maxPlayers;
     private BigDecimal dailyRent;
     private BigDecimal deposit;
-    private String shelfStatus;
+    private ShelfStatus shelfStatus;
     private Integer totalQuantity;
     private Integer availableQuantity;
     private String languageCodes;

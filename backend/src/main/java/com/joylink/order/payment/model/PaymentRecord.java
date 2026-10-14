@@ -1,14 +1,17 @@
 package com.joylink.order.payment.model;
 
+import com.baomidou.mybatisplus.annotation.*;
 import java.math.BigDecimal;
 
 /** payment_record 的 PAYMENT 行。 */
+@TableName(value = "payment_record", autoResultMap = true)
 public class PaymentRecord {
 
+    @TableId(type = IdType.AUTO)
     private Long id;
     private Long orderId;
-    private String recordType;
-    private String status;
+    private PaymentRecordType recordType;
+    private PaymentStatus status;
     private BigDecimal amount;
     private String requestNo;
     private Integer attemptCount;
@@ -18,10 +21,10 @@ public class PaymentRecord {
     public void setId(Long id) { this.id = id; }
     public Long getOrderId() { return orderId; }
     public void setOrderId(Long orderId) { this.orderId = orderId; }
-    public String getRecordType() { return recordType; }
-    public void setRecordType(String recordType) { this.recordType = recordType; }
-    public String getStatus() { return status; }
-    public void setStatus(String status) { this.status = status; }
+    public PaymentRecordType getRecordType() { return recordType; }
+    public void setRecordType(PaymentRecordType recordType) { this.recordType = recordType; }
+    public PaymentStatus getStatus() { return status; }
+    public void setStatus(PaymentStatus status) { this.status = status; }
     public BigDecimal getAmount() { return amount; }
     public void setAmount(BigDecimal amount) { this.amount = amount; }
     public String getRequestNo() { return requestNo; }

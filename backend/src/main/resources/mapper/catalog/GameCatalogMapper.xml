@@ -7,7 +7,8 @@
     <!-- AI 辅助：动态查询初稿经 Codex 协助整理；筛选条件由项目使用者按 schema.sql 复核。 -->
 
     <sql id="catalogVisibility">
-        g.shelf_status = 'ON_SHELF'
+        <bind name="codeON_SHELF" value="@com.joylink.catalog.model.ShelfStatus@ON_SHELF"/>
+        g.shelf_status = #{codeON_SHELF}
         AND g.deleted_at IS NULL
         AND c.is_enabled = TRUE
     </sql>

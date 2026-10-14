@@ -5,9 +5,10 @@
 <mapper namespace="com.joylink.order.payment.mapper.PaymentMapper">
 
     <select id="findRequestNoForOwner" resultType="string">
+        <bind name="codePAYMENT" value="@com.joylink.order.payment.model.PaymentRecordType@PAYMENT"/>
         SELECT COALESCE(p.request_no, CONCAT('joylink-order-', o.id))
         FROM rental_order o
-        LEFT JOIN payment_record p ON p.order_id = o.id AND p.record_type = 'PAYMENT'
+        LEFT JOIN payment_record p ON p.order_id = o.id AND p.record_type = #{codePAYMENT}
         WHERE o.id = #{orderId} AND o.user_id = #{userId}
     </select>
 
@@ -45,32 +46,6 @@
         FOR UPDATE
     </select>
 
-    <select id="findPaymentForOrder" resultMap="paymentRecordMap">
-        SELECT id, order_id, record_type, status, amount, request_no,
-               attempt_count, failure_reason
-        FROM payment_record
-        WHERE order_id = #{orderId}
-          AND record_type = 'PAYMENT'
-        LIMIT 1
-    </select>
-
-    <select id="findPaymentByRequestNo" resultMap="paymentRecordMap">
-        SELECT id, order_id, record_type, status, amount, request_no,
-               attempt_count, failure_reason
-        FROM payment_record
-        WHERE request_no = #{requestNo}
-        LIMIT 1
-    </select>
-
-    <insert id="insertPayment" parameterType="com.joylink.order.payment.model.PaymentRecord"
-            useGeneratedKeys="true" keyProperty="id" keyColumn="id">
-        INSERT INTO payment_record (
-            order_id, record_type, status, amount, request_no, attempt_count
-        ) VALUES (
-            #{orderId}, 'PAYMENT', 'PENDING', #{amount}, #{requestNo}, 0
-        )
-    </insert>
-
     <select id="findOrderItemsForPayment"
             resultType="com.joylink.order.model.OrderItemSnapshot">
         SELECT id, order_id, game_id, game_name_snapshot, daily_rent_snapshot,
@@ -80,39 +55,22 @@
         ORDER BY game_id ASC, id ASC
     </select>
 
-    <select id="findInventoryForUpdate"
-            resultType="com.joylink.order.payment.mapper.model.PaymentInventoryRow">
-        SELECT game_id, available_quantity, version
-        FROM game_inventory
-        WHERE game_id IN
-        <foreach collection="gameIds" item="gameId" open="(" separator="," close=")">
-            #{gameId}
-        </foreach>
-        ORDER BY game_id ASC
-        FOR UPDATE
-    </select>
-
-    <update id="decrementInventory">
-        UPDATE game_inventory
-        SET available_quantity = available_quantity - 1,
-            version = version + 1
-        WHERE game_id = #{gameId}
-          AND available_quantity &gt; 0
-    </update>
-
     <update id="markOrderPaid">
+        <bind name="codePENDING_PAYMENT" value="@com.joylink.order.model.OrderStatus@PENDING_PAYMENT"/>
+        <bind name="codePENDING_SHIPMENT" value="@com.joylink.order.model.OrderStatus@PENDING_SHIPMENT"/>
         UPDATE rental_order
-        SET status = 'PENDING_SHIPMENT',
+        SET status = #{codePENDING_SHIPMENT},
             paid_at = CURRENT_TIMESTAMP(3),
             version = version + 1
         WHERE id = #{orderId}
           AND user_id = #{userId}
-          AND status = 'PENDING_PAYMENT'
+          AND status = #{codePENDING_PAYMENT}
     </update>
 
     <update id="markPaymentFailed">
+        <bind name="codeFAILED" value="@com.joylink.order.payment.model.PaymentStatus@FAILED"/>
         UPDATE payment_record
-        SET status = 'FAILED',
+        SET status = #{codeFAILED},
             attempt_count = #{attemptCount},
             failure_reason = #{failureReason},
             completed_at = NULL
@@ -120,8 +78,9 @@
     </update>
 
     <update id="markPaymentSuccess">
+        <bind name="codeSUCCESS" value="@com.joylink.order.payment.model.PaymentStatus@SUCCESS"/>
         UPDATE payment_record
-        SET status = 'SUCCESS',
+        SET status = #{codeSUCCESS},
             attempt_count = attempt_count + 1,
             failure_reason = NULL,
             completed_at = CURRENT_TIMESTAMP(3)
@@ -129,11 +88,14 @@
     </update>
 
     <insert id="insertPaymentStatusHistory">
+        <bind name="codePENDING_PAYMENT" value="@com.joylink.order.model.OrderStatus@PENDING_PAYMENT"/>
+        <bind name="codePENDING_SHIPMENT" value="@com.joylink.order.model.OrderStatus@PENDING_SHIPMENT"/>
+        <bind name="codeCUSTOMER" value="@com.joylink.order.model.OperatorType@CUSTOMER"/>
         INSERT INTO order_status_history (
             order_id, from_status, to_status, operator_type, operator_user_id, reason
         ) VALUES (
-            #{orderId}, 'PENDING_PAYMENT', 'PENDING_SHIPMENT',
-            'CUSTOMER', #{userId}, #{reason}
+            #{orderId}, #{codePENDING_PAYMENT}, #{codePENDING_SHIPMENT},
+            #{codeCUSTOMER}, #{userId}, #{reason}
         )
     </insert>
 

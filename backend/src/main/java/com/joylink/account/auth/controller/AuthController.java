@@ -1,12 +1,15 @@
 package com.joylink.account.auth.controller;
 
-import java.util.Optional;
-
+import com.joylink.account.auth.dto.AuthUserResponse;
+import com.joylink.account.auth.dto.LoginRequest;
+import com.joylink.account.auth.dto.RegisterRequest;
+import com.joylink.account.auth.model.UserAccount;
+import com.joylink.account.auth.service.AuthService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
 import jakarta.validation.Valid;
-
+import java.util.Optional;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseCookie;
@@ -16,12 +19,6 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
-
-import com.joylink.account.auth.dto.AuthUserResponse;
-import com.joylink.account.auth.dto.LoginRequest;
-import com.joylink.account.auth.dto.RegisterRequest;
-import com.joylink.account.auth.model.UserAccount;
-import com.joylink.account.auth.service.AuthService;
 
 /**
  * 顾客账户会话接口。
@@ -33,8 +30,6 @@ import com.joylink.account.auth.service.AuthService;
 @RestController
 @RequestMapping("/api/auth")
 public class AuthController {
-
-    public static final String SESSION_USER_ID = "JOYLINK_USER_ID";
 
     private final AuthService service;
 
@@ -56,7 +51,7 @@ public class AuthController {
         // 即使客户端已经有匿名 Session，也先轮换 ID，避免 Session fixation。
         HttpSession session = httpRequest.getSession(true);
         httpRequest.changeSessionId();
-        session.setAttribute(SESSION_USER_ID, account.getId());
+        session.setAttribute(com.joylink.shared.security.SessionKeys.USER_ID, account.getId());
         return service.toResponse(account);
     }
 
@@ -65,13 +60,13 @@ public class AuthController {
         HttpSession session = httpRequest.getSession(false);
         Long userId = sessionUserId(session);
         if (userId == null) {
-            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+            throw new com.joylink.account.auth.exception.AuthenticationRequiredException();
         }
 
         Optional<AuthUserResponse> current = service.findActiveUser(userId);
         if (current.isEmpty()) {
             session.invalidate();
-            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+            throw new com.joylink.account.auth.exception.AuthenticationRequiredException();
         }
         return ResponseEntity.ok(current.get());
     }
@@ -103,7 +98,7 @@ public class AuthController {
         if (session == null) {
             return null;
         }
-        Object value = session.getAttribute(SESSION_USER_ID);
+        Object value = session.getAttribute(com.joylink.shared.security.SessionKeys.USER_ID);
         if (value instanceof Long id) {
             return id;
         }
