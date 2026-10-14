@@ -14,6 +14,7 @@
 | 文档 | 用途 |
 | --- | --- |
 | [系统架构设计](design/system-architecture.md) | 总体架构与技术选型，含安全、后台任务、部署拓扑及 ADR。 |
+| [公共响应与异常规范（草案）](design/response-and-error-contract.md) | 响应字段、分页、错误码、校验详情及安全层异常处理；不包含具体 API 设计。 |
 
 ## 运行说明
 
