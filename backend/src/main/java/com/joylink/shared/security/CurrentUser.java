@@ -7,16 +7,14 @@ import com.joylink.account.auth.model.AccountRole;
 import com.joylink.account.auth.service.AuthService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpSession;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 /** 所有受保护接口共用的会话检查；每次请求重新确认账户有效。 */
 @Component
+@RequiredArgsConstructor
 public class CurrentUser {
     private final AuthService authService;
-
-    public CurrentUser(AuthService authService) {
-        this.authService = authService;
-    }
 
     public long requireId(HttpServletRequest request) {
         return requireUser(request).id();

@@ -27,10 +27,10 @@ public interface RentalCartMapper extends BaseMapper<RentalCart> {
 
     int countCartItem(@Param("cartId") long cartId, @Param("gameId") long gameId);
 
-    default int insertCart(RentalCart cart) { return insert(cart); }
-
-    int updateRentalDays(@Param("cartId") long cartId, @Param("userId") long userId,
-            @Param("rentalDays") int rentalDays);
+    default int updateRentalDays(long cartId, long userId, int rentalDays) {
+        return update(null, Wrappers.<RentalCart>lambdaUpdate().eq(RentalCart::getId, cartId)
+                .eq(RentalCart::getUserId, userId).set(RentalCart::getRentalDays, rentalDays));
+    }
 
     int insertCartItem(@Param("cartId") long cartId, @Param("gameId") long gameId);
 

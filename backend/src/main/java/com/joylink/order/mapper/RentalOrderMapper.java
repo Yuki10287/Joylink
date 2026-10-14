@@ -25,8 +25,6 @@ public interface RentalOrderMapper extends BaseMapper<RentalOrder> {
     OrderAddressRow findAddressByIdAndUserId(@Param("addressId") long addressId,
             @Param("userId") long userId);
 
-    default int insertOrder(RentalOrder order) { return insert(order); }
-
     int insertShippingAddress(@Param("orderId") long orderId,
             @Param("address") OrderAddressRow address);
 
@@ -39,14 +37,10 @@ public interface RentalOrderMapper extends BaseMapper<RentalOrder> {
     int deleteCartItemsByIds(@Param("cartItemIds") List<Long> cartItemIds,
             @Param("cartId") long cartId);
 
-    default List<RentalOrder> findOrdersByUserId(long userId, long offset, int size) {
-        return selectPage(new Page<RentalOrder>(offset / size + 1, size, false),
+    default Page<RentalOrder> findOrdersByUserId(long userId, int page, int size) {
+        return selectPage(new Page<RentalOrder>(page, size),
                 Wrappers.<RentalOrder>lambdaQuery().eq(RentalOrder::getUserId, userId)
-                        .orderByDesc(RentalOrder::getCreatedAt, RentalOrder::getId)).getRecords();
-    }
-
-    default long countOrdersByUserId(long userId) {
-        return selectCount(Wrappers.<RentalOrder>lambdaQuery().eq(RentalOrder::getUserId, userId));
+                        .orderByDesc(RentalOrder::getCreatedAt, RentalOrder::getId));
     }
 
     default RentalOrder findOrderByIdAndUserId(long orderId, long userId) {

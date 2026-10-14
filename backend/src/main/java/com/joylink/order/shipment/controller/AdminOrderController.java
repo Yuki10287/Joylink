@@ -8,18 +8,15 @@ import com.joylink.order.shipment.service.ShipmentService;
 import com.joylink.shared.security.CurrentUser;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
 @RequestMapping("/api/admin/orders")
+@RequiredArgsConstructor
 public class AdminOrderController {
     private final CurrentUser currentUser;
     private final ShipmentService service;
-
-    public AdminOrderController(CurrentUser currentUser, ShipmentService service) {
-        this.currentUser = currentUser;
-        this.service = service;
-    }
 
     @GetMapping
     public OrderPage list(HttpServletRequest request,

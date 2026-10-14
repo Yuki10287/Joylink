@@ -72,3 +72,26 @@
 ## 已知边界
 
 SMTP 已接受邮件与数据库结果提交之间仍存在进程崩溃的不确定窗口，本轮没有新增持久化发送协议或承诺外部邮件恰好一次。邮件重试仍保留原界面提示与现有业务范围。正式的新数据模型、认证切片及后台任务继续按已确认规格逐切片推进。
+
+
+## 样板代码复核与补齐
+
+用户指出原验收虽然确认了 MP 的实际调用，却遗漏了重复包装方法及 Lombok 可替代的手写代码。以 82215f4 为此次补齐基线：
+
+- 12 个实体/查询模型的 174 个纯 getter/setter 改为 Lombok；16 个纯依赖注入构造器改为 RequiredArgsConstructor；15 个枚举的构造器/getter 同样统一生成。枚举编码、访问器名称、构造器参数顺序和字段持久化策略保持不变。
+- 去掉 5 个只转调 BaseMapper.insert/selectById 的旧方法，同步业务调用与现有测试。
+- 顾客/管理端订单分页直接传页码，使用 MP 的 Page.total；移除手工 offset 往返换算和重复计数方法。
+- 租赁车租期更新改为 LambdaUpdateWrapper，保留 cartId/userId 双重约束；移除对应 SQL 和不再使用的 cartMap。
+- 未把业务构造器、record 或异常构造器机械转换为 Lombok；未使用会额外生成 toString/equals/hashCode 的 Data。
+- 本次未将所有 XML 改写为 MP：旧模型的订单快照/历史等 SQL 仍存在，锁定、复杂关联、数据库时间计算与状态条件更新仍显式表达。不能将本次精简描述为所有持久化样板已经消除。
+
+在仅绑定 127.0.0.1、tmpfs 存储的独立 MySQL 8.4 容器中，重新执行：
+
+    JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64 \
+      JOYLINK_TEST_DB_URL=jdbc:mysql://127.0.0.1:<临时端口>/joylink_review_test \
+      JOYLINK_TEST_DB_USERNAME=root JOYLINK_TEST_DB_PASSWORD= \
+      mvn -f backend/pom.xml clean verify
+
+结果：166 项中 165 通过、1 跳过，0 失败/错误；51 项真实 MySQL 测试全部执行通过。覆盖枚举 JSON/DDL 编码、CRUD 主键回填、地址归属/可空字段、顾客/管理员分页、支付与履约事务及并发。唯一跳过项仍为依赖原业务库凭据的连接测试。git diff --check 通过。
+
+本次仅修改后端及说明文档，未重新部署 localhost 演示环境。日志保存于忽略目录 runtime/boilerplate-cleanup/backend-verify.log。

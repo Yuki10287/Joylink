@@ -29,6 +29,11 @@
 - [2026-10-14 工程重构](verification/2026-10-14-engineering-refactor.md)：枚举、分层、MyBatis-Plus、前端 TypeScript/模块拆分，以及数据库迁移暂缓依据。
 - [2026-10-14 main 代码整合](verification/2026-10-14-main-integration.md)：此前整合范围、实际测试及尚未实现的目标规则。
 
+## 代码约束与评估
+
+- [通用编码与协作约束](reviews/coding-constraints.md)：近期编码要求，适用于新功能和日常修改。
+- [JoyLink 旧代码不足](reviews/legacy-code-assessment.md)：代码证据、当前状态与评价边界。
+
 ## 历史资料
 
 [归档索引](archive/README.md)统一收录旧需求、旧设计、接口约定和过程记录，仅供讨论与追溯。原始参考材料和独立原型分别保留在本地 refs/ 与 prototype/。

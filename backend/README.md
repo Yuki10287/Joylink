@@ -22,9 +22,9 @@ MyBatis-Plus 使用 [Boot 3 专用 Starter](https://baomidou.com/getting-started
 
 账户、地址、购物车主表、订单主表、支付记录和共用操作日志已实际使用 MyBatis-Plus 的 BaseMapper；查询/更新通过 Lambda Wrapper 约束字段和对象归属。不是只引入依赖或空继承。Spring 原生调度无需额外依赖；目前没有自动任务实现，也未引入 Redis、JWT 或迁移框架。
 
-共用配置 `shared.config.MybatisPlusConfiguration` 已注册 MySQL 分页拦截器，配套依赖见[分页插件说明](https://baomidou.com/plugins/pagination/)。顾客订单与管理员订单列表实际使用 Page/selectPage 自动生成分页 SQL，原手写 LIMIT 已移除；公开目录的多表、语言聚合查询保留自定义 SQL 和配套计数。订单快照、历史写入、FOR UPDATE、库存条件扣减和含数据库时间计算的条件状态迁移仍保留 XML；稳定业务编码由枚举绑定，不在 SQL 重复定义状态字符串。
+共用配置 `shared.config.MybatisPlusConfiguration` 已注册 MySQL 分页拦截器，配套依赖见[分页插件说明](https://baomidou.com/plugins/pagination/)。顾客订单与管理员订单列表使用 Page/selectPage 自动生成分页 SQL 和总数，直接传页码并读取 Page.total，不再手算 offset 或另写计数方法；公开目录的多表、语言聚合查询保留自定义 SQL 和配套计数。订单快照、历史写入、FOR UPDATE、库存条件扣减和含数据库时间计算的条件状态迁移仍保留 XML；稳定业务编码由枚举绑定，不在 SQL 重复定义状态字符串。
 
-Lombok 按[官方 Maven 配置](https://projectlombok.org/setup/maven)启用注解处理器，运行 JAR 排除 Lombok。目录行模型和查询参数使用 `@Getter`/`@Setter`，目录 Controller/Service 使用 `@RequiredArgsConstructor`；已有简单 DTO 继续使用 record。仅移除等价样板代码，不批量改动业务方法，也不默认使用会生成 `toString()` 的 `@Data`。本轮不添加 DevTools 或覆盖率门槛，测试沿用 JUnit、Mockito 和 MockMvc。
+Lombok 按[官方 Maven 配置](https://projectlombok.org/setup/maven)启用注解处理器，运行 JAR 排除 Lombok。实体与可变查询投影使用 `@Getter`/`@Setter`，Controller/Service 的纯注入构造器使用 `@RequiredArgsConstructor`；枚举由 Lombok 生成构造器和 getter，显式编码字段保留 `@EnumValue`/`@JsonValue`。含参数规范化、配置注入和事务模板初始化的构造器保留显式实现；已有简单 DTO 继续使用 record。仅移除等价样板代码，不批量改动业务方法，也不默认使用会生成 `toString()` 的 `@Data`。本轮不添加 DevTools 或覆盖率门槛，测试沿用 JUnit、Mockito 和 MockMvc。
 
 ## 输入校验
 

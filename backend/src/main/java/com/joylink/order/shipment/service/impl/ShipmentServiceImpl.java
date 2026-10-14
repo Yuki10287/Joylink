@@ -16,11 +16,13 @@ import com.joylink.order.shipment.service.ShipmentService;
 import com.joylink.shared.audit.model.*;
 import com.joylink.shared.audit.service.AuditService;
 import java.util.Map;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /** 管理员发货事务：物流、状态历史、操作记录和待发送邮件一起提交。 */
 @Service
+@RequiredArgsConstructor
 public class ShipmentServiceImpl implements ShipmentService {
     private final ShipmentMapper mapper;
     private final RentalOrderService orders;
@@ -28,19 +30,13 @@ public class ShipmentServiceImpl implements ShipmentService {
     private final ShipmentEmailService emails;
     private final AuthService accounts;
 
-    public ShipmentServiceImpl(ShipmentMapper mapper, RentalOrderService orders, AuditService audit, ShipmentEmailService emails, AuthService accounts) {
-        this.mapper = mapper;
-        this.orders = orders;
-        this.audit = audit; this.emails = emails; this.accounts = accounts;
-    }
-
     public com.joylink.notification.dto.EmailDeliveryResponse getEmail(long orderId) {
         return emails.get(orderId);
     }
 
     // No order transaction spans SMTP: all persistence work belongs to short notification transactions.
     public com.joylink.notification.dto.EmailDeliveryResponse sendEmail(long orderId) {
-        RentalOrder order = requireOrder(mapper.find(orderId));
+        RentalOrder order = requireOrder(mapper.selectById(orderId));
         return emails.send(orderId, new com.joylink.notification.model.ShipmentDetails(
                 order.getOrderNo(), order.getOutboundCarrier(), order.getOutboundTrackingNo()));
     }
@@ -50,13 +46,14 @@ public class ShipmentServiceImpl implements ShipmentService {
         if (page < 1 || size < 1 || size > 50) {
             throw new InvalidOrderRequestException();
         }
-        return new OrderPage(mapper.list(status, ((long) page - 1) * size, size).stream()
-                .map(OrderSummary::from).toList(), mapper.count(status), page, size);
+        var ordersPage = mapper.list(status, page, size);
+        return new OrderPage(ordersPage.getRecords().stream()
+                .map(OrderSummary::from).toList(), ordersPage.getTotal(), page, size);
     }
 
     @Transactional(readOnly = true)
     public OrderResponse get(long orderId) {
-        RentalOrder order = requireOrder(mapper.find(orderId));
+        RentalOrder order = requireOrder(mapper.selectById(orderId));
         return orders.getById(order.getUserId(), orderId);
     }
 

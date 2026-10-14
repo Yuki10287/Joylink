@@ -25,12 +25,14 @@ import com.joylink.order.service.RentalOrderService;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.List;
+import lombok.RequiredArgsConstructor;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /** 当前顾客的订单创建、查询及确认收货。 */
 @Service
+@RequiredArgsConstructor
 public class RentalOrderServiceImpl implements RentalOrderService {
 
     private static final String HISTORY_REASON = "顾客提交订单";
@@ -40,11 +42,6 @@ public class RentalOrderServiceImpl implements RentalOrderService {
 
     private final RentalOrderMapper mapper;
     private final OrderNumberGenerator orderNumberGenerator;
-
-    public RentalOrderServiceImpl(RentalOrderMapper mapper, OrderNumberGenerator orderNumberGenerator) {
-        this.mapper = mapper;
-        this.orderNumberGenerator = orderNumberGenerator;
-    }
 
     @Transactional
     public OrderResponse create(long userId, long addressId) {
@@ -110,11 +107,9 @@ public class RentalOrderServiceImpl implements RentalOrderService {
         if (page < 1 || size < 1 || size > 50) {
             throw new InvalidOrderRequestException();
         }
-        long offset = ((long) page - 1) * size;
-        var orders = mapper.findOrdersByUserId(userId, offset, size);
-        return new OrderPage(orders.stream()
-                .map(OrderSummary::from).toList(),
-                mapper.countOrdersByUserId(userId), page, size);
+        var orders = mapper.findOrdersByUserId(userId, page, size);
+        return new OrderPage(orders.getRecords().stream()
+                .map(OrderSummary::from).toList(), orders.getTotal(), page, size);
     }
 
     @Transactional(readOnly = true)
@@ -172,7 +167,7 @@ public class RentalOrderServiceImpl implements RentalOrderService {
         for (int attempt = 0; attempt < MAX_ORDER_NUMBER_ATTEMPTS; attempt++) {
             order.setOrderNo(orderNumberGenerator.generate());
             try {
-                mapper.insertOrder(order);
+                mapper.insert(order);
                 return;
             } catch (DuplicateKeyException exception) {
                 last = exception;

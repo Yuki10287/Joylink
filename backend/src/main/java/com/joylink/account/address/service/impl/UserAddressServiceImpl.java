@@ -7,18 +7,16 @@ import com.joylink.account.address.mapper.UserAddressMapper;
 import com.joylink.account.address.model.UserAddress;
 import com.joylink.account.address.service.UserAddressService;
 import java.util.List;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /** 当前登录顾客的收货地址服务。 */
 @Service
+@RequiredArgsConstructor
 public class UserAddressServiceImpl implements UserAddressService {
 
     private final UserAddressMapper mapper;
-
-    public UserAddressServiceImpl(UserAddressMapper mapper) {
-        this.mapper = mapper;
-    }
 
     @Transactional(readOnly = true)
     public List<AddressResponse> list(long userId) {

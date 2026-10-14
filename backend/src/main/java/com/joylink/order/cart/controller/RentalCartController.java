@@ -7,6 +7,7 @@ import com.joylink.order.cart.service.RentalCartService;
 import com.joylink.shared.security.CurrentUser;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -25,15 +26,11 @@ import org.springframework.web.bind.annotation.RestController;
  */
 @RestController
 @RequestMapping("/api/cart")
+@RequiredArgsConstructor
 public class RentalCartController {
 
     private final RentalCartService service;
     private final CurrentUser currentUser;
-
-    public RentalCartController(RentalCartService service, CurrentUser currentUser) {
-        this.service = service;
-        this.currentUser = currentUser;
-    }
 
     @GetMapping
     public CartResponse getCart(HttpServletRequest request) {
@@ -57,5 +54,4 @@ public class RentalCartController {
     public CartResponse removeItem(@PathVariable long gameId, HttpServletRequest request) {
         return service.removeItem(currentUser.requireId(request), gameId);
     }
-
 }

@@ -2,8 +2,12 @@ package com.joylink.shared.error;
 
 import com.baomidou.mybatisplus.annotation.EnumValue;
 import com.fasterxml.jackson.annotation.JsonValue;
+import lombok.Getter;
+import lombok.RequiredArgsConstructor;
 
 /** Stable API/database codes; never persist ordinal values. */
+@Getter
+@RequiredArgsConstructor
 public enum ErrorCode {
     ADDRESS_NOT_FOUND("ADDRESS_NOT_FOUND"),
     ADMIN_REQUIRED("ADMIN_REQUIRED"),
@@ -30,10 +34,6 @@ public enum ErrorCode {
     SHIPMENT_STATE_CONFLICT("SHIPMENT_STATE_CONFLICT");
 
     @EnumValue
-    private final String code;
-
-    ErrorCode(String code) { this.code = code; }
-
     @JsonValue
-    public String getCode() { return code; }
+    private final String code;
 }

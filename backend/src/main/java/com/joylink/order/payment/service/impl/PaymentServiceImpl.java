@@ -18,12 +18,14 @@ import com.joylink.shared.error.ErrorCode;
 import java.math.BigDecimal;
 import java.util.Comparator;
 import java.util.List;
+import lombok.RequiredArgsConstructor;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /** 本地模拟支付：锁订单与库存，在一个事务中完成扣库存和状态流转。 */
 @Service
+@RequiredArgsConstructor
 public class PaymentServiceImpl implements PaymentService {
 
     private static final String STOCK_MESSAGE = "卡带可用库存不足，支付未完成";
@@ -31,11 +33,6 @@ public class PaymentServiceImpl implements PaymentService {
 
     private final PaymentMapper mapper;
     private final InventoryService inventory;
-
-    public PaymentServiceImpl(PaymentMapper mapper, InventoryService inventory) {
-        this.mapper = mapper;
-        this.inventory = inventory;
-    }
 
     @Transactional(readOnly = true)
     public String requestNo(long userId, long orderId) {
@@ -83,7 +80,7 @@ public class PaymentServiceImpl implements PaymentService {
             payment.setAmount(money(order.getPayableAmount()));
             payment.setRequestNo(normalizedRequestNo);
             try {
-                mapper.insertPayment(payment);
+                mapper.insert(payment);
             } catch (DuplicateKeyException exception) {
                 // 处理两个不同订单同时使用同一请求号的唯一键竞争。
                 throw new PaymentRequestConflictException();

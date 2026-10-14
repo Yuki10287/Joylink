@@ -7,6 +7,7 @@ import com.joylink.shared.security.CurrentUser;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import java.util.List;
+import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -21,15 +22,11 @@ import org.springframework.web.bind.annotation.RestController;
 /** 当前登录顾客的收货地址接口。 */
 @RestController
 @RequestMapping("/api/addresses")
+@RequiredArgsConstructor
 public class UserAddressController {
 
     private final UserAddressService service;
     private final CurrentUser currentUser;
-
-    public UserAddressController(UserAddressService service, CurrentUser currentUser) {
-        this.service = service;
-        this.currentUser = currentUser;
-    }
 
     @GetMapping
     public List<AddressResponse> list(HttpServletRequest request) {
@@ -60,5 +57,4 @@ public class UserAddressController {
             HttpServletRequest request) {
         return service.setDefault(currentUser.requireId(request), addressId);
     }
-
 }

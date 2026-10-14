@@ -10,5 +10,4 @@ public interface UserAccountMapper extends BaseMapper<UserAccount> {
     default UserAccount findByEmail(String email) {
         return selectOne(Wrappers.<UserAccount>lambdaQuery().eq(UserAccount::getEmail, email));
     }
-    default UserAccount findById(long id) { return selectById(id); }
 }

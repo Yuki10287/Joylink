@@ -160,7 +160,7 @@ class AuthServiceTest {
     void disabledAccountCannotAuthenticateOrBecomeCurrentUser() {
         UserAccount account = account(9L, "alice@example.com", "hash", AccountStatus.DISABLED);
         when(mapper.findByEmail("alice@example.com")).thenReturn(account);
-        when(mapper.findById(9L)).thenReturn(account);
+        when(mapper.selectById(9L)).thenReturn(account);
         when(passwordEncoder.matches("Secret!123", "hash")).thenReturn(true);
 
         assertThat(new AuthServiceImpl(mapper, passwordEncoder)

@@ -7,14 +7,15 @@ import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
 import java.util.stream.Collectors;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
+@RequiredArgsConstructor
 public class InventoryServiceImpl implements InventoryService {
     private final InventoryMapper mapper;
-    public InventoryServiceImpl(InventoryMapper mapper) { this.mapper = mapper; }
 
     @Override
     @Transactional(propagation = Propagation.MANDATORY)

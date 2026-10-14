@@ -6,14 +6,15 @@ import com.joylink.shared.audit.mapper.OperationLogMapper;
 import com.joylink.shared.audit.model.*;
 import com.joylink.shared.audit.service.AuditService;
 import java.util.Map;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.*;
 
 @Service
+@RequiredArgsConstructor
 public class AuditServiceImpl implements AuditService {
     private final OperationLogMapper mapper;
     private final ObjectMapper json;
-    public AuditServiceImpl(OperationLogMapper mapper, ObjectMapper json) { this.mapper = mapper; this.json = json; }
     @Transactional(propagation = Propagation.MANDATORY)
     public void record(LogType type, long actorId, LogAction action, LogTarget target,
             long targetId, LogResult result, Map<String, String> details) {

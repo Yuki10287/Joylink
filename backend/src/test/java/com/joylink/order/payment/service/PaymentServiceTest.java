@@ -41,7 +41,7 @@ class PaymentServiceTest {
         when(mapper.findOrderByIdAndUserIdForUpdate(900L, 7L)).thenReturn(order);
         when(mapper.findPaymentForOrder(900L)).thenReturn(null);
         when(mapper.findPaymentByRequestNo("req-1")).thenReturn(null);
-        when(mapper.insertPayment(any(PaymentRecord.class))).thenAnswer(invocation -> {
+        when(mapper.insert(any(PaymentRecord.class))).thenAnswer(invocation -> {
             PaymentRecord value = invocation.getArgument(0);
             value.setId(33L);
             return 1;
@@ -89,7 +89,7 @@ class PaymentServiceTest {
         when(mapper.findOrderByIdAndUserIdForUpdate(900L, 7L)).thenReturn(order);
         when(mapper.findPaymentForOrder(900L)).thenReturn(null);
         when(mapper.findPaymentByRequestNo("req-1")).thenReturn(null);
-        when(mapper.insertPayment(any(PaymentRecord.class))).thenAnswer(invocation -> {
+        when(mapper.insert(any(PaymentRecord.class))).thenAnswer(invocation -> {
             PaymentRecord value = invocation.getArgument(0);
             value.setId(33L);
             return 1;

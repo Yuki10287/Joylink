@@ -38,14 +38,14 @@ class RentalOrderServiceTest {
     private OrderNumberGenerator numberGenerator;
 
     @Test
-    void listingUsesOnlyPageAndCountQueries() {
-        when(mapper.findOrdersByUserId(7L,10L,10)).thenReturn(List.of(order(900L,"JLTEST001")));
-        when(mapper.countOrdersByUserId(7L)).thenReturn(11L);
+    void listingPreservesItemsAndTotalFromMapperPage() {
+        var persistedPage = new com.baomidou.mybatisplus.extension.plugins.pagination.Page<RentalOrder>(2, 10, 11);
+        persistedPage.setRecords(List.of(order(900L, "JLTEST001")));
+        when(mapper.findOrdersByUserId(7L, 2, 10)).thenReturn(persistedPage);
         var page = new RentalOrderServiceImpl(mapper, numberGenerator).list(7L,2,10);
         assertThat(page.total()).isEqualTo(11L);
         assertThat(page.items()).hasSize(1);
-        verify(mapper).findOrdersByUserId(7L,10L,10);
-        verify(mapper).countOrdersByUserId(7L);
+        verify(mapper).findOrdersByUserId(7L, 2, 10);
         org.mockito.Mockito.verifyNoMoreInteractions(mapper);
     }
 
@@ -74,7 +74,7 @@ class RentalOrderServiceTest {
         when(mapper.findShippingAddressByOrderId(900L)).thenReturn(address);
         when(mapper.findOrderItems(900L)).thenReturn(List.of());
         when(mapper.findOrderStatusHistory(900L)).thenReturn(List.of());
-        when(mapper.insertOrder(any(RentalOrder.class))).thenAnswer(invocation -> {
+        when(mapper.insert(any(RentalOrder.class))).thenAnswer(invocation -> {
             RentalOrder value = invocation.getArgument(0);
             value.setId(900L);
             value.setCreatedAt(java.time.LocalDateTime.of(2026, 9, 30, 20, 0));
@@ -85,7 +85,7 @@ class RentalOrderServiceTest {
 
         assertThat(response.id()).isEqualTo(900L);
         ArgumentCaptor<RentalOrder> orderCaptor = ArgumentCaptor.forClass(RentalOrder.class);
-        verify(mapper).insertOrder(orderCaptor.capture());
+        verify(mapper).insert(orderCaptor.capture());
         assertThat(orderCaptor.getValue().getStatus()).isEqualTo(OrderStatus.PENDING_PAYMENT);
         assertThat(orderCaptor.getValue().getRentalDays()).isEqualTo(7);
         assertThat(orderCaptor.getValue().getRentAmount()).isEqualByComparingTo("140.00");
@@ -127,7 +127,7 @@ class RentalOrderServiceTest {
 
         assertThatThrownBy(() -> new RentalOrderServiceImpl(mapper, numberGenerator).create(7L, 8L))
                 .isInstanceOf(OrderGameNotRentableException.class);
-        verify(mapper, org.mockito.Mockito.never()).insertOrder(any(RentalOrder.class));
+        verify(mapper, org.mockito.Mockito.never()).insert(any(RentalOrder.class));
     }
 
     @Test
@@ -137,7 +137,7 @@ class RentalOrderServiceTest {
                 .thenReturn(List.of(gameRow(101L, 501L, "星海远征", "12.00", "80.00", true)));
         when(mapper.findAddressByIdAndUserId(8L, 7L)).thenReturn(address("小 Joy"));
         when(numberGenerator.generate()).thenReturn("JL_DUPLICATE", "JL_UNIQUE");
-        when(mapper.insertOrder(any(RentalOrder.class)))
+        when(mapper.insert(any(RentalOrder.class)))
                 .thenThrow(new DuplicateKeyException("duplicate"))
                 .thenAnswer(invocation -> {
                     RentalOrder value = invocation.getArgument(0);

@@ -15,6 +15,7 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.List;
 import java.util.Set;
+import lombok.RequiredArgsConstructor;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -26,6 +27,7 @@ import org.springframework.transaction.annotation.Transactional;
  * 再处理库存锁定。
  */
 @Service
+@RequiredArgsConstructor
 public class RentalCartServiceImpl implements RentalCartService {
 
     public static final int DEFAULT_RENTAL_DAYS = 3;
@@ -33,10 +35,6 @@ public class RentalCartServiceImpl implements RentalCartService {
     private static final BigDecimal ZERO_MONEY = BigDecimal.ZERO.setScale(2);
 
     private final RentalCartMapper mapper;
-
-    public RentalCartServiceImpl(RentalCartMapper mapper) {
-        this.mapper = mapper;
-    }
 
     @Transactional(readOnly = true)
     public CartResponse getCart(long userId) {
@@ -98,7 +96,7 @@ public class RentalCartServiceImpl implements RentalCartService {
         created.setUserId(userId);
         created.setRentalDays(DEFAULT_RENTAL_DAYS);
         try {
-            mapper.insertCart(created);
+            mapper.insert(created);
             return created;
         } catch (DuplicateKeyException exception) {
             // 同一用户并发创建时回读唯一键已保证的那一行。

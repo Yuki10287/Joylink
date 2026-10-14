@@ -13,6 +13,7 @@ import com.joylink.account.auth.service.AuthService;
 import java.nio.charset.StandardCharsets;
 import java.util.Locale;
 import java.util.Optional;
+import lombok.RequiredArgsConstructor;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -24,6 +25,7 @@ import org.springframework.stereotype.Service;
  * 角色由项目使用者复核。服务不保存明文密码，也不把密码哈希放进响应。
  */
 @Service
+@RequiredArgsConstructor
 public class AuthServiceImpl implements AuthService {
 
     // 用于未知邮箱的恒定成本比较，避免仅凭响应时间暴露账户是否存在。
@@ -35,13 +37,8 @@ public class AuthServiceImpl implements AuthService {
     private final UserAccountMapper mapper;
     private final PasswordEncoder passwordEncoder;
 
-    public AuthServiceImpl(UserAccountMapper mapper, PasswordEncoder passwordEncoder) {
-        this.mapper = mapper;
-        this.passwordEncoder = passwordEncoder;
-    }
-
     public String emailForUser(long userId) {
-        UserAccount account = mapper.findById(userId);
+        UserAccount account = mapper.selectById(userId);
         if (account == null) throw new com.joylink.account.auth.exception.AuthenticationRequiredException();
         return account.getEmail();
     }
@@ -90,7 +87,7 @@ public class AuthServiceImpl implements AuthService {
         if (id <= 0) {
             return Optional.empty();
         }
-        UserAccount account = mapper.findById(id);
+        UserAccount account = mapper.selectById(id);
         if (account == null || !AccountStatus.ACTIVE.equals(account.getStatus())) {
             return Optional.empty();
         }

@@ -28,8 +28,6 @@ public interface PaymentMapper extends BaseMapper<PaymentRecord> {
         return selectOne(Wrappers.<PaymentRecord>lambdaQuery().eq(PaymentRecord::getRequestNo, requestNo));
     }
 
-    default int insertPayment(PaymentRecord payment) { return insert(payment); }
-
     List<OrderItemSnapshot> findOrderItemsForPayment(@Param("orderId") long orderId);
 
     int markOrderPaid(@Param("orderId") long orderId, @Param("userId") long userId);

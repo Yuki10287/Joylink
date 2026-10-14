@@ -5,12 +5,6 @@
 <mapper namespace="com.joylink.order.cart.mapper.RentalCartMapper">
 
     <!-- AI 辅助：SQL 初稿经 Codex 协助整理；可租状态和用户隔离条件按 schema 复核。 -->
-    <resultMap id="cartMap" type="com.joylink.order.cart.model.RentalCart">
-        <id property="id" column="id" />
-        <result property="userId" column="user_id" />
-        <result property="rentalDays" column="rental_days" />
-    </resultMap>
-
     <resultMap id="cartItemRowMap" type="com.joylink.order.cart.mapper.model.RentalCartRow">
         <id property="itemId" column="item_id" />
         <result property="cartId" column="cart_id" />
@@ -68,13 +62,6 @@
         WHERE cart_id = #{cartId}
           AND game_id = #{gameId}
     </select>
-
-    <update id="updateRentalDays">
-        UPDATE rental_cart
-        SET rental_days = #{rentalDays}
-        WHERE id = #{cartId}
-          AND user_id = #{userId}
-    </update>
 
     <insert id="insertCartItem">
         INSERT INTO rental_cart_item (cart_id, game_id)
