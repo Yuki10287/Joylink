@@ -1,6 +1,6 @@
 -- AI 辅助：本初始化脚本经 Codex 协助草拟，并按项目使用者确认的 JoyLink 需求审查。
 -- 本脚本只创建数据库对象，不删除已有表、不写入测试账户或任何密钥。
--- CHECK 约束要求 MySQL 8.0.16 或更高版本；当前目标环境为 MySQL 8.0.46。
+-- CHECK 约束要求 MySQL 8.0.16 或更高版本；Docker 开发/联调使用 MySQL 8.4。
 
 CREATE DATABASE IF NOT EXISTS `joylink`
   CHARACTER SET utf8mb4

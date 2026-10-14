@@ -1,17 +1,3 @@
-# Dependencies and generated output
-node_modules/
-target/
-build/
-dist/
-dist-ssr/
-coverage/
-.vite/
-.cache/
-.m2/
-*.class
-*.jar
-*.war
-
 # IDE and local workspace files
 .idea/
 *.iml
@@ -35,15 +21,18 @@ Desktop.ini
 !.env.sample
 !.env.template
 *.local
-application-local.properties
-application-local.yml
-application-local.yaml
 *.pem
 *.key
 *.p12
 *.pfx
 *.jks
 *.keystore
+
+# Local Docker Compose overrides
+docker-compose.override.yml
+docker-compose.override.yaml
+compose.override.yml
+compose.override.yaml
 
 # Logs, temporary files and runtime data
 logs/
@@ -52,18 +41,6 @@ logs/
 *.tmp
 *.temp
 runtime/
-
-# Python tooling
-.venv/
-venv/
-__pycache__/
-*.py[cod]
-.pytest_cache/
-.mypy_cache/
-.ruff_cache/
-.coverage
-.coverage.*
-htmlcov/
 
 # Local reference inputs and out-of-scope experiments
 /refs/

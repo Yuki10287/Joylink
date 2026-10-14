@@ -17,6 +17,7 @@
 
 ## 运行说明
 
+- [Docker 开发与联调](../deploy/README.md)
 - [后端](../backend/README.md)
 - [前端](../frontend/README.md)
 - [本地联调数据](../database/fixtures/README.md)

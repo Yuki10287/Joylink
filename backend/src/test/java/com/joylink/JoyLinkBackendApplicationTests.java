@@ -50,6 +50,16 @@ class JoyLinkBackendApplicationTests {
 	}
 
 	@Test
+	void healthIsAvailableWithoutExposingConfigurationOrDetails() throws Exception {
+		mockMvc.perform(get("/actuator/health"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.status").value("UP"))
+				.andExpect(jsonPath("$.components").doesNotExist());
+		mockMvc.perform(get("/actuator/env"))
+				.andExpect(status().isNotFound());
+	}
+
+	@Test
 	void openApiDescribesControllersAfterPackageMoves() throws Exception {
 		mockMvc.perform(get("/v3/api-docs"))
 				.andExpect(status().isOk())

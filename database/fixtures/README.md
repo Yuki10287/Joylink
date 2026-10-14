@@ -8,10 +8,10 @@
 - 一个下架游戏，用于验证公开目录可见性；
 - 对应的库存和语言关系。
 
-在 `backend` 目录运行下面的脚本即可加载。脚本会把 SQL 临时复制到 ASCII 路径，以避开 Windows 中文路径的 MySQL 客户端兼容问题；临时文件在结束后删除。
+先按 [运行说明](../../deploy/README.md)准备本机 MySQL 或开发数据库容器，然后在 IDEA 中执行：
 
-```powershell
-.\scripts\load-catalog-fixture.ps1
-```
+1. 在 Database 工具中添加 MySQL 数据源：`localhost:3306`，数据库 `joylink`，使用本机应用账号密码；使用开发容器时，用户为 `joylink_app`，密码为 `deploy/dev/.env` 的 `MYSQL_PASSWORD`。
+2. 打开 `catalog-demo.sql`，选择上述数据源及 `joylink` schema。
+3. 执行整个 SQL 文件。
 
-脚本使用 `joylink_app` 进行 CRUD 写入，密码只在 MySQL 客户端的交互提示中输入，不写入项目文件、命令行参数或 Git。重复运行不会重置已存在的 fixture 库存。
+重复运行不会重置已存在的 fixture 库存。`deploy/test` 使用独立数据卷，开发库导入的数据不会同步到该环境；如需导入测试库，在 IDEA 中连接 `localhost:3307`，使用 `deploy/test/.env` 中的应用账号密码，再执行同一 SQL 文件。

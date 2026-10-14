@@ -1,0 +1,9 @@
+# 复制为同目录 application-local.yml（已忽略），仅填写本机私有值或需要覆盖的值。
+# 本机启动通过 classpath 自动加载；实际文件及模板均不打入 JAR 或镜像。
+spring:
+  datasource:
+    password: "" # 本机 MySQL 的应用账号密码；使用开发容器时填 deploy/dev/.env 的 MYSQL_PASSWORD
+  mail:
+    host: "" # 暂无 SMTP 时留空；无需启用 Profile。
+    username: ""
+    password: ""

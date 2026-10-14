@@ -1,24 +1,48 @@
 spring:
   application:
     name: joylink-backend
+  config:
+    # 本机私有覆盖文件；允许本地 classpath 加载，打包和 Docker 构建时排除。
+    import: optional:classpath:application-local.yml
+  lifecycle:
+    timeout-per-shutdown-phase: 20s
   datasource:
-    url: ${JOYLINK_DB_URL:jdbc:mysql://localhost:3306/joylink}
+    url: ${JOYLINK_DB_URL:jdbc:mysql://localhost:3306/joylink?connectionTimeZone=UTC&forceConnectionTimeZoneToSession=true&useAffectedRows=false&sslMode=DISABLED&allowPublicKeyRetrieval=true}
     username: ${JOYLINK_DB_USERNAME:joylink_app}
     password: ${JOYLINK_DB_PASSWORD}
     driver-class-name: com.mysql.cj.jdbc.Driver
   sql:
     init:
       mode: never
-  # 本次仅对齐依赖和模块，暂时保持旧接口的 Session 行为。
-  # 认证切片接入 SecurityFilterChain、统一身份及 CSRF 后，须移除这两项排除。
+  mail:
+    # 暂无 SMTP 时可留空；启动和健康检查不连接邮件服务器。
+    host: ${JOYLINK_SMTP_HOST:}
+    port: ${JOYLINK_SMTP_PORT:587}
+    username: ${JOYLINK_SMTP_USERNAME:}
+    password: ${JOYLINK_SMTP_PASSWORD:}
+    default-encoding: UTF-8
+    test-connection: false
+    properties:
+      "[mail.smtp.auth]": true
+      "[mail.smtp.starttls.enable]": true
+      "[mail.smtp.starttls.required]": true
+      "[mail.smtp.connectiontimeout]": 5000
+      "[mail.smtp.timeout]": 5000
+      "[mail.smtp.writetimeout]": 5000
+  # 暂时保持旧接口的 Session 行为。
+  # 认证切片接入 SecurityFilterChain、统一身份及 CSRF 后，须移除这些排除。
   # 这不是新架构的正式安全配置。
   autoconfigure:
     exclude:
       - org.springframework.boot.autoconfigure.security.servlet.SecurityAutoConfiguration
       - org.springframework.boot.autoconfigure.security.servlet.UserDetailsServiceAutoConfiguration
+      - org.springframework.boot.actuate.autoconfigure.security.servlet.ManagementWebSecurityAutoConfiguration
 
 server:
-  port: 8080
+  port: ${SERVER_PORT:8080}
+  shutdown: graceful
+  # 本机直连不处理转发头；Compose 在 Nginx 后启用 framework。
+  forward-headers-strategy: ${JOYLINK_FORWARD_HEADERS_STRATEGY:none}
   servlet:
     session:
       timeout: 30m
@@ -26,6 +50,22 @@ server:
         http-only: true
         same-site: lax
         secure: ${JOYLINK_SESSION_COOKIE_SECURE:false}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+    jmx:
+      exposure:
+        exclude: "*"
+  endpoint:
+    health:
+      show-details: never
+  health:
+    # SMTP 离线不阻断业务服务就绪。
+    mail:
+      enabled: false
 
 mybatis-plus:
   mapper-locations: classpath*:mapper/**/*.xml

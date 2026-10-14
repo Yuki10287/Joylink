@@ -17,6 +17,7 @@ JoyLink 是单店运营的 Switch 卡带租赁平台，提供游戏查询、在�
 
 | 目录 | 说明 |
 | --- | --- |
+| [deploy](deploy/README.md) | Docker 开发数据库、完整联调环境、健康检查和数据加载。 |
 | [backend](backend/README.md) | 后端环境、配置与启动说明。 |
 | [frontend](frontend/README.md) | 前端启动与构建说明。 |
 | [database/fixtures](database/fixtures/README.md) | 本地联调数据说明。 |

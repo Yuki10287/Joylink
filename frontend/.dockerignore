@@ -1,0 +1,15 @@
+# Only send frontend build inputs to Docker.
+**
+!package.json
+!package-lock.json
+!vite.config.js
+!index.html
+!src/
+!src/**
+!public/
+!public/**
+!dist-nginx.conf
+
+# Keep local configuration out of the allowed source directories as well.
+**/.env*
+**/*.local

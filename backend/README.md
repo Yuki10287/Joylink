@@ -1,6 +1,6 @@
 # JoyLink 后端
 
-单个 Java 17 / Spring Boot 应用，按[系统架构](../docs/design/system-architecture.md)组织业务包。本阶段仅完成依赖、模块目录和 YAML 配置对齐；已有 API、业务规则、SQL 和数据库结构保持原状，不能据此认为已通过 SRS 1.0 验收。
+单个 Java 17 / Spring Boot 应用，按[系统架构](../docs/design/system-architecture.md)组织业务包。已完成依赖、模块目录、YAML 配置及 [Docker 开发与联调环境](../deploy/README.md)接入；已有 API、业务规则、SQL 和数据库结构仍待逐步迁移，不能据此认为已通过 SRS 1.0 验收。
 
 ## 依赖
 
@@ -12,6 +12,7 @@
 | 样板代码生成 | Lombok，版本由 Boot 管理；仅编译期使用 |
 | 接口文档 | Springdoc WebMVC UI 2.8.17 |
 | 邮件基础 | Spring Mail Starter，版本由 Boot 管理 |
+| 容器健康检查 | Actuator Starter，仅开放 health |
 | 数据库驱动 | MySQL Connector/J，版本由 Boot 管理 |
 | 测试 | Spring Boot Starter Test |
 
@@ -57,23 +58,39 @@ com.joylink
 
 ## YAML 配置与认证过渡
 
-- 主配置：`src/main/resources/application.yml`。
+- 主配置：`src/main/resources/application.yml` 统一声明数据库、SMTP、Session、代理、健康检查和 MyBatis-Plus 配置，以及环境变量占位符和默认值。
+- 容器环境值：由 `deploy/test/docker-compose.yml` 注入主配置的占位符，不需要额外的 Spring Profile；`/actuator/health` 检查应用及数据库连接，与业务 API 共用 `8080`，不映射到宿主机。
+- 本机私有配置：将 `src/main/resources/application-local.example.yml` 复制为同目录 `application-local.yml`，本机启动通过 classpath 自动加载且不提交；Maven JAR 插件和 Docker 构建上下文均排除本机配置及模板。
 - 测试配置：`src/test/resources/application-test.yml`，排除数据源和 MyBatis-Plus 自动配置，供 Mock 应用上下文测试使用。
 - MyBatis-Plus 配置前缀为 `mybatis-plus`；XML 扫描范围为 `classpath*:mapper/**/*.xml`。
 - 数据库初始化保持关闭，不在应用启动时执行 `database/schema.sql` 或 fixture。
 
-数据库配置继续从环境读取：
+主要环境变量如下；完整配置项和默认值以 `application.yml` 为准：
 
 | 环境变量 | 默认值 / 用途 |
 | --- | --- |
-| `JOYLINK_DB_URL` | `jdbc:mysql://localhost:3306/joylink` |
+| `JOYLINK_DB_URL` | 本机默认连接 `localhost:3306/joylink`，可使用本机 MySQL 或开发容器；测试 Compose 注入 `mysql:3306/joylink`，端口始终为 `3306`。完整连接串可用 `SPRING_DATASOURCE_URL` 覆盖。 |
 | `JOYLINK_DB_USERNAME` | `joylink_app` |
 | `JOYLINK_DB_PASSWORD` | 无默认值，仅在真实数据库运行时提供 |
 | `JOYLINK_SESSION_COOKIE_SECURE` | `false`；HTTPS 部署使用 `true` |
+| `JOYLINK_SMTP_HOST` / `JOYLINK_SMTP_USERNAME` / `JOYLINK_SMTP_PASSWORD` | 默认空，准备好 SMTP 后填写；不在启动时测试连接 |
+| `JOYLINK_SMTP_PORT` | `587`，默认使用 STARTTLS |
+| `JOYLINK_FORWARD_HEADERS_STRATEGY` | 本机 `none`；Compose 注入 `framework` |
 
-**Security 仅完成依赖接入，正式认证尚未迁移。** 主配置暂时排除 `SecurityAutoConfiguration` 和 `UserDetailsServiceAutoConfiguration`，保持旧接口的 Session 处理，避免依赖变更意外引入默认登录页及默认账号。未新增放行全部请求的安全链，也未实现新 CSRF 交互。本阶段不能作为正式安全配置交付；后续认证切片实现统一身份、权限和 CSRF 时，应移除主配置和测试配置中的这两项排除。
+**Security 仅完成依赖接入，正式认证尚未迁移。** 主配置暂时排除 `SecurityAutoConfiguration`、`UserDetailsServiceAutoConfiguration` 和 `ManagementWebSecurityAutoConfiguration`，保持旧接口的 Session 处理，避免依赖变更意外引入默认登录页及默认账号。未新增放行全部请求的安全链，也未实现新 CSRF 交互。本阶段仅本机联调；后续认证切片实现统一身份、权限和 CSRF 时，应一起移除主配置和测试配置中的这些排除。
 
-Mail 仅加入依赖，没有邮件发送和扫描任务，也不需要为普通测试准备 SMTP 凭据。Springdoc 默认文档地址为 `/v3/api-docs`，交互页面为 `/swagger-ui/index.html`；生成内容反映当前实现，不替代正式行为规格。
+Mail 配置统一放在主配置中，保留 SMTP/STARTTLS 和有限超时；启动不测试 SMTP 连接，健康检查不包含邮件服务，因此未填写 SMTP 时也能启动。当前没有邮件发送和扫描任务，配置可加载不代表已完成真实发信验证。Springdoc 使用默认配置，文档地址为 `/v3/api-docs`，交互页面为 `/swagger-ui/index.html`；本机开发通过 `http://localhost:8080` 访问，容器联调通过入口 `http://localhost` 访问。生成内容反映当前实现，不替代正式行为规格。
+
+## Docker 启动与数据库检查
+
+按 [部署说明](../deploy/README.md)准备 `deploy/test/.env` 后，在该目录执行：
+
+```bash
+docker compose up -d --build --wait
+docker compose exec backend curl --fail --silent http://127.0.0.1:8080/actuator/health
+```
+
+前端和 API 统一从 `http://localhost` 访问。入口 Nginx 在 `deploy/test/nginx/default.conf` 中将 `/api/` 转发到 `backend:8080`，页面请求转发到独立的前端静态服务 `frontend:8081`。开发时连接本机 MySQL；本机没有 MySQL 时启动 `deploy/dev` 的数据库容器，两者均使用 `localhost:3306`，后端连接配置不变。测试容器内后端使用 `mysql:3306`，IDEA 通过 `localhost:3307` 连接测试库。MySQL 容器初始化由官方镜像对新数据卷执行，应用自身始终不执行初始化 SQL。
 
 ## WSL 构建与测试
 
@@ -84,7 +101,7 @@ env -u JOYLINK_DB_PASSWORD JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64 \
   sh ./mvnw -B -ntp clean verify
 ```
 
-普通测试不连接真实数据库。`DatabaseConnectionIntegrationTests` 仅在提供 `JOYLINK_DB_PASSWORD` 时执行，仍检查旧数据库名、账号和 16 张表，不是新模型的事务/并发验收；跳过不代表连接成功。
+普通测试不连接真实数据库。`DatabaseConnectionIntegrationTests` 仅在提供 `JOYLINK_DB_PASSWORD` 时执行，检查应用配置中的账号和旧数据库的 16 张表，支持 MySQL 容器创建的 `@%` 账号；不是新模型的事务/并发验收，跳过不代表连接成功。
 
 `MybatisPlusConfigurationTest` 验证 YAML、Mapper XML 与分页插件注册，并通过真实拦截器和 Mock Executor 检查自动计数、MySQL 分页参数及旧手工分页兼容性；不执行真实数据库查询。
 
@@ -92,9 +109,9 @@ env -u JOYLINK_DB_PASSWORD JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64 \
 
 ```bash
 /usr/lib/jvm/java-17-openjdk-amd64/bin/java \
-  -jar target/joylink-backend-0.0.1-SNAPSHOT.jar
+  -Duser.timezone=UTC -jar target/joylink-backend-0.0.1-SNAPSHOT.jar
 ```
 
-默认端口为 8080。配置文件、脚本和 Git 中均不写入真实密码。`scripts/` 中原 Windows 启动、连接检查和 fixture 脚本保留作兼容工具；不会自动运行。
+默认端口为 8080，可通过 `SERVER_PORT` 调整本机启动端口；Compose 内部保持 8080。原 `scripts/*.ps1` 已删除，启动和连接检查使用 [Docker 命令](../deploy/README.md)，日常数据库查询和 fixture 导入使用 IDEA 的 Database 工具。真实密码只保存在忽略的本机文件或运行环境中。
 
 需求依据为 [SRS 1.0](../docs/requirements/srs.md)，数据与事务目标见[数据库设计](../docs/design/database-transactions.md)。旧接口说明见[历史归档](../docs/archive/README.md)。
