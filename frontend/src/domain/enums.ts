@@ -1,0 +1,39 @@
+// Stable API/database codes. Never persist a numeric enum position.
+export enum UserRole { CUSTOMER = 'CUSTOMER', ADMIN = 'ADMIN' }
+export enum OrderStatus {
+  PENDING_PAYMENT = 'PENDING_PAYMENT', PENDING_SHIPMENT = 'PENDING_SHIPMENT',
+  SHIPPED = 'SHIPPED', RENTING = 'RENTING', RETURN_REQUESTED = 'RETURN_REQUESTED',
+  COMPLETED = 'COMPLETED', CANCELLED = 'CANCELLED',
+}
+export enum PaymentStatus { PENDING = 'PENDING', SUCCESS = 'SUCCESS', FAILED = 'FAILED' }
+export enum EmailError { SMTP_SEND_FAILED = 'SMTP_SEND_FAILED' }
+export enum EmailStatus { PENDING = 'PENDING', SENT = 'SENT', FAILED = 'FAILED' }
+export enum OperatorType { CUSTOMER = 'CUSTOMER', ADMIN = 'ADMIN', SYSTEM = 'SYSTEM' }
+export enum AuthMode { LOGIN = 'login', REGISTER = 'register' }
+export enum SiteView { CATALOG = 'catalog', CART = 'cart', ORDERS = 'orders', ACCOUNT = 'account', ADMIN = 'admin' }
+export enum ErrorCode {
+ AUTHENTICATION_REQUIRED = 'AUTHENTICATION_REQUIRED', ADMIN_REQUIRED = 'ADMIN_REQUIRED',
+ INVALID_REQUEST = 'INVALID_REQUEST', EMAIL_ALREADY_REGISTERED = 'EMAIL_ALREADY_REGISTERED',
+ INVALID_CREDENTIALS = 'INVALID_CREDENTIALS', INVALID_ADDRESS_REQUEST = 'INVALID_ADDRESS_REQUEST',
+ ADDRESS_NOT_FOUND = 'ADDRESS_NOT_FOUND', INVALID_CART_REQUEST = 'INVALID_CART_REQUEST',
+ CART_ITEM_ALREADY_EXISTS = 'CART_ITEM_ALREADY_EXISTS', CART_ITEM_NOT_FOUND = 'CART_ITEM_NOT_FOUND',
+ GAME_NOT_FOUND = 'GAME_NOT_FOUND', GAME_NOT_RENTABLE = 'GAME_NOT_RENTABLE', EMPTY_CART = 'EMPTY_CART',
+ INVALID_ORDER_REQUEST = 'INVALID_ORDER_REQUEST', ORDER_NOT_FOUND = 'ORDER_NOT_FOUND',
+ RECEIPT_STATE_CONFLICT = 'RECEIPT_STATE_CONFLICT', SHIPMENT_STATE_CONFLICT = 'SHIPMENT_STATE_CONFLICT',
+ INVALID_PAYMENT_REQUEST = 'INVALID_PAYMENT_REQUEST', INSUFFICIENT_STOCK = 'INSUFFICIENT_STOCK',
+ PAYMENT_REQUEST_CONFLICT = 'PAYMENT_REQUEST_CONFLICT', PAYMENT_ORDER_STATE_CONFLICT = 'PAYMENT_ORDER_STATE_CONFLICT',
+ SHIPMENT_EMAIL_NOT_FOUND = 'SHIPMENT_EMAIL_NOT_FOUND', INTERNAL_ERROR = 'INTERNAL_ERROR',
+}
+export const orderStatusLabels: Record<OrderStatus, string> = {
+ [OrderStatus.PENDING_PAYMENT]: '待支付', [OrderStatus.PENDING_SHIPMENT]: '待发货',
+ [OrderStatus.SHIPPED]: '已发货', [OrderStatus.RENTING]: '租赁中', [OrderStatus.RETURN_REQUESTED]: '待归还',
+ [OrderStatus.COMPLETED]: '已完成', [OrderStatus.CANCELLED]: '已取消',
+}
+export const emailStatusLabels: Record<EmailStatus, string> = {
+ [EmailStatus.PENDING]: '待发送', [EmailStatus.SENT]: '邮件服务器已接收', [EmailStatus.FAILED]: '发送失败（结果可能未确认）',
+}
+export const roleLabels: Record<UserRole, string> = { [UserRole.ADMIN]: '管理员', [UserRole.CUSTOMER]: '顾客' }
+export const viewTitles: Record<SiteView, string> = {
+ [SiteView.CATALOG]: '卡带库', [SiteView.CART]: '我的租赁车', [SiteView.ORDERS]: '我的订单',
+ [SiteView.ACCOUNT]: '账户与地址', [SiteView.ADMIN]: '管理后台',
+}
