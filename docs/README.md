@@ -25,7 +25,7 @@
 - [Docker 开发与联调](../deploy/README.md)
 - [后端](../backend/README.md)
 - [前端](../frontend/README.md)
-- [本地联调数据](../database/fixtures/README.md)
+- [数据库初始化与演示数据](../deploy/mysql/README.md)
 
 运行说明随对应代码维护，业务行为按 SRS 1.0 实现和验收。
 

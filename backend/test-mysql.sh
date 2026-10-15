@@ -31,10 +31,10 @@ for attempt in $(seq 1 60); do
 done
 # 只替换库名；表、索引、CHECK 和外键直接使用正式脚本，避免另维护一套测试 DDL。
 sed -e 's/^CREATE DATABASE IF NOT EXISTS joylink$/CREATE DATABASE IF NOT EXISTS joylink_persistence_test/' \
-    -e 's/^USE joylink;$/USE joylink_persistence_test;/' "$task_root/database/schema.sql" | mysql_test
+    -e 's/^USE joylink;$/USE joylink_persistence_test;/' "$task_root/deploy/mysql/schema.sql" | mysql_test
 
 load_fixture() {
-    sed 's/^USE joylink;$/USE joylink_persistence_test;/' "$task_root/database/fixtures/catalog-demo.sql" | mysql_test >/dev/null
+    sed 's/^USE joylink;$/USE joylink_persistence_test;/' "$task_root/deploy/mysql/catalog-demo.sql" | mysql_test >/dev/null
 }
 load_fixture
 mysql_test joylink_persistence_test --execute="UPDATE game SET total_stock = 7 WHERE name = 'JoyLink Demo · 星海远征'"

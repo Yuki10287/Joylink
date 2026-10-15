@@ -1,13 +1,11 @@
 package com.joylink.order.entity;
 
-import com.baomidou.mybatisplus.annotation.TableName;
 import lombok.Getter;
 import lombok.Setter;
 
-/** cart_item 表映射；DATETIME 字段按 UTC 解释，业务规则由所属模块服务校验。 */
+/** cart_item 表映射，联合主键为 customer_id、game_id。 */
 @Getter
 @Setter
-@TableName(value = "cart_item", autoResultMap = true)
 public class CartItem {
     private Long customerId;
 

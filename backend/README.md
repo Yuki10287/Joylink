@@ -28,7 +28,7 @@ DataSource、事务管理器、JavaMailSender、ObjectMapper、Bean Validation �
 - `src/test/resources/application-test.yml`：仅供隔离持久化的 Mock 测试，排除 DataSource/MyBatis-Plus 自动配置，保留完整安全过滤链。真实 MySQL 配置测试不使用此 Profile。
 - [Compose 配置](../deploy/README.md)：开发 MySQL 对外 `3306`；完整环境内部连接 `mysql:3306`，宿主机测试数据库端口为 `3307`。环境配置不另建 Spring Profile。
 
-Hikari 默认隔离级别为 `READ COMMITTED`；统计用例须显式开启 `REPEATABLE READ` 只读事务。JDBC 保留 UTC 会话和 `useAffectedRows=false` 的匹配行语义。应用不执行初始化 SQL；`database/schema.sql` 已按目标 12 表编写，仅供新空库初始化，不迁移已有旧模型。初始化边界见[数据库说明](../database/README.md)。
+Hikari 默认隔离级别为 `READ COMMITTED`；统计用例须显式开启 `REPEATABLE READ` 只读事务。JDBC 保留 UTC 会话和 `useAffectedRows=false` 的匹配行语义。应用不执行初始化 SQL；`deploy/mysql/schema.sql` 已按目标 12 表编写，仅供新空库初始化，不迁移已有旧模型。初始化边界见[数据库说明](../deploy/mysql/README.md)。
 
 数据库使用 `JOYLINK_DB_URL/USERNAME/PASSWORD`；SMTP 使用 `JOYLINK_SMTP_HOST/PORT/USERNAME/PASSWORD/FROM`。也可通过标准 `SPRING_DATASOURCE_*` / Spring Mail 外部属性覆盖。SMTP 保留 STARTTLS/587 和有限的连接、读取、写入超时，不在启动或健康检查中连接邮件服务器。
 
@@ -43,7 +43,7 @@ Hikari 默认隔离级别为 `READ COMMITTED`；统计用例须显式开启 `REP
 | `shared.audit` | `OperationLog`、`OperationLogMapper`；配套枚举在 `shared.audit.enums` |
 | `operations` | 无自有表，待业务查询接口确定后实现 |
 
-实体与 Mapper 按上表在各模块内归组。普通单表读写、条件查询和分页使用 `BaseMapper`；`RentalCart.customerId`、`ShipmentNotice.orderId` 明确为输入主键。`CartItemMapper`、`OrderItemMapper` 同样使用 `BaseMapper`，但不使用单列 ID 方法；单条查询或删除通过 Wrapper 同时限定联合主键的两列。订单业务只插入和读取明细快照，不修改或删除。
+实体与 Mapper 按上表在各模块内归组。普通单表读写、条件查询和分页使用 `BaseMapper`；`RentalCart.customerId`、`ShipmentNotice.orderId` 明确为输入主键。`cart_item`、`order_item` 使用联合主键，超出 MyBatis-Plus 的单主键映射能力，因此两个 Mapper 使用普通 MyBatis 参数化 SQL；单条查询或删除同时限定联合主键的两列。订单明细只提供插入和查询，不提供修改或删除。
 
 简短且仅单处使用的 Wrapper 直接由所属 Service 构造，例如库存释放和总量调整。游戏列表的分类联表、JSON 成员筛选和库存列间比较集中在 `GameMapper.xml`，直接取得分类名称，分页计数和 LIMIT 由 MyBatis-Plus 插件处理。库存预扣由 `GameMapper.reserve` 以一条条件 UPDATE 校验资格并增加占用；重复使用的分类共享锁和排他锁查询集中在 `CategoryMapper`。所有外部值通过参数绑定传入，Service 负责锁定顺序、事务及失败原因判断。
 
