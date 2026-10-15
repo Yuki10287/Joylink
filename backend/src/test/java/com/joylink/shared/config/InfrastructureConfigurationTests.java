@@ -12,16 +12,16 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.exc.InvalidFormatException;
 import com.joylink.notification.MailProperties;
+import com.joylink.account.mapper.AccountMapper;
+import com.joylink.account.security.AccountUserDetailsService;
 import jakarta.servlet.http.Cookie;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.Arrays;
 import java.util.List;
-import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.support.StaticListableBeanFactory;
 import org.springframework.boot.autoconfigure.web.ServerProperties;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -33,11 +33,8 @@ import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.mock.web.MockHttpSession;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.authentication.AuthenticationManager;
-import org.springframework.security.authentication.AuthenticationProvider;
 import org.springframework.security.authentication.BadCredentialsException;
-import org.springframework.security.authentication.ProviderNotFoundException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
-import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.userdetails.UserDetailsService;
@@ -47,6 +44,7 @@ import org.springframework.security.provisioning.InMemoryUserDetailsManager;
 import org.springframework.security.web.authentication.session.SessionAuthenticationStrategy;
 import org.springframework.security.web.context.SecurityContextRepository;
 import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -60,6 +58,7 @@ import org.springframework.web.bind.annotation.RestController;
 @AutoConfigureMockMvc
 @Import(InfrastructureConfigurationTests.ProbeController.class)
 class InfrastructureConfigurationTests {
+    @MockitoBean AccountMapper accounts;
     @Autowired MockMvc mvc;
     @Autowired ApplicationContext context;
     @Autowired ObjectMapper mapper;
@@ -76,7 +75,8 @@ class InfrastructureConfigurationTests {
                 .andExpect(jsonPath("$.status").value("UP"))
                 .andExpect(jsonPath("$.components").doesNotExist());
         mvc.perform(get("/v3/api-docs")).andExpect(status().isOk())
-                .andExpect(jsonPath("$.info.title").value("JoyLink API"));
+                .andExpect(jsonPath("$.info.title").value("JoyLink API"))
+                .andExpect(jsonPath("$.components.schemas.AccountProfile.properties.id.type").value("string"));
     }
 
     @Test
@@ -97,21 +97,19 @@ class InfrastructureConfigurationTests {
     }
 
     @Test
-    void noGeneratedAccountOrUnconfiguredAuthenticationIsAvailable() {
-        assertThat(context.getBeansOfType(UserDetailsService.class)).isEmpty();
+    void onlyDatabaseAccountsAreUsedForAuthentication() {
+        assertThat(context.getBeansOfType(UserDetailsService.class).values())
+                .singleElement().isInstanceOf(AccountUserDetailsService.class);
         assertThatThrownBy(() -> context.getBean(AuthenticationManager.class).authenticate(
                 UsernamePasswordAuthenticationToken.unauthenticated("user", "password")))
-                .isInstanceOf(ProviderNotFoundException.class);
+                .isInstanceOf(BadCredentialsException.class);
     }
 
     @Test
     void registeredAuthenticationProviderIsUsedAndCredentialsAreErased() {
         var users = new InMemoryUserDetailsManager(User.withUsername("test-user")
                 .password(encoder.encode("test-password")).authorities("TEST_CUSTOMER").build());
-        var provider = new DaoAuthenticationProvider(users);
-        provider.setPasswordEncoder(encoder);
-        var beans = new StaticListableBeanFactory(Map.of("testProvider", provider));
-        var manager = new SecurityConfiguration().authenticationManager(beans.getBeanProvider(AuthenticationProvider.class));
+        var manager = new SecurityConfiguration().authenticationManager(users, encoder);
         var result = manager.authenticate(UsernamePasswordAuthenticationToken.unauthenticated("test-user", "test-password"));
         assertThat(result.isAuthenticated()).isTrue();
         assertThat(result.getName()).isEqualTo("test-user");

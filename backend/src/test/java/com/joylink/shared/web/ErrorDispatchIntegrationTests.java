@@ -3,6 +3,7 @@ package com.joylink.shared.web;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.joylink.account.mapper.AccountMapper;
 import jakarta.servlet.DispatcherType;
 import jakarta.servlet.Filter;
 import jakarta.servlet.ServletException;
@@ -23,12 +24,14 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
 import org.springframework.core.Ordered;
 import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
         properties = {"spring.config.import=", "spring.mail.host="})
 @ActiveProfiles("test")
 @Import(ErrorDispatchIntegrationTests.FailureConfiguration.class)
 class ErrorDispatchIntegrationTests {
+    @MockitoBean AccountMapper accounts;
     private static final String FAILURE_MESSAGE = "simulated filter failure";
     @LocalServerPort int port;
     @Autowired ObjectMapper mapper;

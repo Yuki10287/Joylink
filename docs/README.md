@@ -15,6 +15,7 @@
 | --- | --- |
 | [系统架构设计](design/system-architecture.md) | 总体架构与技术选型，含安全、后台任务、部署拓扑及 ADR。 |
 | [公共响应与异常规范](design/response-and-error-contract.md) | 响应字段、分页、错误码、字段校验提示及异常处理范围；不包含具体 API 设计。 |
+| [认证与账户基础接口](design/auth-and-account-api.md) | 注册、登录、退出、本人资料、改密、CSRF、会话版本与管理员初始化。 |
 
 ## 运行说明
 

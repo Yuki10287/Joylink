@@ -1,12 +1,13 @@
 package com.joylink.shared.config;
 
+import com.joylink.account.AccountService;
+import com.joylink.account.security.AccountSessionFilter;
 import com.joylink.shared.web.ApiSecurityHandler;
 import jakarta.servlet.DispatcherType;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.util.List;
 import java.util.function.Supplier;
-import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.boot.actuate.autoconfigure.security.servlet.EndpointRequest;
 import org.springframework.boot.actuate.health.HealthEndpoint;
 import org.springframework.boot.autoconfigure.web.ServerProperties;
@@ -14,16 +15,21 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
 import org.springframework.security.authentication.AuthenticationManager;
-import org.springframework.security.authentication.AuthenticationProvider;
 import org.springframework.security.authentication.ProviderManager;
-import org.springframework.security.authentication.ProviderNotFoundException;
+import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.access.intercept.AuthorizationFilter;
+import org.springframework.security.web.authentication.logout.CompositeLogoutHandler;
+import org.springframework.security.web.authentication.logout.CookieClearingLogoutHandler;
+import org.springframework.security.web.authentication.logout.LogoutHandler;
+import org.springframework.security.web.authentication.logout.SecurityContextLogoutHandler;
 import org.springframework.security.web.authentication.session.ChangeSessionIdAuthenticationStrategy;
 import org.springframework.security.web.authentication.session.CompositeSessionAuthenticationStrategy;
 import org.springframework.security.web.authentication.session.SessionAuthenticationStrategy;
@@ -33,6 +39,7 @@ import org.springframework.security.web.context.RequestAttributeSecurityContextR
 import org.springframework.security.web.context.SecurityContextRepository;
 import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
 import org.springframework.security.web.csrf.CsrfAuthenticationStrategy;
+import org.springframework.security.web.csrf.CsrfLogoutHandler;
 import org.springframework.security.web.csrf.CsrfToken;
 import org.springframework.security.web.csrf.CsrfTokenRequestAttributeHandler;
 import org.springframework.security.web.csrf.CsrfTokenRequestHandler;
@@ -48,15 +55,10 @@ public class SecurityConfiguration {
     }
 
     @Bean
-    AuthenticationManager authenticationManager(ObjectProvider<AuthenticationProvider> providers) {
-        var configured = providers.orderedStream().toList();
-        if (configured.isEmpty()) {
-            // 账户模块尚未提供认证器时拒绝认证，也不生成 Boot 的默认账号。
-            return authentication -> {
-                throw new ProviderNotFoundException("No account authentication provider configured");
-            };
-        }
-        return new ProviderManager(configured);
+    AuthenticationManager authenticationManager(UserDetailsService users, PasswordEncoder encoder) {
+        var provider = new DaoAuthenticationProvider(users);
+        provider.setPasswordEncoder(encoder);
+        return new ProviderManager(provider);
     }
 
     @Bean
@@ -94,9 +96,20 @@ public class SecurityConfiguration {
     }
 
     @Bean
+    LogoutHandler logoutHandler(SecurityContextRepository contextRepository,
+            CookieCsrfTokenRepository csrfRepository, ServerProperties serverProperties) {
+        var context = new SecurityContextLogoutHandler();
+        context.setSecurityContextRepository(contextRepository);
+        var cookieName = serverProperties.getServlet().getSession().getCookie().getName();
+        return new CompositeLogoutHandler(context, new CsrfLogoutHandler(csrfRepository),
+                new CookieClearingLogoutHandler(cookieName == null ? "JSESSIONID" : cookieName));
+    }
+
+    @Bean
     SecurityFilterChain securityFilterChain(HttpSecurity http, AuthenticationManager authenticationManager,
             SecurityContextRepository contextRepository, CookieCsrfTokenRepository csrfRepository,
-            CsrfTokenRequestHandler csrfHandler, ApiSecurityHandler errorHandler) throws Exception {
+            CsrfTokenRequestHandler csrfHandler, ApiSecurityHandler errorHandler,
+            AccountService accounts, LogoutHandler logoutHandler) throws Exception {
         http.authenticationManager(authenticationManager)
                 .authorizeHttpRequests(requests -> requests
                         // 让 Boot 默认错误处理保留原状态，避免错误分派再次被改成 401。
@@ -104,7 +117,8 @@ public class SecurityConfiguration {
                         .requestMatchers(EndpointRequest.to(HealthEndpoint.class)).permitAll()
                         .requestMatchers(HttpMethod.GET, "/v3/api-docs", "/v3/api-docs/**",
                                 "/swagger-ui.html", "/swagger-ui/**").permitAll()
-                        // 公开业务接口及角色规则随模块契约接入，默认要求登录。
+                        .requestMatchers(HttpMethod.GET, "/api/auth/csrf").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/auth/register", "/api/auth/login").permitAll()
                         .anyRequest().authenticated())
                 .csrf(csrf -> csrf.csrfTokenRepository(csrfRepository).csrfTokenRequestHandler(csrfHandler))
                 .securityContext(context -> context.securityContextRepository(contextRepository)
@@ -115,6 +129,7 @@ public class SecurityConfiguration {
                 .formLogin(AbstractHttpConfigurer::disable)
                 .httpBasic(AbstractHttpConfigurer::disable)
                 .logout(AbstractHttpConfigurer::disable)
+                .addFilterBefore(new AccountSessionFilter(accounts, logoutHandler), AuthorizationFilter.class)
                 .exceptionHandling(errors -> errors
                         .authenticationEntryPoint(errorHandler)
                         .accessDeniedHandler(errorHandler));

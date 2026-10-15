@@ -1,6 +1,6 @@
 # JoyLink 后端
 
-当前分支已建立 Spring Boot 启动入口、基础配置、统一响应与异常基础设施，以及目标 12 表的 Entity、Mapper。旧业务代码已移除，账户、目录、订单、通知及运营查询的业务服务尚未实现；当前可以启动基础应用，但不能完成租赁业务。
+当前分支已建立 Spring Boot 基础配置、统一响应与异常、目标 12 表的 Entity/Mapper，以及认证与账户基础接口。已支持注册、登录、退出、本人资料修改、改密后全部旧会话失效和管理员初始化；地址簿、目录、订单、通知及运营查询的业务服务尚未实现，当前不能完成租赁业务。
 
 业务依据为 [SRS](../docs/requirements/srs.md)和[验收场景](../docs/requirements/acceptance.md)，技术与事务依据为[系统架构](../docs/design/system-architecture.md)、[数据库设计](../docs/design/database-transactions.md)及[编码约束](../docs/reviews/coding-constraints.md)。
 
@@ -66,18 +66,22 @@ Mapper 是模块内部的数据访问能力，不能替代业务 Service。状�
 - 程序异常日志在 `GlobalExceptionHandler` 中记录，与数据库 `operation_log` 无关。数据库操作记录应由内部业务 Service 统一追加并参与相应事务，该 Service 随业务操作实现。
 - 响应 DTO 的 BIGINT 编号显式使用 Jackson `ToStringSerializer`；金额使用 `MoneySerializer`（不允许静默舍入），数据库 UTC `LocalDateTime` 使用 `UtcDateTimeSerializer`。这些转换不全局修改 ObjectMapper，分页计数、持久化 JSON 和框架元数据保持原类型。后续具体 DTO 的 OpenAPI schema 同步声明实际字符串类型。
 
-所有验证用探针接口和模拟故障过滤器只存在于 `src/test`，不进入应用 JAR。当前没有新增注册、登录或其他业务 API，也没有替换旧前端请求层；业务幂等、改密失效和事务拒绝语义仍在各业务切片中验证。
+所有验证用探针接口和模拟故障过滤器只存在于 `src/test`，不进入应用 JAR。账户接口已使用上述统一结构，旧前端请求层尚未替换；订单幂等和状态迁移语义仍在后续业务切片中验证。
 
-## 安全基础与后续接入
+## 认证与账户
 
-- 健康检查 `/actuator/health` 可供容器内部探针访问；入口 Nginx 拒绝代理 Actuator。当前开发联调允许 GET OpenAPI/Swagger 路径，其他请求默认要求登录。
-- 不启用默认表单登录、HTTP Basic、默认退出接口或请求缓存。没有账户模块的 `AuthenticationProvider` 时，认证管理器拒绝认证，不创建默认用户；后续账户模块提供 Provider 后由 `ProviderManager` 调用。
-- 使用原生 HttpSession 保存 Spring Security 上下文。JSON 登录入口完成认证后，须调用已提供的 `SessionAuthenticationStrategy`（更换 Session ID 并刷新 CSRF），再显式通过 `SecurityContextRepository` 保存身份。
+接口与输入字段见[认证与账户基础接口](../docs/design/auth-and-account-api.md)。Controller、Service 接口与实现、管理员初始化留在 `account` 根包；多个请求/响应类型归入 `dto`，身份、数据库用户查询与会话版本检查归入 `security`。
+
+- 健康检查 `/actuator/health` 可供容器内部探针访问；入口 Nginx 拒绝代理 Actuator。开发联调允许 GET OpenAPI/Swagger 路径；业务公开路径为获取 CSRF Cookie、注册和登录，其他请求默认要求认证。
+- 不启用默认表单登录、HTTP Basic、默认退出接口或请求缓存。认证管理器使用 `DaoAuthenticationProvider`、数据库 `UserDetailsService` 与 BCrypt，不生成默认用户。
+- 使用原生 HttpSession 保存 Spring Security 上下文。JSON 登录入口完成认证后调用 `SessionAuthenticationStrategy`（更换 Session ID 并刷新 CSRF），再显式通过 `SecurityContextRepository` 保存身份；注册不自动登录，退出由框架 LogoutHandler 清理当前会话。
 - CSRF 始终启用。前端读取 `XSRF-TOKEN` Cookie，发送 `X-XSRF-TOKEN` 请求头；请求属性仍保留 XOR 处理，参考 [Spring Security 6.5 SPA CSRF](https://docs.spring.io/spring-security/reference/6.5/servlet/exploits/csrf.html#csrf-integration-javascript-spa)。CSRF Cookie 可由 JavaScript 读取，登录 Session Cookie 继续使用 HttpOnly，两者用途不同。
 - `JOYLINK_SESSION_COOKIE_SECURE` 同时约束 Session 与 CSRF Cookie；HTTPS 环境设为 `true`。本机默认不信任代理头，受控 Nginx 后使用 `JOYLINK_FORWARD_HEADERS_STRATEGY=framework`。
-- 已启用方法安全，认证/拒绝访问返回统一 JSON 错误及对应的 HTTP 401/403，CSRF 拒绝使用独立错误码。公开业务路径、角色与对象归属、登录/退出及 `auth_version` 改密失效逻辑随账户和业务模块实现。
+- 已启用方法安全，认证/拒绝访问返回统一 JSON 错误及对应的 HTTP 401/403，CSRF 拒绝使用独立错误码。账户接口只操作当前身份对应的账户，注册固定为顾客；角色取自数据库，后续业务接口声明各自所需权限。
+- 资料更新和改密先取得账户行锁再检查登录版本；改密在同一事务中保存哈希、递增 `auth_version`，提交后退出当前会话。会话过滤器在后续请求中核对数据库版本并清理旧会话；不维护额外会话索引。
+- 首次创建管理员时在受保护的外部配置中填写 `JOYLINK_ADMIN_USERNAME/PASSWORD/EMAIL`。已有管理员不会被重置，普通注册不能取得管理员角色；首次创建后清除初始化配置。没有配置时不创建任何默认账号。
 
-这些是认证基础配置，不等于 FR-AUTH 或完整安全功能已验收。当前旧前端不能直接完成登录和业务请求。
+本轮覆盖 FR-AUTH 的后端账户基础部分，地址簿和前端表单尚未实现；当前旧前端不能直接使用新接口完成登录和业务请求。
 
 ## 调度与邮件
 
@@ -106,7 +110,7 @@ bash backend/test-mysql.sh
 
 上面的命令从仓库根目录执行。脚本创建随机本机端口、tmpfs 存储的一次性 MySQL 8.4 容器，仅替换正式 SQL 的数据库名后初始化测试库；重复加载目录 fixture 并核对其不重置库存，然后执行 `mvn -B -ntp clean verify`。退出时删除该临时容器，不触碰现有数据卷。
 
-真实连接配置测试使用 `JOYLINK_TEST_DB_URL=jdbc:mysql://127.0.0.1:<端口>/joylink_config_test`；持久层测试使用 `JOYLINK_PERSISTENCE_TEST_DB_URL=jdbc:mysql://127.0.0.1:<端口>/joylink_persistence_test`。两者共享 `JOYLINK_TEST_DB_USERNAME/PASSWORD`，测试覆盖连接隔离、UTC、12 表映射、联合主键、UUID/JSON/枚举、DECIMAL/微秒时间、分页、外键、唯一键和 CHECK。持久层测试数据逐例回滚，直接构造数据库行来验证映射与同表约束，不声称这些行由完整业务流程产生。
+真实连接配置测试使用 `JOYLINK_TEST_DB_URL=jdbc:mysql://127.0.0.1:<端口>/joylink_config_test`；持久层与账户业务测试使用 `JOYLINK_PERSISTENCE_TEST_DB_URL=jdbc:mysql://127.0.0.1:<端口>/joylink_persistence_test`。两者共享 `JOYLINK_TEST_DB_USERNAME/PASSWORD`，覆盖连接隔离、UTC、12 表映射、联合主键、UUID/JSON/枚举、DECIMAL/微秒时间、分页、外键、唯一键和 CHECK。持久层测试数据逐例回滚；账户测试通过真实提交验证注册、会话、改密并发与回滚，仅使用一次性测试库。
 
 打包后，通过外部配置提供目标数据库连接，再启动：
 
@@ -114,4 +118,4 @@ bash backend/test-mysql.sh
 /usr/lib/jvm/java-17-openjdk-amd64/bin/java -jar target/joylink-backend-0.0.1-SNAPSHOT.jar
 ```
 
-默认服务端口为 8080，可使用 `SERVER_PORT` 修改。本阶段健康检查仅证明基础应用和数据库可用，不证明任何业务已完成。MySQL 配置测试不替代后续库存、状态机与业务事务的集成/并发验收。
+默认服务端口为 8080，可使用 `SERVER_PORT` 修改。健康检查仅证明基础应用和数据库可用；后续库存、状态机与业务事务仍需各自的集成/并发验收。

@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.joylink.account.mapper.AccountMapper;
 import java.sql.Connection;
 import javax.sql.DataSource;
 import org.apache.ibatis.annotations.Mapper;
@@ -16,6 +17,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -30,6 +32,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 })
 @Import(PersistenceConfigurationIntegrationTests.MapperConfiguration.class)
 class PersistenceConfigurationIntegrationTests {
+    @MockitoBean AccountMapper accounts;
     @Autowired DataSource dataSource;
     @Autowired PlatformTransactionManager transactions;
     @Autowired JdbcTemplate jdbc;

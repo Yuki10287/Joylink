@@ -23,7 +23,7 @@ Spring Boot 连接 MySQL 的端口统一为 `3306`，由环境决定连接目标
 
 使用 WSL 中的 Docker Engine 与 Docker Compose v2 或更高版本。完整容器构建无需宿主机安装 Java、Maven、Node 或 MySQL 客户端；首次运行需要联网拉取镜像与依赖。所有配置文件使用 `.yml`。
 
-当前容器运行已有业务及旧版 16 表 SQL，不代表已实现新设计的 12 表模型、正式 Spring Security/CSRF 或邮件任务。本阶段入口仅绑定 `127.0.0.1`，用于本机开发和联调；公网 HTTPS、真实证书和正式安全链在部署切片中一起完成。
+当前初始化 SQL 已对应新设计的 12 表，后端已提供 Spring Security/CSRF 和认证与账户基础接口；旧前端尚未对接这些接口，订单和邮件等业务仍待实现。本阶段入口仅绑定 `127.0.0.1`，用于本机开发和联调；公网 HTTPS 与真实证书在部署切片中完成。
 
 ## 完整联调环境
 
@@ -33,6 +33,7 @@ Spring Boot 连接 MySQL 的端口统一为 `3306`，由环境决定连接目标
 cd deploy/test
 cp .env.example .env
 # 编辑 .env，填写 MYSQL_ROOT_PASSWORD 和 MYSQL_PASSWORD，使用不同密码。
+# 首次初始化管理员时填写 JOYLINK_ADMIN_USERNAME/PASSWORD/EMAIL。
 docker compose config --quiet
 docker compose up -d --build --wait
 docker compose ps
@@ -55,7 +56,7 @@ docker compose logs --tail=100 frontend backend mysql nginx
 docker compose exec backend curl --fail --silent http://127.0.0.1:8080/actuator/health
 ```
 
-日常数据库查询和联调数据导入使用 IDEA 的 Database 工具：开发库连接 `localhost:3306`，测试库连接 `localhost:3307`。数据库均为 `joylink`；容器应用账号为 `joylink_app`，密码使用对应环境 `.env` 的 `MYSQL_PASSWORD`。目录 fixture 由用户显式加载，首次启动不自动填商品或账号；重复加载不会重置已经变化的库存。详见 [fixture 说明](../database/fixtures/README.md)。
+日常数据库查询和联调数据导入使用 IDEA 的 Database 工具：开发库连接 `localhost:3306`，测试库连接 `localhost:3307`。数据库均为 `joylink`；容器应用账号为 `joylink_app`，密码使用对应环境 `.env` 的 `MYSQL_PASSWORD`。目录 fixture 由用户显式加载，重复加载不会重置已经变化的库存。详见 [fixture 说明](../database/fixtures/README.md)。管理员只在填写初始化配置时创建，首次成功后清除三项配置并重建后端容器；已有管理员不会被重置，详见[账户初始化](../docs/design/auth-and-account-api.md#管理员初始化)。
 
 ## 本机调试环境
 

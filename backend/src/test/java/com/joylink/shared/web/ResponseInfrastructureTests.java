@@ -14,6 +14,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.annotation.JsonSerialize;
 import com.fasterxml.jackson.databind.ser.std.ToStringSerializer;
+import com.joylink.account.mapper.AccountMapper;
 import com.joylink.shared.error.BusinessException;
 import com.joylink.shared.error.ErrorCode;
 import com.joylink.shared.web.json.MoneySerializer;
@@ -65,6 +66,7 @@ import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.web.context.SecurityContextRepository;
 import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import org.springframework.transaction.CannotCreateTransactionException;
@@ -84,6 +86,7 @@ import org.springframework.web.server.ResponseStatusException;
 @Import(ResponseInfrastructureTests.ProbeController.class)
 @ExtendWith(OutputCaptureExtension.class)
 class ResponseInfrastructureTests {
+    @MockitoBean AccountMapper accounts;
     private static final String ROOT = "/__response-test";
     private static final String PRIVATE_VALUE = "synthetic-private-input";
     @Autowired MockMvc mvc;
