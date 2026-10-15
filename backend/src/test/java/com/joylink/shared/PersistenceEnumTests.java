@@ -21,8 +21,7 @@ class PersistenceEnumTests {
                 com.joylink.order.enums.RefundResult.class,
                 com.joylink.order.enums.CancelReason.class,
                 com.joylink.order.enums.ReceiptSource.class,
-                com.joylink.notification.enums.NoticeState.class,
-                com.joylink.notification.enums.MailAttemptResult.class,
+                com.joylink.notification.enums.MailAttemptState.class,
                 com.joylink.shared.audit.enums.ActorKind.class,
                 com.joylink.shared.audit.enums.OperationSource.class,
                 com.joylink.shared.audit.enums.OperationAction.class,
@@ -37,7 +36,7 @@ class PersistenceEnumTests {
             assertThat(json.writeValueAsString(value)).isEqualTo("\"" + value.name() + "\"");
             assertThat(json.readValue("\"" + value.name() + "\"", type)).isEqualTo(value);
         }
-        assertThatThrownBy(() -> json.readValue("\"UNKNOWN\"", type)).isInstanceOf(java.io.IOException.class);
+        assertThatThrownBy(() -> json.readValue("\"NOT_A_VALID_ENUM_VALUE\"", type)).isInstanceOf(java.io.IOException.class);
         assertThatThrownBy(() -> json.readValue("0", type)).isInstanceOf(java.io.IOException.class);
     }
 }

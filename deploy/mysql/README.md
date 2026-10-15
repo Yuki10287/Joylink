@@ -9,9 +9,11 @@
 
 ## 数据库初始化
 
-`schema.sql` 对应[数据库设计](../../docs/design/database-transactions.md)的 12 张表：`account`、`address`、`category`、`game`、`rental_cart`、`cart_item`、`checkout_confirmation`、`rental_order`、`order_item`、`shipment_notice`、`mail_attempt`、`operation_log`。
+`schema.sql` 对应[数据库设计 1.2](../../docs/design/database-transactions.md)的 12 张表：`account`、`address`、`category`、`game`、`rental_cart`、`cart_item`、`checkout_confirmation`、`rental_order`、`order_item`、`shipment_notice`、`mail_attempt`、`operation_log`。
 
-仅在新的空数据库中执行。MySQL 要求 8.0.16 以上，开发和测试使用 8.4。脚本不删除表、不清数据，也不迁移旧 16 表模型；同名表已存在时会报错。已有环境需要另建隔离的空库或数据卷，不能对旧库直接执行。
+邮件两表已改为 HTTP API 模型：`shipment_notice` 保存固定邮箱和内容；`mail_attempt` 保存唯一请求标识、平台邮件编号及当前状态，不再包含轮次、次数或下次重试时间。实际调用历史由 `operation_log` 追加保存，业务层尚待接入。
+
+仅在新的空数据库中执行。MySQL 要求 8.0.16 以上，开发和测试使用 8.4。脚本不删除表、不清数据，也不迁移旧 16 表或 SMTP 版 12 表模型；同名表已存在时会报错。已有环境需要另建隔离的空库或数据卷，不能对旧库直接执行。
 
 表使用 InnoDB、`utf8mb4`；用户名按大小写不敏感方式唯一，业务枚举列区分大小写。引用列为有符号 BIGINT，外键默认限制删除和主键修改。时间采用 UTC `DATETIME(6)`，业务连接也须保持 UTC。
 

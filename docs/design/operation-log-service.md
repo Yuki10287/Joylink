@@ -1,6 +1,6 @@
 # 操作记录服务
 
-`shared.audit.OperationLogService.append(OperationLogEntry)` 是模块内部协作接口，对应 FR-LOG-01/02、NFR-AUD-01，以及[数据库设计](database-transactions.md)中的 `operation_log`。业务模块调用该接口追加记录，不直接使用日志 Mapper；当前没有日志查询、修改、删除 HTTP 接口。
+`shared.audit.OperationLogService.append(OperationLogEntry)` 是模块内部协作接口，对应 FR-LOG-01/02、NFR-AUD-01，以及[数据库设计](database-transactions.md)中的 `operation_log`。业务模块通过该接口追加记录，不直接使用日志 Mapper。
 
 ## 事务与字段
 
@@ -22,7 +22,7 @@
 
 ## 操作范围与隐私
 
-邮件部分按 DEC-040 与数据库设计 §2.5/6.3 更新；现有 SMTP 实现及对应枚举、测试尚待同步。
+邮件记录规则依据 DEC-040 与数据库设计 §2.5/6.3。
 
 - 地址新增、修改、删除：`ADDRESS_CREATED`、`ADDRESS_UPDATED`、`ADDRESS_DELETED`。只记录操作者、地址编号、动作、结果和时间，不复制收件人、电话及完整地址。
 - 分类新增、修改、删除：`CATEGORY_CREATED`、`CATEGORY_UPDATED`、`CATEGORY_DELETED`。

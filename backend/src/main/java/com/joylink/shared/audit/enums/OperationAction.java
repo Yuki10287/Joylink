@@ -6,6 +6,7 @@ public enum OperationAction {
     ORDER_CREATE,
     ORDER_PAY,
     ORDER_CANCEL,
+    SHIPMENT_MAIL_QUERY,
     ADDRESS_CREATED,
     ADDRESS_UPDATED,
     ADDRESS_DELETED,

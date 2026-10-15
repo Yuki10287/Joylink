@@ -3,7 +3,7 @@ package com.joylink.notification.entity;
 import com.baomidou.mybatisplus.annotation.IdType;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
-import com.joylink.notification.enums.MailAttemptResult;
+import com.joylink.notification.enums.MailAttemptState;
 import java.time.LocalDateTime;
 import lombok.Getter;
 import lombok.Setter;
@@ -18,17 +18,15 @@ public class MailAttempt {
 
     private Long noticeOrderId;
 
-    private Integer roundNo;
+    private String requestKey;
 
-    private Integer attemptNo;
+    private String platformMessageId;
 
-    private LocalDateTime startedAt;
+    private MailAttemptState state;
 
-    private LocalDateTime finishedAt;
+    private LocalDateTime createdAt;
 
-    private String recipientEmail;
-
-    private MailAttemptResult result;
+    private LocalDateTime updatedAt;
 
     private String failureReason;
 }

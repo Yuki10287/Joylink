@@ -1,4 +1,4 @@
--- AI 辅助：按 docs/design/database-transactions.md 的 12 表模型编写。
+-- AI 辅助：按 docs/design/database-transactions.md 1.2 的 12 表模型编写。
 -- 仅用于全新数据库；不迁移、覆盖或清空旧 16 表数据，不预置凭据。
 -- 已有同名表时 CREATE TABLE 失败，避免 IF NOT EXISTS 掩盖模型不兼容。
 -- MySQL 8.0.16+，InnoDB；业务连接和本脚本统一使用 UTC。
@@ -213,50 +213,27 @@ CREATE TABLE order_item (
 CREATE TABLE shipment_notice (
   order_id BIGINT NOT NULL,
   recipient_email TEXT NOT NULL,
-  message_id VARCHAR(255) COLLATE utf8mb4_0900_as_cs NOT NULL,
   subject TEXT NOT NULL,
   body TEXT NOT NULL,
   created_at DATETIME(6) NOT NULL,
-  round_no INT NOT NULL,
-  attempt_no TINYINT NOT NULL,
-  state VARCHAR(16) COLLATE utf8mb4_0900_as_cs NOT NULL,
-  next_attempt_at DATETIME(6) NULL,
   PRIMARY KEY (order_id),
-  UNIQUE KEY uk_notice_message (message_id),
-  KEY ix_notice_due (state, next_attempt_at, order_id),
-  CONSTRAINT fk_notice_order FOREIGN KEY (order_id) REFERENCES rental_order (id),
-  CONSTRAINT ck_notice_round CHECK (round_no >= 1),
-  CONSTRAINT ck_notice_attempt CHECK (attempt_no BETWEEN 0 AND 4),
-  CONSTRAINT ck_notice_state CHECK (state IN ('READY', 'SENDING', 'WAITING', 'SUCCEEDED', 'EXHAUSTED')),
-  CONSTRAINT ck_notice_schedule CHECK (
-    (state IN ('READY', 'WAITING') AND next_attempt_at IS NOT NULL) OR
-    (state IN ('SENDING', 'SUCCEEDED', 'EXHAUSTED') AND next_attempt_at IS NULL)),
-  CONSTRAINT ck_notice_progress CHECK (
-    (state = 'READY' AND attempt_no = 0) OR
-    (state = 'WAITING' AND attempt_no BETWEEN 1 AND 3) OR
-    (state IN ('SENDING', 'SUCCEEDED') AND attempt_no BETWEEN 1 AND 4) OR
-    (state = 'EXHAUSTED' AND attempt_no = 4))
+  CONSTRAINT fk_notice_order FOREIGN KEY (order_id) REFERENCES rental_order (id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
 CREATE TABLE mail_attempt (
   id BIGINT NOT NULL AUTO_INCREMENT,
   notice_order_id BIGINT NOT NULL,
-  round_no INT NOT NULL,
-  attempt_no TINYINT NOT NULL,
-  started_at DATETIME(6) NOT NULL,
-  finished_at DATETIME(6) NOT NULL,
-  recipient_email TEXT NOT NULL,
-  result VARCHAR(16) COLLATE utf8mb4_0900_as_cs NOT NULL,
+  request_key CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  platform_message_id TEXT NULL,
+  state VARCHAR(16) COLLATE utf8mb4_0900_as_cs NOT NULL,
+  created_at DATETIME(6) NOT NULL,
+  updated_at DATETIME(6) NOT NULL,
   failure_reason TEXT NULL,
   PRIMARY KEY (id),
-  UNIQUE KEY uk_mail_attempt (notice_order_id, round_no, attempt_no),
+  UNIQUE KEY uk_attempt_request_key (request_key),
+  KEY ix_attempt_notice (notice_order_id, id),
   CONSTRAINT fk_attempt_notice FOREIGN KEY (notice_order_id) REFERENCES shipment_notice (order_id),
-  CONSTRAINT ck_attempt_round CHECK (round_no >= 1),
-  CONSTRAINT ck_attempt_number CHECK (attempt_no BETWEEN 1 AND 4),
-  CONSTRAINT ck_attempt_time CHECK (finished_at >= started_at),
-  CONSTRAINT ck_attempt_result CHECK (result IN ('SUCCESS', 'FAILURE')),
-  CONSTRAINT ck_attempt_failure CHECK (
-    result <> 'FAILURE' OR (failure_reason IS NOT NULL AND CHAR_LENGTH(TRIM(failure_reason)) > 0))
+  CONSTRAINT ck_attempt_state CHECK (state IN ('PENDING', 'QUEUED', 'SUBMITTED', 'FAILED', 'CANCELLED', 'UNKNOWN'))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
 CREATE TABLE operation_log (

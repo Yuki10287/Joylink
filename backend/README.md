@@ -116,7 +116,7 @@ HTTP 入口放在 `account.controller`，业务接口放在 `account.service`，
 
 订单侧已通过 `OrderDeadlineTask` 默认每 10 秒扫描到期待支付订单，每批最多 100 条、每单独立事务；支付入口另在锁内检查期限。邮件领取、SMTP 调用、结果事务与失败重试仍待通知模块实现。
 
-邮件模块正在按[系统架构 §5.2](../docs/design/system-architecture.md#52-邮件-api-接入与人工操作)改为 HTTP API 与管理员手动重试，现有 SMTP 调度、配置和测试尚未同步完成。
+邮件模块正在按[系统架构 §5.2](../docs/design/system-architecture.md#52-邮件-api-接入与人工操作)改为 HTTP API 与管理员手动重试。建表脚本、实体、状态枚举和 Mapper 已同步；上述 SMTP 调度、业务代码、配置及业务测试仍待替换。当前持久层在隔离副本中使用真实 MySQL 8.4 完成 68 项测试，未将半成品业务代码纳入验证，不能视为整项目构建通过。
 
 ## 验证与启动
 

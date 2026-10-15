@@ -3,7 +3,6 @@ package com.joylink.notification.entity;
 import com.baomidou.mybatisplus.annotation.IdType;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
-import com.joylink.notification.enums.NoticeState;
 import java.time.LocalDateTime;
 import lombok.Getter;
 import lombok.Setter;
@@ -18,19 +17,9 @@ public class ShipmentNotice {
 
     private String recipientEmail;
 
-    private String messageId;
-
     private String subject;
 
     private String body;
 
     private LocalDateTime createdAt;
-
-    private Integer roundNo;
-
-    private Integer attemptNo;
-
-    private NoticeState state;
-
-    private LocalDateTime nextAttemptAt;
 }

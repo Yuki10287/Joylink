@@ -17,8 +17,7 @@ import com.joylink.catalog.mapper.CategoryMapper;
 import com.joylink.catalog.mapper.GameMapper;
 import com.joylink.notification.entity.MailAttempt;
 import com.joylink.notification.entity.ShipmentNotice;
-import com.joylink.notification.enums.MailAttemptResult;
-import com.joylink.notification.enums.NoticeState;
+import com.joylink.notification.enums.MailAttemptState;
 import com.joylink.notification.mapper.MailAttemptMapper;
 import com.joylink.notification.mapper.ShipmentNoticeMapper;
 import com.joylink.order.entity.CartItem;
@@ -266,43 +265,78 @@ class PersistenceIntegrationTests {
         assertThat(orders.selectById(firstItem.getOrderId()).getAddressText()).isEqualTo("南京市测试地址");
     }
 
-    @ParameterizedTest
-    @EnumSource(NoticeState.class)
-    void noticeStatesAndAssignedOrderIdsRoundTrip(NoticeState state) {
-        var notice = notice(order(OrderStatus.SHIPPED), state);
+    @Test
+    void shipmentNoticesKeepContentAndUniqueOrderReferences() {
+        var notice = notice(order(OrderStatus.SHIPPED));
         assertThat(notices.selectById(notice.getOrderId())).usingRecursiveComparison().isEqualTo(notice);
-        if (state == NoticeState.READY) {
-            assertThat(notices.update(null, Wrappers.<ShipmentNotice>lambdaUpdate()
-                    .eq(ShipmentNotice::getOrderId, notice.getOrderId())
-                    .set(ShipmentNotice::getState, NoticeState.SENDING)
-                    .set(ShipmentNotice::getAttemptNo, 1)
-                    .set(ShipmentNotice::getNextAttemptAt, null))).isEqualTo(1);
-            assertThat(notices.selectById(notice.getOrderId()).getNextAttemptAt()).isNull();
-        }
         assertThatThrownBy(() -> notices.insert(notice)).isInstanceOf(DataIntegrityViolationException.class);
+        notice.setOrderId(0L);
+        assertThatThrownBy(() -> notices.insert(notice)).isInstanceOf(DataIntegrityViolationException.class);
+        assertThat(jdbc.queryForList("SELECT column_name FROM information_schema.columns "
+                + "WHERE table_schema = DATABASE() AND table_name = 'shipment_notice'", String.class))
+                .containsExactlyInAnyOrder("order_id", "recipient_email", "subject", "body", "created_at");
     }
 
     @ParameterizedTest
-    @EnumSource(MailAttemptResult.class)
-    void mailAttemptsKeepUniqueRoundsAndActualResult(MailAttemptResult result) {
-        var notice = notice(order(OrderStatus.SHIPPED), NoticeState.SENDING);
-        var attempt = new MailAttempt();
-        attempt.setNoticeOrderId(notice.getOrderId());
-        attempt.setRoundNo(1);
-        attempt.setAttemptNo(1);
-        attempt.setStartedAt(TIME.plusHours(1));
-        attempt.setFinishedAt(TIME.plusHours(1).plusSeconds(2));
-        attempt.setRecipientEmail(notice.getRecipientEmail());
-        attempt.setResult(result);
-        attempt.setFailureReason(result == MailAttemptResult.FAILURE ? "SMTP connection timed out" : null);
-        assertThat(attempts.insert(attempt)).isEqualTo(1);
+    @EnumSource(MailAttemptState.class)
+    void mailRequestStatesAndOptionalResultsRoundTrip(MailAttemptState state) {
+        var attempt = attempt(notice(order(OrderStatus.SHIPPED)), state);
         assertThat(attempts.selectById(attempt.getId())).usingRecursiveComparison().isEqualTo(attempt);
-        attempt.setId(null);
-        assertThatThrownBy(() -> attempts.insert(attempt)).isInstanceOf(DataIntegrityViolationException.class);
-        rejectsCheck("UPDATE mail_attempt SET result = 'FAILURE', failure_reason = NULL WHERE notice_order_id = ?",
-                notice.getOrderId());
-        rejectsCheck("UPDATE shipment_notice SET state = 'WAITING', next_attempt_at = NULL WHERE order_id = ?",
-                notice.getOrderId());
+        assertThat(jdbc.queryForObject("SELECT state FROM mail_attempt WHERE id = ?", String.class, attempt.getId()))
+                .isEqualTo(state.name());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"READY", "SUCCESS", "queued", "INVALID"})
+    void mailRequestChecksRejectOldAndUnknownStates(String state) {
+        var attempt = attempt(notice(order(OrderStatus.SHIPPED)), MailAttemptState.PENDING);
+        rejectsCheck("UPDATE mail_attempt SET state = ? WHERE id = ?", state, attempt.getId());
+        assertThat(attempts.selectById(attempt.getId()).getState()).isEqualTo(MailAttemptState.PENDING);
+    }
+
+    @Test
+    void mailRequestKeysAreUniqueWithinAndAcrossNotices() {
+        var first = attempt(notice(order(OrderStatus.SHIPPED)), MailAttemptState.PENDING);
+        var second = attempt(notice(order(OrderStatus.SHIPPED)), MailAttemptState.PENDING);
+        var secondKey = second.getRequestKey();
+        second.setRequestKey(first.getRequestKey());
+        assertThatThrownBy(() -> attempts.updateById(second)).isInstanceOf(DataIntegrityViolationException.class);
+        assertThat(attempts.selectById(second.getId()).getRequestKey()).isEqualTo(secondKey);
+        first.setId(null);
+        assertThatThrownBy(() -> attempts.insert(first)).isInstanceOf(DataIntegrityViolationException.class);
+    }
+
+    @Test
+    void mailRequestUpdatesPreserveEarlierRequestsAndNoticeContent() {
+        var notice = notice(order(OrderStatus.SHIPPED));
+        var first = attempt(notice, MailAttemptState.FAILED);
+        var current = attempt(notice, MailAttemptState.UNKNOWN);
+        var platformId = "platform-message:" + "x".repeat(300);
+        var updatedAt = TIME.plusHours(2).plusSeconds(3);
+        assertThat(attempts.update(null, Wrappers.<MailAttempt>lambdaUpdate()
+                .eq(MailAttempt::getId, current.getId())
+                .set(MailAttempt::getPlatformMessageId, platformId)
+                .set(MailAttempt::getState, MailAttemptState.SUBMITTED)
+                .set(MailAttempt::getUpdatedAt, updatedAt)
+                .set(MailAttempt::getFailureReason, null))).isEqualTo(1);
+        var loaded = attempts.selectById(current.getId());
+        assertThat(loaded.getRequestKey()).isEqualTo(current.getRequestKey());
+        assertThat(loaded.getCreatedAt()).isEqualTo(current.getCreatedAt());
+        assertThat(loaded.getUpdatedAt()).isEqualTo(updatedAt);
+        assertThat(loaded.getPlatformMessageId()).isEqualTo(platformId);
+        assertThat(loaded.getState()).isEqualTo(MailAttemptState.SUBMITTED);
+        assertThat(loaded.getFailureReason()).isNull();
+        assertThat(attempts.selectById(first.getId())).usingRecursiveComparison().isEqualTo(first);
+        assertThat(notices.selectById(notice.getOrderId())).usingRecursiveComparison().isEqualTo(notice);
+        assertThat(attempts.selectPage(new Page<MailAttempt>(1, 1, false), Wrappers.<MailAttempt>lambdaQuery()
+                .eq(MailAttempt::getNoticeOrderId, notice.getOrderId()).orderByDesc(MailAttempt::getId)).getRecords())
+                .extracting(MailAttempt::getId).containsExactly(current.getId());
+        assertThat(attempts.selectList(Wrappers.<MailAttempt>lambdaQuery()
+                .eq(MailAttempt::getNoticeOrderId, notice.getOrderId()).orderByAsc(MailAttempt::getId)))
+                .extracting(MailAttempt::getId).containsExactly(first.getId(), current.getId());
+        assertThatThrownBy(() -> notices.deleteById(notice.getOrderId())).isInstanceOf(DataIntegrityViolationException.class);
+        current.setNoticeOrderId(0L);
+        assertThatThrownBy(() -> attempts.updateById(current)).isInstanceOf(DataIntegrityViolationException.class);
     }
 
     @Test
@@ -467,19 +501,33 @@ class PersistenceIntegrationTests {
         return item;
     }
 
-    private ShipmentNotice notice(RentalOrder order, NoticeState state) {
+    private ShipmentNotice notice(RentalOrder order) {
         var notice = new ShipmentNotice();
         notice.setOrderId(order.getId());
         notice.setRecipientEmail("frozen@example.invalid");
-        notice.setMessageId(UUID.randomUUID() + "@joylink.invalid");
         notice.setSubject("发货通知");
         notice.setBody("测试正文");
         notice.setCreatedAt(order.getShippedAt());
-        notice.setRoundNo(1);
-        notice.setAttemptNo(state == NoticeState.READY ? 0 : state == NoticeState.EXHAUSTED ? 4 : 1);
-        notice.setState(state);
-        notice.setNextAttemptAt(state == NoticeState.READY || state == NoticeState.WAITING ? TIME.plusHours(1) : null);
         notices.insert(notice);
         return notice;
+    }
+
+    private MailAttempt attempt(ShipmentNotice notice, MailAttemptState state) {
+        var attempt = new MailAttempt();
+        attempt.setNoticeOrderId(notice.getOrderId());
+        attempt.setRequestKey(UUID.randomUUID().toString());
+        attempt.setState(state);
+        attempt.setCreatedAt(TIME.plusHours(1));
+        attempt.setUpdatedAt(attempt.getCreatedAt());
+        if (state == MailAttemptState.QUEUED || state == MailAttemptState.SUBMITTED
+                || state == MailAttemptState.CANCELLED) {
+            attempt.setPlatformMessageId("platform-message:" + UUID.randomUUID());
+        }
+        if (state == MailAttemptState.FAILED || state == MailAttemptState.UNKNOWN) {
+            attempt.setFailureReason("邮件 API 返回的受控原因");
+        }
+        assertThat(attempts.insert(attempt)).isEqualTo(1);
+        assertThat(attempt.getId()).isPositive();
+        return attempt;
     }
 }
