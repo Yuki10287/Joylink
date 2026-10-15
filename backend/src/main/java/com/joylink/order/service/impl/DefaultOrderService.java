@@ -13,6 +13,7 @@ import com.joylink.order.dto.CreateOrderRequest;
 import com.joylink.order.dto.OrderQuery;
 import com.joylink.order.dto.OrderSummary;
 import com.joylink.order.dto.OrderView;
+import com.joylink.order.dto.TrackingRequest;
 import com.joylink.order.entity.CheckoutConfirmation;
 import com.joylink.order.entity.CheckoutRequestContent;
 import com.joylink.order.entity.OrderItem;
@@ -21,6 +22,7 @@ import com.joylink.order.enums.CancelReason;
 import com.joylink.order.enums.OrderStatus;
 import com.joylink.order.enums.PaymentResult;
 import com.joylink.order.enums.RefundResult;
+import com.joylink.order.enums.ReceiptSource;
 import com.joylink.order.mapper.CheckoutConfirmationMapper;
 import com.joylink.order.mapper.OrderItemMapper;
 import com.joylink.order.mapper.RentalOrderMapper;
@@ -36,6 +38,7 @@ import com.joylink.shared.error.BusinessException;
 import com.joylink.shared.error.ErrorCode;
 import com.joylink.shared.web.response.PageResult;
 import java.math.BigDecimal;
+import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.Arrays;
 import java.util.UUID;
@@ -241,12 +244,135 @@ public class DefaultOrderService implements OrderService {
         return view(findOrder(orderId, null, false));
     }
 
+    @Override
+    @PreAuthorize("hasRole('ADMIN')")
+    public OrderView ship(long adminId, long authVersion, long orderId, TrackingRequest request) {
+        return execute(ActorKind.ADMIN, adminId, OperationAction.ORDER_SHIP, orderId, () -> {
+            var order = findOrder(orderId, null, true);
+            accounts.checkSessionForOperation(adminId, authVersion);
+            if (order.getShippedAt() != null) return view(order);
+            requireStatus(order, OrderStatus.PENDING_SHIPMENT);
+            var now = orders.currentTime();
+            order.setStatus(OrderStatus.SHIPPED);
+            order.setShippingTracking(request.tracking());
+            order.setShippedAt(now);
+            order.setAutoReceiveAt(now.plusHours(72));
+            if (orders.update(order, Wrappers.<RentalOrder>lambdaUpdate().eq(RentalOrder::getId, orderId)
+                    .eq(RentalOrder::getStatus, OrderStatus.PENDING_SHIPMENT).isNull(RentalOrder::getShippedAt)) == 1) {
+                recordState(order, OrderStatus.PENDING_SHIPMENT, ActorKind.ADMIN, adminId, OperationSource.REQUEST,
+                        "管理员发货", now, 0);
+            }
+            return view(orders.selectById(orderId));
+        });
+    }
+
+    @Override
+    @PreAuthorize("hasRole('CUSTOMER')")
+    public OrderView receive(long customerId, long authVersion, long orderId) {
+        return execute(customerId, OperationAction.ORDER_RECEIVE, orderId, () -> {
+            var order = lockOwnedOrder(customerId, authVersion, orderId);
+            if (order.getReceivedAt() != null) return view(order);
+            requireStatus(order, OrderStatus.SHIPPED);
+            receiveInTransaction(order, customerId, orders.currentTime());
+            return view(orders.selectById(orderId));
+        });
+    }
+
+    @Override
+    public void receiveDueOrders() {
+        var due = orders.selectPage(new Page<RentalOrder>(1, 100, false), Wrappers.<RentalOrder>lambdaQuery()
+                .select(RentalOrder::getId).eq(RentalOrder::getStatus, OrderStatus.SHIPPED)
+                .le(RentalOrder::getAutoReceiveAt, orders.currentTime())
+                .orderByAsc(RentalOrder::getAutoReceiveAt, RentalOrder::getId)).getRecords();
+        for (var candidate : due) {
+            try {
+                execute(null, OperationAction.ORDER_RECEIVE, candidate.getId(), () -> {
+                    var order = findOrder(candidate.getId(), null, true);
+                    var now = orders.currentTime();
+                    if (order.getStatus() == OrderStatus.SHIPPED && !now.isBefore(order.getAutoReceiveAt())) {
+                        receiveInTransaction(order, null, now);
+                    }
+                    return null;
+                });
+            } catch (RuntimeException exception) {
+                log.error("自动确认收货失败，orderId={} exception={} stack={}", candidate.getId(),
+                        exception.getClass().getName(), Arrays.toString(exception.getStackTrace()));
+            }
+        }
+    }
+
+    private void receiveInTransaction(RentalOrder order, Long customerId, LocalDateTime now) {
+        boolean automatic = !now.isBefore(order.getAutoReceiveAt());
+        var receivedAt = automatic ? order.getAutoReceiveAt() : now;
+        order.setStatus(OrderStatus.RENTING);
+        order.setReceivedAt(receivedAt);
+        order.setReceiptSource(automatic ? ReceiptSource.SYSTEM : ReceiptSource.CUSTOMER);
+        order.setReturnDueAt(receivedAt.plusDays(order.getRentalDays()));
+        if (orders.update(order, Wrappers.<RentalOrder>lambdaUpdate().eq(RentalOrder::getId, order.getId())
+                .eq(RentalOrder::getStatus, OrderStatus.SHIPPED).isNull(RentalOrder::getReceivedAt)) == 1) {
+            recordState(order, OrderStatus.SHIPPED, automatic ? ActorKind.SYSTEM : ActorKind.CUSTOMER,
+                    automatic ? null : customerId, customerId == null ? OperationSource.SCHEDULER : OperationSource.REQUEST,
+                    automatic ? "到期自动确认收货" : "顾客确认收货", receivedAt, 0);
+        }
+    }
+
+    @Override
+    @PreAuthorize("hasRole('CUSTOMER')")
+    public OrderView submitReturn(long customerId, long authVersion, long orderId, TrackingRequest request) {
+        return execute(customerId, OperationAction.ORDER_RETURN, orderId, () -> {
+            var order = lockOwnedOrder(customerId, authVersion, orderId);
+            if (order.getReturnSubmittedAt() != null) return view(order);
+            requireStatus(order, OrderStatus.RENTING);
+            var now = orders.currentTime();
+            order.setStatus(OrderStatus.RETURNING);
+            order.setReturnTracking(request.tracking());
+            order.setReturnSubmittedAt(now);
+            if (orders.update(order, Wrappers.<RentalOrder>lambdaUpdate().eq(RentalOrder::getId, orderId)
+                    .eq(RentalOrder::getStatus, OrderStatus.RENTING).isNull(RentalOrder::getReturnSubmittedAt)) == 1) {
+                recordState(order, OrderStatus.RENTING, customerId, "顾客提交整单归还", now, 0);
+            }
+            return view(orders.selectById(orderId));
+        });
+    }
+
+    @Override
+    @PreAuthorize("hasRole('ADMIN')")
+    public OrderView completeReturn(long adminId, long authVersion, long orderId) {
+        return execute(ActorKind.ADMIN, adminId, OperationAction.ORDER_COMPLETE, orderId, () -> {
+            var order = findOrder(orderId, null, true);
+            accounts.checkSessionForOperation(adminId, authVersion);
+            if (order.getCompletedAt() != null) return view(order);
+            requireStatus(order, OrderStatus.RETURNING);
+            var now = orders.currentTime();
+            order.setStatus(OrderStatus.COMPLETED);
+            order.setCompletedAt(now);
+            order.setRefundResult(RefundResult.SUCCESS);
+            order.setRefundAmount(order.getDepositAmount());
+            order.setRefundedAt(now);
+            if (orders.update(order, Wrappers.<RentalOrder>lambdaUpdate().eq(RentalOrder::getId, orderId)
+                    .eq(RentalOrder::getStatus, OrderStatus.RETURNING).isNull(RentalOrder::getCompletedAt)) == 1) {
+                inventory.release(items.selectByOrderId(orderId).stream().map(OrderItem::getGameId).toList());
+                recordState(order, OrderStatus.RETURNING, ActorKind.ADMIN, adminId, OperationSource.REQUEST,
+                        "管理员确认整单归还并模拟退还押金", now, -1);
+            }
+            return view(orders.selectById(orderId));
+        });
+    }
+
+    private void requireStatus(RentalOrder order, OrderStatus expected) {
+        if (order.getStatus() != expected) throw new BusinessException(ErrorCode.ORDER_STATE_CONFLICT);
+    }
+
     private PageResult<OrderSummary> listOrders(Long customerId, OrderQuery query) {
+        var now = orders.currentTime();
         var page = orders.selectPage(new Page<>(query.getPage(), query.getPageSize()),
                 Wrappers.<RentalOrder>lambdaQuery().eq(customerId != null, RentalOrder::getCustomerId, customerId)
                         .eq(query.getStatus() != null, RentalOrder::getStatus, query.getStatus())
+                        .apply(query.getOverdue() != null,
+                                "(return_due_at IS NOT NULL AND COALESCE(return_submitted_at, {0}) > return_due_at) = {1}",
+                                now, query.getOverdue())
                         .orderByDesc(RentalOrder::getCreatedAt, RentalOrder::getId));
-        return PageResult.from(page, OrderSummary::from);
+        return PageResult.from(page, order -> OrderSummary.from(order, overdueDays(order, now)));
     }
 
     private OrderView cancelInTransaction(RentalOrder order, CancelReason reason, Long actorId, LocalDateTime now) {
@@ -312,7 +438,15 @@ public class DefaultOrderService implements OrderService {
     }
 
     private OrderView view(RentalOrder order) {
-        return OrderView.from(order, items.selectByOrderId(order.getId()));
+        return OrderView.from(order, items.selectByOrderId(order.getId()), overdueDays(order, orders.currentTime()));
+    }
+
+    private long overdueDays(RentalOrder order, LocalDateTime now) {
+        var due = order.getReturnDueAt();
+        var end = order.getReturnSubmittedAt() == null ? now : order.getReturnSubmittedAt();
+        if (due == null || !end.isAfter(due)) return 0;
+        long days = Duration.between(due, end).toDays();
+        return due.plusDays(days).isBefore(end) ? days + 1 : days;
     }
 
     private TransactionTemplate transaction() {
@@ -322,6 +456,10 @@ public class DefaultOrderService implements OrderService {
     }
 
     private <T> T execute(Long actorId, OperationAction action, Long orderId, Supplier<T> operation) {
+        return execute(actorId == null ? ActorKind.SYSTEM : ActorKind.CUSTOMER, actorId, action, orderId, operation);
+    }
+
+    private <T> T execute(ActorKind actorKind, Long actorId, OperationAction action, Long orderId, Supplier<T> operation) {
         try {
             for (int attempt = 1; ; attempt++) {
                 try {
@@ -337,7 +475,7 @@ public class DefaultOrderService implements OrderService {
             // 此时业务事务已结束。失败记录独立提交，不把回滚前的部分写入记成成功。
             var code = exception instanceof BusinessException business ? business.getCode() : ErrorCode.INTERNAL_ERROR;
             transaction().executeWithoutResult(status -> logs.append(new OperationLogEntry(
-                    actorId == null ? ActorKind.SYSTEM : ActorKind.CUSTOMER, actorId,
+                    actorKind, actorId,
                     actorId == null ? OperationSource.SCHEDULER : OperationSource.REQUEST, action,
                     EntityType.ORDER, orderId, exception instanceof BusinessException ? OperationResult.REJECTED : OperationResult.FAILED,
                     JsonNodeFactory.instance.objectNode().put("errorCode", code.name()), orders.currentTime())));
@@ -347,6 +485,12 @@ public class DefaultOrderService implements OrderService {
 
     private void recordState(RentalOrder order, OrderStatus previous, Long actorId, String reason,
             LocalDateTime now, int stockDelta) {
+        recordState(order, previous, actorId == null ? ActorKind.SYSTEM : ActorKind.CUSTOMER, actorId,
+                actorId == null ? OperationSource.SCHEDULER : OperationSource.REQUEST, reason, now, stockDelta);
+    }
+
+    private void recordState(RentalOrder order, OrderStatus previous, ActorKind actorKind, Long actorId,
+            OperationSource source, String reason, LocalDateTime now, int stockDelta) {
         var detail = JsonNodeFactory.instance.objectNode().put("from_status", previous == null ? null : previous.name())
                 .put("to_status", order.getStatus().name()).put("reason", reason);
         if (stockDelta != 0) {
@@ -363,8 +507,7 @@ public class DefaultOrderService implements OrderService {
             detail.put("refundAmount", order.getRefundAmount().toPlainString())
                     .put("refundResult", order.getRefundResult().name());
         }
-        logs.append(new OperationLogEntry(actorId == null ? ActorKind.SYSTEM : ActorKind.CUSTOMER, actorId,
-                actorId == null ? OperationSource.SCHEDULER : OperationSource.REQUEST,
+        logs.append(new OperationLogEntry(actorKind, actorId, source,
                 OperationAction.ORDER_STATE_CHANGED, EntityType.ORDER, order.getId(),
                 OperationResult.SUCCESS, detail, now));
     }

@@ -51,4 +51,5 @@ export JOYLINK_PERSISTENCE_TEST_DB_URL="jdbc:mysql://127.0.0.1:${test_binding##*
 export JOYLINK_TEST_DB_USERNAME=root
 export JOYLINK_TEST_DB_PASSWORD="$test_password"
 export JAVA_HOME="${JAVA_HOME:-/usr/lib/jvm/java-17-openjdk-amd64}"
-mvn -B -ntp -f "$task_root/backend/pom.xml" -Djoylink.order.expiry-cron=- "$@" clean verify
+mvn -B -ntp -f "$task_root/backend/pom.xml" -Djoylink.order.expiry-cron=- \
+    -Djoylink.order.receipt-cron=- "$@" clean verify

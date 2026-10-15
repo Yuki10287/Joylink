@@ -7,6 +7,7 @@ import com.joylink.order.dto.CreateOrderRequest;
 import com.joylink.order.dto.OrderQuery;
 import com.joylink.order.dto.OrderSummary;
 import com.joylink.order.dto.OrderView;
+import com.joylink.order.dto.TrackingRequest;
 import com.joylink.order.enums.CancelReason;
 import com.joylink.order.service.OrderService;
 import com.joylink.shared.error.BusinessException;
@@ -81,6 +82,20 @@ public class OrderController {
     public ApiResponse<OrderView> cancel(@AuthenticationPrincipal AccountPrincipal principal,
             @PathVariable long orderId, HttpServletRequest request) {
         return ApiResponse.ok(orders.cancel(principal.getAccountId(), principal.getAuthVersion(), orderId),
+                RequestIdFilter.requestId(request));
+    }
+
+    @PostMapping("/orders/{orderId}/receipt")
+    public ApiResponse<OrderView> receive(@AuthenticationPrincipal AccountPrincipal principal,
+            @PathVariable long orderId, HttpServletRequest request) {
+        return ApiResponse.ok(orders.receive(principal.getAccountId(), principal.getAuthVersion(), orderId),
+                RequestIdFilter.requestId(request));
+    }
+
+    @PostMapping("/orders/{orderId}/return")
+    public ApiResponse<OrderView> submitReturn(@AuthenticationPrincipal AccountPrincipal principal,
+            @PathVariable long orderId, @Valid @RequestBody TrackingRequest input, HttpServletRequest request) {
+        return ApiResponse.ok(orders.submitReturn(principal.getAccountId(), principal.getAuthVersion(), orderId, input),
                 RequestIdFilter.requestId(request));
     }
 }

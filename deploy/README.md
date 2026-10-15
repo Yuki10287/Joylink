@@ -90,13 +90,13 @@ JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64 \
 
 | 文件 | 用途 |
 | --- | --- |
-| `application.yml` | 统一声明数据库、SMTP、Session、代理、健康检查和 MyBatis-Plus 配置，以及环境变量占位符和默认值。 |
+| `application.yml` | 统一声明数据库、Session、代理、健康检查和 MyBatis-Plus 配置，以及环境变量占位符和默认值。 |
 | `application-local.example.yml` | 位于 `src/main/resources` 的本机配置模板；复制后的 `application-local.yml` 自动加载且不提交，两者均不打包。 |
 | `application-test.yml` | 隔离持久化的 Mock 测试仅排除数据源与 MyBatis-Plus 自动配置，保留安全自动配置；真实 MySQL 集成测试不启用此 Profile。 |
 
 本机私有文件只填写密码等私有值或需要覆盖的值；容器环境由 `deploy/test/docker-compose.yml` 向主配置的占位符注入具体值：数据库连接 `mysql:3306`，启用代理转发头处理。各运行环境统一使用 `/actuator/health` 检查应用及数据库，健康检查共用后端 `8080`，入口 Nginx 不转发管理端点。不需要额外的 Spring Profile。
 
-SMTP 就绪后，在 `deploy/test/.env` 中填写 `JOYLINK_SMTP_HOST/PORT/USERNAME/PASSWORD/FROM`，再执行 `docker compose up -d` 重建后端，无需切换 Profile。本机也可在私有配置中填写 `spring.mail` 的相应值和 `joylink.mail.from`。默认 STARTTLS/587，连接、读、写超时均为 5 秒；不在启动时测试连接，健康检查不包含 SMTP，因此未填写 SMTP 时也能启动。当前已整合 main 的发货邮件发送及手动重试，未填写有效发件地址时不发送；自动重试和恢复任务尚未实现。配置可加载不代表已完成外部邮箱收件验证。若服务商要求 465/隐式 TLS，需要按服务商参数覆盖主配置中的 Spring Mail SSL/STARTTLS 设置。
+旧 SMTP 依赖、配置及 Compose 环境变量已移除。邮件 HTTP API 尚未接入，当前无需配置邮件服务；接入实现完成后再补充相应配置说明。
 
 MySQL 和容器 JVM 使用 UTC，JDBC 明确使用 UTC 会话及 `useAffectedRows=false`。私有 Docker 网络和本机开发的 JDBC 默认不使用数据库 TLS；连接远程数据库时通过完整 JDBC URL 配置其 TLS 要求。页面时间规则仍以 SRS 和后续业务迁移为准。
 

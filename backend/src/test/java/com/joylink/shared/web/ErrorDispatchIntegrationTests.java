@@ -33,7 +33,7 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
-        properties = {"spring.config.import=", "spring.mail.host="})
+        properties = {"spring.config.import="})
 @ActiveProfiles("test")
 @Import(ErrorDispatchIntegrationTests.FailureConfiguration.class)
 @MockitoBean(types = {AddressService.class, CatalogService.class, InventoryService.class, OperationLogService.class,

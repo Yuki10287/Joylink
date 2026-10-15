@@ -14,4 +14,9 @@ public class OrderDeadlineTask {
     public void cancelExpiredOrders() {
         orders.cancelExpiredOrders();
     }
+
+    @Scheduled(cron = "${joylink.order.receipt-cron:*/10 * * * * *}", scheduler = "taskScheduler")
+    public void receiveDueOrders() {
+        orders.receiveDueOrders();
+    }
 }

@@ -86,7 +86,7 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MaxUploadSizeExceededException;
 import org.springframework.web.server.ResponseStatusException;
 
-@SpringBootTest(properties = {"spring.config.import=", "spring.mail.host="})
+@SpringBootTest(properties = {"spring.config.import="})
 @ActiveProfiles("test")
 @AutoConfigureMockMvc
 @Import(ResponseInfrastructureTests.ProbeController.class)

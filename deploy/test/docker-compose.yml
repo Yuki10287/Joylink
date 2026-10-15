@@ -48,11 +48,6 @@ services:
       # 对应 application.yml 中的环境变量占位符。
       JOYLINK_FORWARD_HEADERS_STRATEGY: framework
       JOYLINK_SESSION_COOKIE_SECURE: "false"
-      JOYLINK_SMTP_HOST: ${JOYLINK_SMTP_HOST:-}
-      JOYLINK_SMTP_PORT: ${JOYLINK_SMTP_PORT:-587}
-      JOYLINK_SMTP_USERNAME: ${JOYLINK_SMTP_USERNAME:-}
-      JOYLINK_SMTP_PASSWORD: ${JOYLINK_SMTP_PASSWORD:-}
-      JOYLINK_SMTP_FROM: ${JOYLINK_SMTP_FROM:-}
     depends_on:
       mysql:
         condition: service_healthy

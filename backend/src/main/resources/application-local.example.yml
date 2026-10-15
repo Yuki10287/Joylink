@@ -3,10 +3,3 @@
 spring:
   datasource:
     password: "" # 本机 MySQL 的应用账号密码；使用开发容器时填 deploy/dev/.env 的 MYSQL_PASSWORD
-  mail:
-    host: "" # 暂无 SMTP 时留空；无需启用 Profile。
-    username: ""
-    password: ""
-joylink:
-  mail:
-    from: "" # 发货邮件的发件地址，须与 SMTP 服务允许的地址一致。

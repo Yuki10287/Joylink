@@ -10,6 +10,7 @@ import lombok.Setter;
 @Setter
 public class OrderQuery {
     private OrderStatus status;
+    private Boolean overdue;
     @Min(value = 1, message = "页码至少为 1")
     @Max(value = 9_007_199_254_740_991L, message = "页码超出允许范围")
     private long page = 1;

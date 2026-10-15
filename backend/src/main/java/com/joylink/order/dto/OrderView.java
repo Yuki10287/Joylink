@@ -12,8 +12,8 @@ public record OrderView(@JsonUnwrapped OrderSummary order,
         @Schema(type = "string", pattern = "^[0-9]+$")
         @JsonSerialize(using = ToStringSerializer.class) Long customerId,
         String recipientName, String phone, String addressText, List<OrderItemView> items) {
-    public static OrderView from(RentalOrder order, List<OrderItem> items) {
-        return new OrderView(OrderSummary.from(order), order.getCustomerId(), order.getRecipientName(),
+    public static OrderView from(RentalOrder order, List<OrderItem> items, long overdueDays) {
+        return new OrderView(OrderSummary.from(order, overdueDays), order.getCustomerId(), order.getRecipientName(),
                 order.getPhone(), order.getAddressText(), items.stream().map(OrderItemView::from).toList());
     }
 }

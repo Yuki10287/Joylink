@@ -7,6 +7,7 @@ import com.joylink.order.enums.CancelReason;
 import com.joylink.order.enums.OrderStatus;
 import com.joylink.order.enums.PaymentResult;
 import com.joylink.order.enums.RefundResult;
+import com.joylink.order.enums.ReceiptSource;
 import com.joylink.shared.web.json.MoneySerializer;
 import com.joylink.shared.web.json.UtcDateTimeSerializer;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -38,8 +39,24 @@ public record OrderSummary(
         @Schema(type = "string", example = "36.00")
         @JsonSerialize(using = MoneySerializer.class) BigDecimal refundAmount,
         @Schema(type = "string", format = "date-time")
-        @JsonSerialize(using = UtcDateTimeSerializer.class) LocalDateTime refundedAt) {
-    public static OrderSummary from(RentalOrder order) {
+        @JsonSerialize(using = UtcDateTimeSerializer.class) LocalDateTime refundedAt,
+        String shippingTracking,
+        @Schema(type = "string", format = "date-time")
+        @JsonSerialize(using = UtcDateTimeSerializer.class) LocalDateTime shippedAt,
+        @Schema(type = "string", format = "date-time")
+        @JsonSerialize(using = UtcDateTimeSerializer.class) LocalDateTime autoReceiveAt,
+        @Schema(type = "string", format = "date-time")
+        @JsonSerialize(using = UtcDateTimeSerializer.class) LocalDateTime receivedAt,
+        ReceiptSource receiptSource,
+        @Schema(type = "string", format = "date-time")
+        @JsonSerialize(using = UtcDateTimeSerializer.class) LocalDateTime returnDueAt,
+        String returnTracking,
+        @Schema(type = "string", format = "date-time")
+        @JsonSerialize(using = UtcDateTimeSerializer.class) LocalDateTime returnSubmittedAt,
+        @Schema(type = "string", format = "date-time")
+        @JsonSerialize(using = UtcDateTimeSerializer.class) LocalDateTime completedAt,
+        long overdueDays) {
+    public static OrderSummary from(RentalOrder order, long overdueDays) {
         return new OrderSummary(
                 order.getId(),
                 order.getStatus(),
@@ -55,6 +72,10 @@ public record OrderSummary(
                 order.getCancelReason(),
                 order.getRefundResult(),
                 order.getRefundAmount(),
-                order.getRefundedAt());
+                order.getRefundedAt(),
+                order.getShippingTracking(), order.getShippedAt(), order.getAutoReceiveAt(),
+                order.getReceivedAt(), order.getReceiptSource(), order.getReturnDueAt(),
+                order.getReturnTracking(), order.getReturnSubmittedAt(), order.getCompletedAt(),
+                overdueDays);
     }
 }

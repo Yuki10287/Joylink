@@ -16,25 +16,6 @@ spring:
   sql:
     init:
       mode: never
-  mail:
-    # 暂无 SMTP 时可留空；启动和健康检查不连接邮件服务器。
-    host: ${JOYLINK_SMTP_HOST:}
-    port: ${JOYLINK_SMTP_PORT:587}
-    username: ${JOYLINK_SMTP_USERNAME:}
-    password: ${JOYLINK_SMTP_PASSWORD:}
-    default-encoding: UTF-8
-    test-connection: false
-    properties:
-      "[mail.smtp.auth]": true
-      "[mail.smtp.starttls.enable]": true
-      "[mail.smtp.starttls.required]": true
-      "[mail.smtp.connectiontimeout]": 5000
-      "[mail.smtp.timeout]": 5000
-      "[mail.smtp.writetimeout]": 5000
-
-joylink:
-  mail:
-    from: ${JOYLINK_SMTP_FROM:}
 
 server:
   port: ${SERVER_PORT:8080}
@@ -60,10 +41,6 @@ management:
   endpoint:
     health:
       show-details: never
-  health:
-    # SMTP 离线不阻断业务服务就绪。
-    mail:
-      enabled: false
 
 mybatis-plus:
   type-handlers-package: com.joylink.shared

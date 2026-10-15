@@ -6,6 +6,7 @@ import com.joylink.order.dto.CreateOrderRequest;
 import com.joylink.order.dto.OrderQuery;
 import com.joylink.order.dto.OrderSummary;
 import com.joylink.order.dto.OrderView;
+import com.joylink.order.dto.TrackingRequest;
 import com.joylink.shared.web.response.PageResult;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
@@ -22,4 +23,9 @@ public interface OrderService {
     PageResult<OrderSummary> listForAdmin(@Valid OrderQuery query);
     OrderView getForAdmin(long orderId);
     void cancelExpiredOrders();
+    OrderView ship(long adminId, long authVersion, long orderId, @NotNull @Valid TrackingRequest request);
+    OrderView receive(long customerId, long authVersion, long orderId);
+    OrderView submitReturn(long customerId, long authVersion, long orderId, @NotNull @Valid TrackingRequest request);
+    OrderView completeReturn(long adminId, long authVersion, long orderId);
+    void receiveDueOrders();
 }

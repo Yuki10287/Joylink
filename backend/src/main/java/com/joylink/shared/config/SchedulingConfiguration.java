@@ -3,7 +3,6 @@ package com.joylink.shared.config;
 import java.time.Clock;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.context.annotation.Primary;
 import org.springframework.scheduling.annotation.EnableScheduling;
 import org.springframework.scheduling.concurrent.ThreadPoolTaskScheduler;
 
@@ -17,21 +16,10 @@ public class SchedulingConfiguration {
     }
 
     @Bean
-    @Primary
     ThreadPoolTaskScheduler taskScheduler(Clock clock) {
-        return scheduler("joylink-order-", 2, clock);
-    }
-
-    @Bean
-    ThreadPoolTaskScheduler mailTaskScheduler(Clock clock) {
-        // 立即触发与周期扫描都使用此通道，避免同一进程并行发送邮件。
-        return scheduler("joylink-mail-", 1, clock);
-    }
-
-    private ThreadPoolTaskScheduler scheduler(String threadPrefix, int poolSize, Clock clock) {
         var scheduler = new ThreadPoolTaskScheduler();
-        scheduler.setThreadNamePrefix(threadPrefix);
-        scheduler.setPoolSize(poolSize);
+        scheduler.setThreadNamePrefix("joylink-order-");
+        scheduler.setPoolSize(2);
         scheduler.setClock(clock);
         scheduler.setRemoveOnCancelPolicy(true);
         scheduler.setContinueExistingPeriodicTasksAfterShutdownPolicy(false);

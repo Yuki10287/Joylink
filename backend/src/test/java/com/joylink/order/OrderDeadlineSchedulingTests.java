@@ -34,7 +34,7 @@ import org.springframework.test.annotation.DirtiesContext;
 @EnabledIfEnvironmentVariable(named = "JOYLINK_PERSISTENCE_TEST_DB_URL",
         matches = "jdbc:mysql://127\\.0\\.0\\.1:[0-9]+/joylink_persistence_test")
 @SpringBootTest(properties = {
-        "spring.config.import=", "joylink.order.expiry-cron=* * * * * *",
+        "spring.config.import=", "joylink.order.expiry-cron=* * * * * *", "joylink.order.receipt-cron=* * * * * *",
         "spring.datasource.url=${JOYLINK_PERSISTENCE_TEST_DB_URL}?connectionTimeZone=UTC&forceConnectionTimeZoneToSession=true&useAffectedRows=false&sslMode=DISABLED&allowPublicKeyRetrieval=true",
         "spring.datasource.username=${JOYLINK_TEST_DB_USERNAME:root}",
         "spring.datasource.password=${JOYLINK_TEST_DB_PASSWORD:}"
@@ -51,6 +51,40 @@ class OrderDeadlineSchedulingTests {
 
     @Test
     void scheduledTaskCancelsExpiredOrderWithoutAnyCustomerRequest() {
+        long id = createOrder();
+        var game = games.selectById(jdbc.queryForObject("SELECT game_id FROM order_item WHERE order_id = ?", Long.class, id));
+        jdbc.update("UPDATE rental_order SET created_at = UTC_TIMESTAMP(6) - INTERVAL 6 MINUTE, payment_due_at = UTC_TIMESTAMP(6) - INTERVAL 1 MINUTE WHERE id = ?", id);
+        await().atMost(Duration.ofSeconds(5)).untilAsserted(() -> {
+            assertThat(orders.selectById(id).getStatus()).isEqualTo(OrderStatus.CANCELLED);
+            assertThat(games.selectById(game.getId()).getOccupiedStock()).isZero();
+        });
+        assertThat(jdbc.queryForObject("""
+                SELECT COUNT(*) FROM operation_log
+                WHERE entity_id = ? AND action = 'ORDER_STATE_CHANGED'
+                  AND actor_kind = 'SYSTEM' AND source = 'SCHEDULER'
+                """, Long.class, id)).isEqualTo(1);
+    }
+    @Test
+    void scheduledReceiptStartsRentAtOriginalDeadlineWithoutCustomerOnline() {
+        long id = createOrder();
+        jdbc.update("""
+                UPDATE rental_order SET status = 'SHIPPED', payment_result = 'SUCCESS', shipping_tracking = 'S',
+                  created_at = UTC_TIMESTAMP(6) - INTERVAL 75 HOUR,
+                  payment_due_at = UTC_TIMESTAMP(6) - INTERVAL 75 HOUR + INTERVAL 5 MINUTE,
+                  paid_at = UTC_TIMESTAMP(6) - INTERVAL 75 HOUR + INTERVAL 1 MINUTE,
+                  shipped_at = UTC_TIMESTAMP(6) - INTERVAL 74 HOUR,
+                  auto_receive_at = UTC_TIMESTAMP(6) - INTERVAL 2 HOUR WHERE id = ?
+                """, id);
+        var due = orders.selectById(id).getAutoReceiveAt();
+        await().atMost(Duration.ofSeconds(5)).untilAsserted(() -> {
+            var order = orders.selectById(id);
+            assertThat(order.getStatus()).isEqualTo(OrderStatus.RENTING);
+            assertThat(order.getReceivedAt()).isEqualTo(due);
+            assertThat(order.getReturnDueAt()).isEqualTo(due.plusDays(3));
+        });
+    }
+
+    private long createOrder() {
         var customer = new Account();
         customer.setUsername("timer_" + UUID.randomUUID().toString().replace("-", "").substring(0, 20));
         customer.setNickname("到期测试");
@@ -92,15 +126,6 @@ class OrderDeadlineSchedulingTests {
         } finally {
             SecurityContextHolder.clearContext();
         }
-        jdbc.update("UPDATE rental_order SET created_at = UTC_TIMESTAMP(6) - INTERVAL 6 MINUTE, payment_due_at = UTC_TIMESTAMP(6) - INTERVAL 1 MINUTE WHERE id = ?", id);
-        await().atMost(Duration.ofSeconds(5)).untilAsserted(() -> {
-            assertThat(orders.selectById(id).getStatus()).isEqualTo(OrderStatus.CANCELLED);
-            assertThat(games.selectById(game.getId()).getOccupiedStock()).isZero();
-        });
-        assertThat(jdbc.queryForObject("""
-                SELECT COUNT(*) FROM operation_log
-                WHERE entity_id = ? AND action = 'ORDER_STATE_CHANGED'
-                  AND actor_kind = 'SYSTEM' AND source = 'SCHEDULER'
-                """, Long.class, id)).isEqualTo(1);
+        return id;
     }
 }

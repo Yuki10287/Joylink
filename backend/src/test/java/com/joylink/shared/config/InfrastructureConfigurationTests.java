@@ -16,7 +16,6 @@ import com.joylink.account.security.AccountUserDetailsService;
 import com.joylink.account.service.AddressService;
 import com.joylink.catalog.service.CatalogService;
 import com.joylink.catalog.service.InventoryService;
-import com.joylink.notification.MailProperties;
 import com.joylink.order.service.CartService;
 import com.joylink.order.service.OrderService;
 import com.joylink.shared.audit.OperationLogService;
@@ -33,7 +32,6 @@ import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMock
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.ApplicationContext;
 import org.springframework.context.annotation.Import;
-import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.mock.web.MockHttpSession;
@@ -56,10 +54,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-@SpringBootTest(properties = {
-        "spring.config.import=", "joylink.mail.from=notice@example.invalid",
-        "spring.mail.host=127.0.0.1", "spring.mail.port=1"
-})
+@SpringBootTest(properties = "spring.config.import=")
 @ActiveProfiles("test")
 @AutoConfigureMockMvc
 @Import(InfrastructureConfigurationTests.ProbeController.class)
@@ -75,9 +70,7 @@ class InfrastructureConfigurationTests {
     @Autowired SessionAuthenticationStrategy sessionStrategy;
 
     @Test
-    void bootSuppliesMailAndMetadataWithoutConnectingToSmtp() throws Exception {
-        assertThat(context.getBean(JavaMailSender.class)).isNotNull();
-        assertThat(context.getBean(MailProperties.class).from()).isEqualTo("notice@example.invalid");
+    void bootSuppliesUtcClockHealthAndApiMetadata() throws Exception {
         assertThat(context.getBean(Clock.class).getZone()).isEqualTo(ZoneOffset.UTC);
         mvc.perform(get("/actuator/health")).andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("UP"))

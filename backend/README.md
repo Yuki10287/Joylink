@@ -1,6 +1,6 @@
 # JoyLink 后端
 
-当前分支已建立 Spring Boot 基础配置、统一响应与异常、目标 12 表的 Entity/Mapper，以及认证、账户、本人地址管理、目录与库存服务。订单模块已实现租赁车、确认内容绑定、建单与库存预占、模拟支付、取消与模拟退款、超时取消及顾客/管理员订单查询，并接入同事务操作记录。发货、收货、归还、通知及运营查询仍未实现，当前尚不能完成全部租赁流程。
+当前分支已建立 Spring Boot 基础配置、统一响应与异常、目标 12 表的 Entity/Mapper，以及认证、账户、本人地址管理、目录与库存服务。订单模块已实现租赁车、确认绑定、建单与库存预占、模拟支付/退款、取消及订单查询，并接入同事务操作记录。工作区另有发货、收货和整单归还实现；旧邮件业务实现已撤除，邮件 HTTP API 尚未接入。运营统计和旧前端对接仍未实现。
 
 业务依据为 [SRS](../docs/requirements/srs.md)和[验收场景](../docs/requirements/acceptance.md)，技术与事务依据为[系统架构](../docs/design/system-architecture.md)、[数据库设计](../docs/design/database-transactions.md)及[编码约束](../docs/reviews/coding-constraints.md)。
 
@@ -17,10 +17,10 @@ HTTP 接口文档由 Springdoc 根据 Controller、DTO、校验约束及必要�
 
 根包为 `com.joylink`，保留 `account`、`catalog`、`order`、`notification`、`operations` 五个业务包和 `shared` 共用包。模块内按实际存在的同类文件归组，子包内部保持扁平：
 
-- `account`、`catalog`、`order` 的 HTTP 入口集中在各自的 `controller` 包；业务接口放在 `service`，实现类放在 `service.impl`。
+- `account`、`catalog`、`order` 的多个 HTTP 入口集中在各自的 `controller` 包；业务接口放在 `service`，实现类放在 `service.impl`。
 - 多个请求与响应放在 `dto`，实体和持久化 JSON 值对象放在 `entity`，持久化接口放在 `mapper`。
 - 多个枚举按归属放入 `order.enums`、`notification.enums`、`shared.audit.enums`；单独的 `AccountRole` 留在账户模块根包。
-- `AdminInitializer`、`CategoryChangedException`、`OrderDeadlineTask`、`MailProperties` 等单独类型留在所属模块根包。共用配置集中在 `shared.config`，操作记录能力集中在 `shared.audit`。
+- `AdminInitializer`、`CategoryChangedException`、`OrderDeadlineTask` 等单独类型留在所属模块根包。共用配置集中在 `shared.config`，操作记录能力集中在 `shared.audit`。
 
 测试按业务模块或共用能力组织。空模块保留 `.gitkeep`，自定义 SQL 在确有需要时放入 `src/main/resources/mapper/`。
 
@@ -31,22 +31,21 @@ HTTP 接口文档由 Springdoc 根据 Controller、DTO、校验约束及必要�
 | `shared.config.JsonConfiguration` | 定制 Boot 的 ObjectMapper：UTC、拒绝数字枚举及小数转整数时静默截断；保留 Boot 的 Java Time 支持。 |
 | `shared.config.SecurityConfiguration` | BCrypt、认证管理器、安全链、Session 安全上下文仓库、认证成功时的会话策略，以及适配 SPA 的 CSRF Cookie/Header 处理。 |
 | `shared.config.WebConfiguration` | 在安全链之前为普通请求注册请求关联过滤器。 |
-| `shared.config.SchedulingConfiguration` | UTC Clock、订单调度线程池、独立的单线程邮件调度通道。 |
+| `shared.config.SchedulingConfiguration` | UTC Clock 和订单调度线程池。 |
 | `shared.config.OpenApiConfiguration` | Springdoc 的 JoyLink 文档元信息。 |
-| `notification.MailProperties` | 绑定并校验 `joylink.mail.from`；开发环境允许空值。 |
 
-DataSource、事务管理器、JavaMailSender、ObjectMapper、Bean Validation 等基础组件由 Spring Boot 按依赖和配置自动装配，不重复手工创建。持久化接口使用 `@Mapper`，由 MyBatis-Plus 在应用根包下扫描，避免把扁平包中的业务接口也注册成 Mapper。
+DataSource、事务管理器、ObjectMapper、Bean Validation 等基础组件由 Spring Boot 按依赖和配置自动装配，不重复手工创建。持久化接口使用 `@Mapper`，由 MyBatis-Plus 在应用根包下扫描，避免把扁平包中的业务接口也注册成 Mapper。
 
 ## 配置来源与数据边界
 
-- `src/main/resources/application.yml`：数据库、SMTP、Cookie、代理、健康检查和 MyBatis-Plus 配置。
+- `src/main/resources/application.yml`：数据库、Cookie、代理、健康检查和 MyBatis-Plus 配置。
 - `application-local.example.yml`：复制为同目录 `application-local.yml` 填写本机私有值；通过 classpath 导入。真实文件不提交，私有文件及模板均排除在 JAR 和 Docker 构建上下文之外。
 - `src/test/resources/application-test.yml`：仅供隔离持久化的 Mock 测试，排除 DataSource/MyBatis-Plus 自动配置，保留完整安全过滤链。真实 MySQL 配置测试不使用此 Profile。
 - [Compose 配置](../deploy/README.md)：开发 MySQL 对外 `3306`；完整环境内部连接 `mysql:3306`，宿主机测试数据库端口为 `3307`。环境配置不另建 Spring Profile。
 
 Hikari 默认隔离级别为 `READ COMMITTED`；统计用例须显式开启 `REPEATABLE READ` 只读事务。JDBC 保留 UTC 会话和 `useAffectedRows=false` 的匹配行语义。应用不执行初始化 SQL；`deploy/mysql/schema.sql` 已按目标 12 表编写，仅供新空库初始化，不迁移已有旧模型。初始化边界见[数据库说明](../deploy/mysql/README.md)。
 
-数据库使用 `JOYLINK_DB_URL/USERNAME/PASSWORD`；SMTP 使用 `JOYLINK_SMTP_HOST/PORT/USERNAME/PASSWORD/FROM`。也可通过标准 `SPRING_DATASOURCE_*` / Spring Mail 外部属性覆盖。SMTP 保留 STARTTLS/587 和有限的连接、读取、写入超时，不在启动或健康检查中连接邮件服务器。
+数据库使用 `JOYLINK_DB_URL/USERNAME/PASSWORD`，也可通过标准 `SPRING_DATASOURCE_*` 外部属性覆盖。
 
 ## 基本持久层
 
@@ -105,18 +104,18 @@ HTTP 入口放在 `account.controller`，业务接口放在 `account.service`，
 
 - 地址管理：顾客维护本人多条地址；管理员不能读取顾客完整地址簿。写入先锁账户、核对会话版本，再锁地址，成功操作与日志一起提交。建单经公开接口共享锁定本人地址并取得快照，后续改址或删址不修改原订单。
 - 目录与库存：公开列表、详情与筛选；管理员维护分类、游戏和总库存。游戏仅下架、分类仅为空时可删除，可租量由总量减占用量得到。内部库存占用、释放加入调用方事务，使用按编号排序的原子条件更新。
-- 订单与租赁车：确认绑定、全单预占、价格与地址快照、模拟支付、主动/到期取消及订单查询。订单服务协调事务和幂等，普通查询使用 Wrapper，期限判断在取得行锁后读取数据库时间。
+- 订单与租赁车：确认绑定、全单预占、价格与地址快照、模拟支付、取消、发货、收货、整单归还及逾期查询。订单服务协调事务和幂等，普通查询使用 Wrapper，期限判断在取得行锁后读取数据库时间。
 - [操作记录](../docs/design/operation-log-service.md)：地址、目录和订单已接入。成功日志同业务提交；订单事务回滚后的拒绝或失败记录，由订单服务另开短事务调用共用日志接口。
 
 ## 调度与邮件
 
-`taskScheduler` 使用两个线程处理订单侧任务；`mailTaskScheduler` 使用独立单线程。后续邮件的立即触发与 `@Scheduled(scheduler = "mailTaskScheduler")` 都进入同一个邮件通道，不把 SMTP 调用放入订单调度线程。
+`taskScheduler` 使用两个线程处理订单侧任务。
 
-应用关闭时停止接收新任务、取消尚未执行的延迟任务，并通过 Spring 生命周期等待正在执行的任务结束；期限与待办由数据库恢复。当前停机等待配置为 20 秒，强制终止仍不在邮件恢复承诺内。UTC Clock 用于记录服务端调用时间，不能替代“取得业务锁后读取数据库时间”的订单期限规则。
+应用关闭时停止接收新任务、取消尚未执行的延迟任务，并通过 Spring 生命周期等待正在执行的任务结束；订单任务重启后继续扫描数据库中的期限。当前停机等待配置为 20 秒。UTC Clock 用于记录服务端调用时间，不能替代“取得业务锁后读取数据库时间”的订单期限规则。
 
-订单侧已通过 `OrderDeadlineTask` 默认每 10 秒扫描到期待支付订单，每批最多 100 条、每单独立事务；支付入口另在锁内检查期限。邮件领取、SMTP 调用、结果事务与失败重试仍待通知模块实现。
+`OrderDeadlineTask` 默认每 10 秒分别扫描到期待支付订单和满 72 小时的已发货订单，每批最多 100 条、每单独立事务。支付和手动收货入口另在锁内检查原期限。
 
-邮件模块正在按[系统架构 §5.2](../docs/design/system-architecture.md#52-邮件-api-接入与人工操作)改为 HTTP API 与管理员手动重试。建表脚本、实体、状态枚举和 Mapper 已同步；上述 SMTP 调度、业务代码、配置及业务测试仍待替换。当前持久层在隔离副本中使用真实 MySQL 8.4 完成 68 项测试，未将半成品业务代码纳入验证，不能视为整项目构建通过。
+邮件模块目前只保留[新设计](../docs/design/system-architecture.md#52-邮件-api-接入与人工操作)对应的建表脚本、实体、状态枚举和 Mapper。旧 SMTP 发送、自动重试、通知接口及其调度配置已撤除。当前发货仅更新订单并记录操作日志，不创建通知或发送邮件；邮件 HTTP API 与管理员手动重试仍待实现。
 
 ## 验证与启动
 
@@ -126,7 +125,7 @@ HTTP 入口放在 `account.controller`，业务接口放在 `account.service`，
 JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64 sh ./mvnw -B -ntp clean verify
 ```
 
-默认执行无数据库的基础配置、安全过滤链、CSRF、Session、BCrypt、JSON、枚举编码、调度隔离及正常停机测试，也验证响应字段、校验与异常映射、MDC 隔离和 Tomcat 中的 Boot 默认错误处理；真实 MySQL 测试在未指定测试数据库时跳过。
+默认执行无数据库的基础配置、安全过滤链、CSRF、Session、BCrypt、JSON、枚举编码及调度器正常停机测试，也验证响应字段、校验与异常映射、MDC 隔离和 Tomcat 中的 Boot 默认错误处理；真实 MySQL 测试在未指定测试数据库时跳过。
 
 执行全部测试（需要 Docker、Maven、OpenSSL 和 Java 17）：
 
@@ -135,9 +134,9 @@ bash backend/test-mysql.sh
 # 本地依赖已缓存时可追加 -o
 ```
 
-上面的命令从仓库根目录执行。脚本创建随机本机端口、tmpfs 存储的一次性 MySQL 8.4 容器，仅替换正式 SQL 的数据库名后初始化测试库；重复加载目录 fixture 并核对其不重置库存，然后执行 `mvn -B -ntp clean verify`。普通测试关闭到期扫描，专门的调度测试单独启用并在结束后关闭上下文。退出时删除该临时容器，不触碰现有数据卷。
+上面的命令从仓库根目录执行。脚本创建随机本机端口、tmpfs 存储的一次性 MySQL 8.4 容器，仅替换正式 SQL 的数据库名后初始化测试库；重复加载目录 fixture 并核对其不重置库存，然后执行 `mvn -B -ntp clean verify`。普通测试关闭订单扫描，专门的调度测试单独启用并在结束后关闭上下文。退出时删除该临时容器，不触碰现有数据卷。
 
-真实连接配置测试使用 `JOYLINK_TEST_DB_URL=jdbc:mysql://127.0.0.1:<端口>/joylink_config_test`；持久层及业务测试使用 `JOYLINK_PERSISTENCE_TEST_DB_URL=jdbc:mysql://127.0.0.1:<端口>/joylink_persistence_test`。两者共享 `JOYLINK_TEST_DB_USERNAME/PASSWORD`，覆盖连接隔离、UTC、12 表映射、联合主键、UUID/JSON/枚举、DECIMAL/微秒时间、分页、外键、唯一键和 CHECK。业务测试还验证认证、地址归属、日志同事务、目录权限、订单快照、幂等、库存并发、支付取消竞争和到期调度；真实提交和回滚仅使用一次性测试库。
+真实连接配置测试使用 `JOYLINK_TEST_DB_URL=jdbc:mysql://127.0.0.1:<端口>/joylink_config_test`；持久层及业务测试使用 `JOYLINK_PERSISTENCE_TEST_DB_URL=jdbc:mysql://127.0.0.1:<端口>/joylink_persistence_test`。两者共享 `JOYLINK_TEST_DB_USERNAME/PASSWORD`，覆盖连接隔离、UTC、12 表映射、联合主键、UUID/JSON/枚举、DECIMAL/微秒时间、分页、外键、唯一键和 CHECK。业务测试还验证认证、地址归属、日志同事务、目录权限、订单快照、幂等、库存并发、支付/取消/发货竞争、收货与逾期边界、归还退款及自动任务；真实提交和回滚仅使用一次性测试库。
 
 打包后，通过外部配置提供目标数据库连接，再启动：
 
@@ -145,4 +144,4 @@ bash backend/test-mysql.sh
 /usr/lib/jvm/java-17-openjdk-amd64/bin/java -jar target/joylink-backend-0.0.1-SNAPSHOT.jar
 ```
 
-默认服务端口为 8080，可使用 `SERVER_PORT` 修改。健康检查仅证明基础应用和数据库可用；后续库存、状态机与业务事务仍需各自的集成/并发验收。
+默认服务端口为 8080，可使用 `SERVER_PORT` 修改。健康检查仅证明基础应用和数据库可用，不能替代业务集成测试或外部邮件 API 联调。
