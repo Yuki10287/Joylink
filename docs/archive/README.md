@@ -15,6 +15,7 @@
 | 文档 | 内容 |
 | --- | --- |
 | [数据库设计](design/database-design.md) | 早期表结构、订单状态及事务设计。 |
+| [旧版后端 API 汇总](design/legacy-backend-api.md) | 按删除旧代码前的 `374546c` 源码核对的 26 个业务接口、请求响应和错误码。 |
 | [游戏目录接口](design/catalog-api.md) | 目录查询与筛选约定。 |
 | [认证接口](design/auth-api.md) | 账户与会话约定。 |
 | [地址接口](design/address-api.md) | 地址及默认地址约定。 |
