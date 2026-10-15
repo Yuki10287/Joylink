@@ -13,7 +13,11 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.exc.InvalidFormatException;
 import com.joylink.notification.MailProperties;
 import com.joylink.account.mapper.AccountMapper;
+import com.joylink.account.AddressService;
 import com.joylink.account.security.AccountUserDetailsService;
+import com.joylink.catalog.CatalogService;
+import com.joylink.catalog.InventoryService;
+import com.joylink.shared.audit.OperationLogService;
 import jakarta.servlet.http.Cookie;
 import java.time.Clock;
 import java.time.Instant;
@@ -57,6 +61,7 @@ import org.springframework.web.bind.annotation.RestController;
 @ActiveProfiles("test")
 @AutoConfigureMockMvc
 @Import(InfrastructureConfigurationTests.ProbeController.class)
+@MockitoBean(types = {AddressService.class, CatalogService.class, InventoryService.class, OperationLogService.class})
 class InfrastructureConfigurationTests {
     @MockitoBean AccountMapper accounts;
     @Autowired MockMvc mvc;
@@ -76,7 +81,11 @@ class InfrastructureConfigurationTests {
                 .andExpect(jsonPath("$.components").doesNotExist());
         mvc.perform(get("/v3/api-docs")).andExpect(status().isOk())
                 .andExpect(jsonPath("$.info.title").value("JoyLink API"))
-                .andExpect(jsonPath("$.components.schemas.AccountProfile.properties.id.type").value("string"));
+                .andExpect(jsonPath("$.components.schemas.AccountProfile.properties.id.type").value("string"))
+                .andExpect(jsonPath("$.components.schemas.AddressView.properties.id.type").value("string"))
+                .andExpect(jsonPath("$.components.schemas.CategoryView.properties.id.type").value("string"))
+                .andExpect(jsonPath("$.components.schemas.GameView.properties.id.type").value("string"))
+                .andExpect(jsonPath("$.components.schemas.GameView.properties.dailyRent.type").value("string"));
     }
 
     @Test

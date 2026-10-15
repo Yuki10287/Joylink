@@ -161,11 +161,17 @@ class PersistenceIntegrationTests {
                 .eq(RentalCart::getCustomerId, one.getCustomerId()).set(RentalCart::getRentalDays, null))).isEqualTo(1);
         assertThat(carts.selectById(one.getCustomerId()).getRentalDays()).isNull();
         assertThatThrownBy(() -> cartItem(one, gameOne)).isInstanceOf(DataIntegrityViolationException.class);
-        assertThat(cartItems.selectByKey(one.getCustomerId(), gameOne.getId()).getGameId()).isEqualTo(gameOne.getId());
-        assertThat(cartItems.deleteByKey(one.getCustomerId(), gameOne.getId())).isEqualTo(1);
-        assertThat(cartItems.deleteByKey(one.getCustomerId(), gameOne.getId())).isZero();
-        assertThat(cartItems.selectByCustomerId(one.getCustomerId())).extracting(CartItem::getGameId).containsExactly(gameTwo.getId());
-        assertThat(cartItems.selectByCustomerId(two.getCustomerId())).extracting(CartItem::getGameId).containsExactly(gameOne.getId());
+        var itemKey = Wrappers.<CartItem>lambdaQuery()
+                .eq(CartItem::getCustomerId, one.getCustomerId()).eq(CartItem::getGameId, gameOne.getId());
+        assertThat(cartItems.selectOne(itemKey).getGameId()).isEqualTo(gameOne.getId());
+        assertThat(cartItems.delete(itemKey)).isEqualTo(1);
+        assertThat(cartItems.delete(itemKey)).isZero();
+        assertThat(cartItems.selectList(Wrappers.<CartItem>lambdaQuery()
+                .eq(CartItem::getCustomerId, one.getCustomerId()).orderByAsc(CartItem::getGameId)))
+                .extracting(CartItem::getGameId).containsExactly(gameTwo.getId());
+        assertThat(cartItems.selectList(Wrappers.<CartItem>lambdaQuery()
+                .eq(CartItem::getCustomerId, two.getCustomerId()).orderByAsc(CartItem::getGameId)))
+                .extracting(CartItem::getGameId).containsExactly(gameOne.getId());
         rejectsCheck("UPDATE rental_cart SET rental_days = 31 WHERE customer_id = ?", one.getCustomerId());
     }
 
@@ -254,8 +260,12 @@ class PersistenceIntegrationTests {
         game.setName("改名后");
         game.setDailyRent(new BigDecimal("1.00"));
         games.updateById(game);
-        assertThat(orderItems.selectByKey(firstItem.getOrderId(), game.getId())).usingRecursiveComparison().isEqualTo(firstItem);
-        assertThat(orderItems.selectByOrderId(second.getId())).singleElement().usingRecursiveComparison().isEqualTo(secondItem);
+        assertThat(orderItems.selectOne(Wrappers.<OrderItem>lambdaQuery()
+                .eq(OrderItem::getOrderId, firstItem.getOrderId()).eq(OrderItem::getGameId, game.getId())))
+                .usingRecursiveComparison().isEqualTo(firstItem);
+        assertThat(orderItems.selectList(Wrappers.<OrderItem>lambdaQuery()
+                .eq(OrderItem::getOrderId, second.getId()).orderByAsc(OrderItem::getGameId)))
+                .singleElement().usingRecursiveComparison().isEqualTo(secondItem);
         assertThat(orders.selectById(firstItem.getOrderId()).getAddressText()).isEqualTo("南京市测试地址");
     }
 

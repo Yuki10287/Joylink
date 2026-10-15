@@ -30,6 +30,7 @@
 ## 4. 真正使用 MyBatis-Plus，不以删 XML 为目标
 
 - 普通 `insert`、`selectById`、`updateById`、`delete`、单表条件查询和分页优先使用 `BaseMapper`、`LambdaQueryWrapper`/`LambdaUpdateWrapper`、`Page`/`IPage` 等已有能力。
+- 能简短表达且仅单处使用的查询或更新条件，可直接在所属 Service 中构造 Wrapper；出现多处实质重复时再集中复用。判断是否简短应看完整查询，联表、JSON 筛选、列间比较等组合复杂时集中到 Mapper，不把查询拆成多个 SQL 片段散在 Service 中。确有必要使用 SQL 的查询或更新保留 SQL，不为替换形式增加复杂度。
 - 避免为 `BaseMapper` 操作再加同名同义的 Mapper XML 或只改名转发一遍的 Service 包装；**含对象归属、固定筛选条件或业务语义**的方法可以保留。
 - 显式 SQL 用于确有必要的多表关联、聚合、数据库时间表达式、精细锁定、难以清晰表达的条件更新等；复杂业务**不意味着每条查询都要手写**。
 - 对显式 SQL 逐条说明保留理由；不把 XML 数量归零作为目标，也不把大量原始 SQL 拼到 Wrapper 中当作框架化。

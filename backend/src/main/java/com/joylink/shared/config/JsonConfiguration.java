@@ -11,6 +11,7 @@ public class JsonConfiguration {
     @Bean
     Jackson2ObjectMapperBuilderCustomizer jsonCustomizer() {
         return builder -> builder.timeZone(TimeZone.getTimeZone("UTC"))
-                .featuresToEnable(DeserializationFeature.FAIL_ON_NUMBERS_FOR_ENUMS);
+                .featuresToEnable(DeserializationFeature.FAIL_ON_NUMBERS_FOR_ENUMS)
+                .featuresToDisable(DeserializationFeature.ACCEPT_FLOAT_AS_INT);
     }
 }

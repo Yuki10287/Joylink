@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.joylink.catalog.mapper.GameMapper">
+    <!-- 复用实体的 MyBatis-Plus 映射，包括 JSON 数组类型处理。 -->
+    <resultMap id="gameWithCategory" type="com.joylink.catalog.dto.GameWithCategory">
+        <constructor>
+            <arg name="game" javaType="com.joylink.catalog.entity.Game" resultMap="mybatis-plus_Game"/>
+            <arg name="categoryName" javaType="java.lang.String" column="category_name"/>
+        </constructor>
+    </resultMap>
+
+    <!-- 联表取得分类名称，并集中处理 JSON 成员筛选和库存列间比较；分页由插件追加。 -->
+    <select id="selectCatalogPage" resultMap="gameWithCategory">
+        SELECT g.id, g.category_id, g.name, g.languages, g.player_counts,
+               g.daily_rent, g.deposit, g.total_stock, g.occupied_stock, g.published,
+               c.name AS category_name
+        FROM game g JOIN category c ON c.id = g.category_id
+        <where>
+            <if test="publicOnly">
+                AND g.published = TRUE AND c.enabled = TRUE
+            </if>
+            <if test="@org.springframework.util.StringUtils@hasText(query.name)">
+                AND g.name LIKE CONCAT('%', #{query.name}, '%')
+            </if>
+            <if test="query.categoryId != null">
+                AND g.category_id = #{query.categoryId}
+            </if>
+            <if test="@org.springframework.util.StringUtils@hasText(query.language)">
+                AND JSON_CONTAINS(g.languages, JSON_QUOTE(#{query.language}))
+            </if>
+            <if test="query.playerCount != null">
+                AND JSON_CONTAINS(g.player_counts, CAST(#{query.playerCount} AS JSON))
+            </if>
+            <if test="query.available != null">
+                <choose>
+                    <when test="query.available">AND g.total_stock &gt; g.occupied_stock</when>
+                    <otherwise>AND g.total_stock = g.occupied_stock</otherwise>
+                </choose>
+            </if>
+        </where>
+        ORDER BY g.id ASC
+    </select>
+</mapper>

@@ -4,6 +4,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.joylink.account.mapper.AccountMapper;
+import com.joylink.account.AddressService;
+import com.joylink.catalog.CatalogService;
+import com.joylink.catalog.InventoryService;
+import com.joylink.shared.audit.OperationLogService;
 import jakarta.servlet.DispatcherType;
 import jakarta.servlet.Filter;
 import jakarta.servlet.ServletException;
@@ -30,6 +34,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
         properties = {"spring.config.import=", "spring.mail.host="})
 @ActiveProfiles("test")
 @Import(ErrorDispatchIntegrationTests.FailureConfiguration.class)
+@MockitoBean(types = {AddressService.class, CatalogService.class, InventoryService.class, OperationLogService.class})
 class ErrorDispatchIntegrationTests {
     @MockitoBean AccountMapper accounts;
     private static final String FAILURE_MESSAGE = "simulated filter failure";

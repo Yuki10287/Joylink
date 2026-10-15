@@ -1,0 +1,45 @@
+package com.joylink.catalog.dto;
+
+import jakarta.validation.constraints.DecimalMin;
+import jakarta.validation.constraints.Digits;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotEmpty;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Positive;
+import java.math.BigDecimal;
+import java.util.List;
+import lombok.Getter;
+import lombok.Setter;
+import org.hibernate.validator.constraints.UniqueElements;
+
+@Getter
+@Setter
+public class GameRequest {
+    @NotNull(message = "请选择分类")
+    @Positive(message = "分类编号必须为正整数")
+    private Long categoryId;
+
+    @NotBlank(message = "游戏名称不能为空")
+    private String name;
+
+    @NotEmpty(message = "至少填写一种语言")
+    @UniqueElements(message = "语言不能重复")
+    private List<@NotBlank(message = "语言不能为空") String> languages;
+
+    @NotEmpty(message = "至少填写一种游玩人数")
+    @UniqueElements(message = "游玩人数不能重复")
+    private List<@NotNull(message = "游玩人数不能为空") @Positive(message = "游玩人数必须为正整数") Integer> playerCounts;
+
+    @NotNull(message = "请填写日租金")
+    @DecimalMin(value = "0", message = "日租金不能为负数")
+    @Digits(integer = 10, fraction = 2, message = "日租金最多十位整数和两位小数")
+    private BigDecimal dailyRent;
+
+    @NotNull(message = "请填写押金")
+    @DecimalMin(value = "0", message = "押金不能为负数")
+    @Digits(integer = 10, fraction = 2, message = "押金最多十位整数和两位小数")
+    private BigDecimal deposit;
+
+    @NotNull(message = "请选择游戏是否上架")
+    private Boolean published;
+}

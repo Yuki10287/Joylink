@@ -1,0 +1,18 @@
+package com.joylink.account;
+
+import com.joylink.account.dto.AddressRequest;
+import com.joylink.account.dto.AddressView;
+import jakarta.validation.Valid;
+import java.util.List;
+
+public interface AddressService {
+    List<AddressView> list(long customerId);
+
+    AddressView get(long customerId, long addressId);
+
+    AddressView create(long customerId, long authVersion, @Valid AddressRequest request);
+
+    AddressView update(long customerId, long authVersion, long addressId, @Valid AddressRequest request);
+
+    void delete(long customerId, long authVersion, long addressId);
+}

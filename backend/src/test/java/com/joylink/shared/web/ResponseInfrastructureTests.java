@@ -15,6 +15,10 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.annotation.JsonSerialize;
 import com.fasterxml.jackson.databind.ser.std.ToStringSerializer;
 import com.joylink.account.mapper.AccountMapper;
+import com.joylink.account.AddressService;
+import com.joylink.catalog.CatalogService;
+import com.joylink.catalog.InventoryService;
+import com.joylink.shared.audit.OperationLogService;
 import com.joylink.shared.error.BusinessException;
 import com.joylink.shared.error.ErrorCode;
 import com.joylink.shared.web.json.MoneySerializer;
@@ -85,6 +89,7 @@ import org.springframework.web.server.ResponseStatusException;
 @AutoConfigureMockMvc
 @Import(ResponseInfrastructureTests.ProbeController.class)
 @ExtendWith(OutputCaptureExtension.class)
+@MockitoBean(types = {AddressService.class, CatalogService.class, InventoryService.class, OperationLogService.class})
 class ResponseInfrastructureTests {
     @MockitoBean AccountMapper accounts;
     private static final String ROOT = "/__response-test";

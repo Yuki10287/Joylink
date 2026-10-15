@@ -1,6 +1,6 @@
 # JoyLink 后端
 
-当前分支已建立 Spring Boot 基础配置、统一响应与异常、目标 12 表的 Entity/Mapper，以及认证与账户基础接口。已支持注册、登录、退出、本人资料修改、改密后全部旧会话失效和管理员初始化；地址簿、目录、订单、通知及运营查询的业务服务尚未实现，当前不能完成租赁业务。
+当前分支已建立 Spring Boot 基础配置、统一响应与异常、目标 12 表的 Entity/Mapper，以及认证、账户、本人地址管理、目录与库存服务。已提供同事务追加的操作记录；订单、通知及运营查询的业务服务尚未实现，当前不能完成租赁业务。
 
 业务依据为 [SRS](../docs/requirements/srs.md)和[验收场景](../docs/requirements/acceptance.md)，技术与事务依据为[系统架构](../docs/design/system-architecture.md)、[数据库设计](../docs/design/database-transactions.md)及[编码约束](../docs/reviews/coding-constraints.md)。
 
@@ -12,7 +12,7 @@
 | --- | --- |
 | `JoyLinkBackendApplication` | Spring Boot 入口、组件扫描和类型化配置属性扫描。 |
 | `shared.config.MybatisPlusConfiguration` | MySQL 分页拦截器；普通自增主键与下划线映射在 YAML 中配置。 |
-| `shared.config.JsonConfiguration` | 定制 Boot 的 ObjectMapper：UTC、拒绝把数字 ordinal 解析为枚举；保留 Boot 的 Java Time 支持。 |
+| `shared.config.JsonConfiguration` | 定制 Boot 的 ObjectMapper：UTC、拒绝数字枚举及小数转整数时静默截断；保留 Boot 的 Java Time 支持。 |
 | `shared.config.SecurityConfiguration` | BCrypt、认证管理器、安全链、Session 安全上下文仓库、认证成功时的会话策略，以及适配 SPA 的 CSRF Cookie/Header 处理。 |
 | `shared.config.WebConfiguration` | 在安全链之前为普通请求注册请求关联过滤器。 |
 | `shared.config.SchedulingConfiguration` | UTC Clock、订单调度线程池、独立的单线程邮件调度通道。 |
@@ -43,15 +43,17 @@ Hikari 默认隔离级别为 `READ COMMITTED`；统计用例须显式开启 `REP
 | `shared.audit` | `OperationLog`、`OperationLogMapper`；配套枚举在 `shared.audit.enums` |
 | `operations` | 无自有表，待业务查询接口确定后实现 |
 
-实体与 Mapper 按上表在各模块内归组。普通单表读写、条件查询和分页使用 `BaseMapper`；`RentalCart.customerId`、`ShipmentNotice.orderId` 明确为输入主键。MyBatis-Plus [不支持联合主键的单列 ID 方法](https://baomidou.com/en/reference/question/#why-mybatis-plus-doesnt-support-composite-primary-keys-and-enforces-unique-id)，因此 `CartItemMapper`、`OrderItemMapper` 使用参数化注解 SQL，同时绑定两列。订单明细只提供插入和读取。
+实体与 Mapper 按上表在各模块内归组。普通单表读写、条件查询和分页使用 `BaseMapper`；`RentalCart.customerId`、`ShipmentNotice.orderId` 明确为输入主键。`CartItemMapper`、`OrderItemMapper` 同样使用 `BaseMapper`，但不使用单列 ID 方法；单条查询或删除通过 Wrapper 同时限定联合主键的两列。订单业务只插入和读取明细快照，不修改或删除。
+
+简短且仅单处使用的 Wrapper 直接由所属 Service 构造，例如库存释放和总量调整。游戏列表的分类联表、JSON 成员筛选和库存列间比较集中在 `GameMapper.xml`，直接取得分类名称，分页计数和 LIMIT 由 MyBatis-Plus 插件处理。库存预扣由 `GameMapper.reserve` 以一条条件 UPDATE 校验资格并增加占用；重复使用的分类共享锁和排他锁查询集中在 `CategoryMapper`。所有外部值通过参数绑定传入，Service 负责锁定顺序、事务及失败原因判断。
 
 - 金额使用 `BigDecimal`，时间用 `LocalDateTime` 对应 UTC `DATETIME(6)`；不增加可租量、应付总额、逾期天数等派生列。
-- 状态、角色和结果采用普通枚举，MyBatis 默认 `EnumTypeHandler` 和 Jackson 按枚举名称映射字符串，不保存 ordinal，也不重复声明同名 `code` 属性。枚举名称是数据库和 JSON 契约，重命名须同步处理已有数据与调用方。日志操作及对象类型暂仅列入设计明确的 `ORDER_STATE_CHANGED` / `ORDER`，其余编码随业务用例补充。
+- 状态、角色和结果采用普通枚举，MyBatis 默认 `EnumTypeHandler` 和 Jackson 按枚举名称映射字符串，不保存 ordinal，也不重复声明同名 `code` 属性。枚举名称是数据库和 JSON 契约，重命名须同步处理已有数据与调用方。日志操作及对象类型随实际业务用例补充，当前包含订单状态事件与地址、分类、游戏管理操作。
 - `Game.languages/playerCounts` 使用类型化 List，确认内容使用 `CheckoutRequestContent`，日志详情使用 `JsonNode`；JSON 字段启用 `JacksonTypeHandler` 和 `autoResultMap`。
 - 确认 UUID 通过 `UuidBinaryTypeHandler` 映射 `BINARY(16)`，字节顺序与 `UUID_TO_BIN(uuid, 0)` 一致；全局注册保证 Wrapper 查询参数也能正确绑定。
 - 保留 MyBatis-Plus 默认非空更新策略。清空可选租期、通知下次时间等字段时，使用明确的 `LambdaUpdateWrapper.set(..., null)`，避免部分实体更新意外清空其他字段。
 
-Mapper 是模块内部的数据访问能力，不能替代业务 Service。状态迁移、库存原子增减、锁顺序、日志只追加及确认/快照不可修改等规则仍须由后续业务用例实施，当前不提供这些业务操作，也不直接向 HTTP 暴露实体。
+Mapper 是模块内部的数据访问能力，不能替代业务 Service。地址、目录和库存写入通过所属 Service 执行权限、锁定与条件更新，日志通过公开追加接口加入业务事务；订单状态迁移、确认及快照规则仍由后续订单模块实施，不直接向 HTTP 暴露实体。
 
 ## 统一响应与异常
 
@@ -63,7 +65,7 @@ Mapper 是模块内部的数据访问能力，不能替代业务 Service。状�
 - 身份不足和方法权限异常交回 Spring Security 分流，`ApiSecurityHandler` 输出 401、403 和 CSRF 错误 JSON；全局异常处理器只单独映射登录凭证错误。容器错误分派及过滤器意外故障交给 Boot 默认处理；安全链放行内部 ERROR 分派，正常访问 `/error` 仍要求认证。
 - `RequestIdFilter` 只负责生成 `X-Request-Id`、设置和清理普通请求的 MDC，使统一 JSON 与请求处理日志可关联；不捕获下游异常，也不额外处理错误/异步分派。MVC 未预期异常在 `GlobalExceptionHandler` 统一处理，诊断只记录异常类型和代码位置。
 - 禁止缓存的响应头使用 Spring Security 默认配置，`X-Request-Id` 只由过滤器设置。MVC 使用框架的格式协商与序列化；安全层拒绝输出 JSON。HEAD 不输出响应体，响应已提交后的处理沿用框架和安全处理器的基本检查。
-- 程序异常日志在 `GlobalExceptionHandler` 中记录，与数据库 `operation_log` 无关。数据库操作记录应由内部业务 Service 统一追加并参与相应事务，该 Service 随业务操作实现。
+- 程序异常日志在 `GlobalExceptionHandler` 中记录，与数据库 `operation_log` 无关。数据库操作记录由 `OperationLogService` 统一追加并加入相应业务事务，见[操作记录服务](../docs/design/operation-log-service.md)。
 - 响应 DTO 的 BIGINT 编号显式使用 Jackson `ToStringSerializer`；金额使用 `MoneySerializer`（不允许静默舍入），数据库 UTC `LocalDateTime` 使用 `UtcDateTimeSerializer`。这些转换不全局修改 ObjectMapper，分页计数、持久化 JSON 和框架元数据保持原类型。后续具体 DTO 的 OpenAPI schema 同步声明实际字符串类型。
 
 所有验证用探针接口和模拟故障过滤器只存在于 `src/test`，不进入应用 JAR。账户接口已使用上述统一结构，旧前端请求层尚未替换；订单幂等和状态迁移语义仍在后续业务切片中验证。
@@ -72,7 +74,7 @@ Mapper 是模块内部的数据访问能力，不能替代业务 Service。状�
 
 接口与输入字段见[认证与账户基础接口](../docs/design/auth-and-account-api.md)。Controller、Service 接口与实现、管理员初始化留在 `account` 根包；多个请求/响应类型归入 `dto`，身份、数据库用户查询与会话版本检查归入 `security`。
 
-- 健康检查 `/actuator/health` 可供容器内部探针访问；入口 Nginx 拒绝代理 Actuator。开发联调允许 GET OpenAPI/Swagger 路径；业务公开路径为获取 CSRF Cookie、注册和登录，其他请求默认要求认证。
+- 健康检查 `/actuator/health` 可供容器内部探针访问；入口 Nginx 拒绝代理 Actuator。开发联调允许 GET OpenAPI/Swagger 路径；业务公开路径为获取 CSRF Cookie、注册、登录，以及 GET 分类、游戏列表和游戏详情，其他请求默认要求认证。
 - 不启用默认表单登录、HTTP Basic、默认退出接口或请求缓存。认证管理器使用 `DaoAuthenticationProvider`、数据库 `UserDetailsService` 与 BCrypt，不生成默认用户。
 - 使用原生 HttpSession 保存 Spring Security 上下文。JSON 登录入口完成认证后调用 `SessionAuthenticationStrategy`（更换 Session ID 并刷新 CSRF），再显式通过 `SecurityContextRepository` 保存身份；注册不自动登录，退出由框架 LogoutHandler 清理当前会话。
 - CSRF 始终启用。前端读取 `XSRF-TOKEN` Cookie，发送 `X-XSRF-TOKEN` 请求头；请求属性仍保留 XOR 处理，参考 [Spring Security 6.5 SPA CSRF](https://docs.spring.io/spring-security/reference/6.5/servlet/exploits/csrf.html#csrf-integration-javascript-spa)。CSRF Cookie 可由 JavaScript 读取，登录 Session Cookie 继续使用 HttpOnly，两者用途不同。
@@ -81,7 +83,13 @@ Mapper 是模块内部的数据访问能力，不能替代业务 Service。状�
 - 资料更新和改密先取得账户行锁再检查登录版本；改密在同一事务中保存哈希、递增 `auth_version`，提交后退出当前会话。会话过滤器在后续请求中核对数据库版本并清理旧会话；不维护额外会话索引。
 - 首次创建管理员时在受保护的外部配置中填写 `JOYLINK_ADMIN_USERNAME/PASSWORD/EMAIL`。已有管理员不会被重置，普通注册不能取得管理员角色；首次创建后清除初始化配置。没有配置时不创建任何默认账号。
 
-本轮覆盖 FR-AUTH 的后端账户基础部分，地址簿和前端表单尚未实现；当前旧前端不能直接使用新接口完成登录和业务请求。
+账户接口覆盖 FR-AUTH 的后端基础部分；前端表单尚未替换，当前旧前端不能直接使用新接口完成登录和业务请求。
+
+## 地址、目录与库存
+
+- [地址管理](../docs/design/address-api.md)：顾客维护本人多条地址；管理员不能读取顾客完整地址簿。写入先锁账户、核对会话版本，再锁地址，成功操作与日志一起提交；日志不保存收件信息。覆盖 FR-ADDR-01/03，FR-ADDR-02 的订单快照仍待订单模块实现。
+- [目录与库存](../docs/design/catalog-and-inventory-api.md)：公开列表、详情与筛选；管理员维护分类、游戏和总库存。游戏仅下架、分类仅为空时可删除，可租量由总量减占用量得到。内部库存占用、释放必须加入调用方事务，使用按编号排序的原子条件更新。对应 FR-CAT-01/02/04/06/08 及 FR-CAT-07 的底层库存检查，租赁车、建单与幂等仍待订单模块实现。
+- [操作记录](../docs/design/operation-log-service.md)：地址和目录管理已接入，数据库生成记录编号和记录时间。写入故障向上传播，使业务事务回滚；没有另起事务或吞掉异常。
 
 ## 调度与邮件
 
@@ -110,7 +118,7 @@ bash backend/test-mysql.sh
 
 上面的命令从仓库根目录执行。脚本创建随机本机端口、tmpfs 存储的一次性 MySQL 8.4 容器，仅替换正式 SQL 的数据库名后初始化测试库；重复加载目录 fixture 并核对其不重置库存，然后执行 `mvn -B -ntp clean verify`。退出时删除该临时容器，不触碰现有数据卷。
 
-真实连接配置测试使用 `JOYLINK_TEST_DB_URL=jdbc:mysql://127.0.0.1:<端口>/joylink_config_test`；持久层与账户业务测试使用 `JOYLINK_PERSISTENCE_TEST_DB_URL=jdbc:mysql://127.0.0.1:<端口>/joylink_persistence_test`。两者共享 `JOYLINK_TEST_DB_USERNAME/PASSWORD`，覆盖连接隔离、UTC、12 表映射、联合主键、UUID/JSON/枚举、DECIMAL/微秒时间、分页、外键、唯一键和 CHECK。持久层测试数据逐例回滚；账户测试通过真实提交验证注册、会话、改密并发与回滚，仅使用一次性测试库。
+真实连接配置测试使用 `JOYLINK_TEST_DB_URL=jdbc:mysql://127.0.0.1:<端口>/joylink_config_test`；持久层及业务测试使用 `JOYLINK_PERSISTENCE_TEST_DB_URL=jdbc:mysql://127.0.0.1:<端口>/joylink_persistence_test`。两者共享 `JOYLINK_TEST_DB_USERNAME/PASSWORD`，覆盖连接隔离、UTC、12 表映射、联合主键、UUID/JSON/枚举、DECIMAL/微秒时间、分页、外键、唯一键和 CHECK。业务测试还验证认证、地址归属、日志同事务、目录权限和库存并发；真实提交和回滚仅使用一次性测试库。
 
 打包后，通过外部配置提供目标数据库连接，再启动：
 
