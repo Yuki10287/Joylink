@@ -11,12 +11,14 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.exc.InvalidFormatException;
-import com.joylink.notification.MailProperties;
 import com.joylink.account.mapper.AccountMapper;
-import com.joylink.account.AddressService;
 import com.joylink.account.security.AccountUserDetailsService;
-import com.joylink.catalog.CatalogService;
-import com.joylink.catalog.InventoryService;
+import com.joylink.account.service.AddressService;
+import com.joylink.catalog.service.CatalogService;
+import com.joylink.catalog.service.InventoryService;
+import com.joylink.notification.MailProperties;
+import com.joylink.order.service.CartService;
+import com.joylink.order.service.OrderService;
 import com.joylink.shared.audit.OperationLogService;
 import jakarta.servlet.http.Cookie;
 import java.time.Clock;
@@ -41,8 +43,8 @@ import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.User;
+import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.provisioning.InMemoryUserDetailsManager;
 import org.springframework.security.web.authentication.session.SessionAuthenticationStrategy;
@@ -61,7 +63,8 @@ import org.springframework.web.bind.annotation.RestController;
 @ActiveProfiles("test")
 @AutoConfigureMockMvc
 @Import(InfrastructureConfigurationTests.ProbeController.class)
-@MockitoBean(types = {AddressService.class, CatalogService.class, InventoryService.class, OperationLogService.class})
+@MockitoBean(types = {AddressService.class, CatalogService.class, InventoryService.class, OperationLogService.class,
+        CartService.class, OrderService.class})
 class InfrastructureConfigurationTests {
     @MockitoBean AccountMapper accounts;
     @Autowired MockMvc mvc;
@@ -85,7 +88,11 @@ class InfrastructureConfigurationTests {
                 .andExpect(jsonPath("$.components.schemas.AddressView.properties.id.type").value("string"))
                 .andExpect(jsonPath("$.components.schemas.CategoryView.properties.id.type").value("string"))
                 .andExpect(jsonPath("$.components.schemas.GameView.properties.id.type").value("string"))
-                .andExpect(jsonPath("$.components.schemas.GameView.properties.dailyRent.type").value("string"));
+                .andExpect(jsonPath("$.components.schemas.GameView.properties.dailyRent.type").value("string"))
+                .andExpect(jsonPath("$.components.schemas.OrderView.properties.id.type").value("string"))
+                .andExpect(jsonPath("$.components.schemas.OrderView.properties.totalAmount.type").value("string"))
+                .andExpect(jsonPath("$.components.schemas.CheckoutRequest.properties.gameIds.items.type").value("string"))
+                .andExpect(jsonPath("$.components.schemas.CheckoutRequest.properties.addressId.type").value("string"));
     }
 
     @Test

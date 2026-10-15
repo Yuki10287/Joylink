@@ -1,8 +1,9 @@
-package com.joylink.catalog;
+package com.joylink.catalog.controller;
 
 import com.joylink.catalog.dto.CategoryView;
 import com.joylink.catalog.dto.GameQuery;
 import com.joylink.catalog.dto.GameView;
+import com.joylink.catalog.service.CatalogService;
 import com.joylink.shared.web.RequestIdFilter;
 import com.joylink.shared.web.response.ApiResponse;
 import com.joylink.shared.web.response.PageResult;

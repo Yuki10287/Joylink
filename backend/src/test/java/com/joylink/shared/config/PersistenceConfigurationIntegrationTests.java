@@ -5,9 +5,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.joylink.account.mapper.AccountMapper;
-import com.joylink.account.AddressService;
-import com.joylink.catalog.CatalogService;
-import com.joylink.catalog.InventoryService;
+import com.joylink.account.service.AddressService;
+import com.joylink.catalog.service.CatalogService;
+import com.joylink.catalog.service.InventoryService;
+import com.joylink.order.service.CartService;
+import com.joylink.order.service.OrderService;
 import com.joylink.shared.audit.OperationLogService;
 import java.sql.Connection;
 import javax.sql.DataSource;
@@ -35,7 +37,8 @@ import org.springframework.transaction.support.TransactionTemplate;
         "spring.datasource.password=${JOYLINK_TEST_DB_PASSWORD:}"
 })
 @Import(PersistenceConfigurationIntegrationTests.MapperConfiguration.class)
-@MockitoBean(types = {AddressService.class, CatalogService.class, InventoryService.class, OperationLogService.class})
+@MockitoBean(types = {AddressService.class, CatalogService.class, InventoryService.class, OperationLogService.class,
+        CartService.class, OrderService.class})
 class PersistenceConfigurationIntegrationTests {
     @MockitoBean AccountMapper accounts;
     @Autowired DataSource dataSource;

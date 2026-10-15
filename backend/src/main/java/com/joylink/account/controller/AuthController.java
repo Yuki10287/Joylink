@@ -1,9 +1,10 @@
-package com.joylink.account;
+package com.joylink.account.controller;
 
 import com.joylink.account.dto.AccountProfile;
 import com.joylink.account.dto.LoginRequest;
 import com.joylink.account.dto.RegisterRequest;
 import com.joylink.account.security.AccountPrincipal;
+import com.joylink.account.service.AccountService;
 import com.joylink.shared.web.RequestIdFilter;
 import com.joylink.shared.web.response.ApiResponse;
 import jakarta.servlet.http.HttpServletRequest;

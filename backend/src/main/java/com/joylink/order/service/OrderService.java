@@ -1,0 +1,25 @@
+package com.joylink.order.service;
+
+import com.joylink.order.dto.CheckoutRequest;
+import com.joylink.order.dto.ConfirmationView;
+import com.joylink.order.dto.CreateOrderRequest;
+import com.joylink.order.dto.OrderQuery;
+import com.joylink.order.dto.OrderSummary;
+import com.joylink.order.dto.OrderView;
+import com.joylink.shared.web.response.PageResult;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotNull;
+import java.util.UUID;
+
+public interface OrderService {
+    ConfirmationView confirm(long customerId, long authVersion, @NotNull UUID key, @Valid CheckoutRequest request);
+    ConfirmationView getConfirmation(long customerId, @NotNull UUID key);
+    OrderView create(long customerId, long authVersion, @Valid CreateOrderRequest request);
+    OrderView pay(long customerId, long authVersion, long orderId);
+    OrderView cancel(long customerId, long authVersion, long orderId);
+    PageResult<OrderSummary> list(long customerId, @Valid OrderQuery query);
+    OrderView get(long customerId, long orderId);
+    PageResult<OrderSummary> listForAdmin(@Valid OrderQuery query);
+    OrderView getForAdmin(long orderId);
+    void cancelExpiredOrders();
+}

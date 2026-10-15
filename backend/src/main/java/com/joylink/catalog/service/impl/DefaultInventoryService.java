@@ -1,10 +1,12 @@
-package com.joylink.catalog;
+package com.joylink.catalog.service.impl;
 
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
+import com.joylink.catalog.CategoryChangedException;
 import com.joylink.catalog.dto.ReservedGame;
 import com.joylink.catalog.entity.Game;
 import com.joylink.catalog.mapper.CategoryMapper;
 import com.joylink.catalog.mapper.GameMapper;
+import com.joylink.catalog.service.InventoryService;
 import com.joylink.shared.error.BusinessException;
 import com.joylink.shared.error.ErrorCode;
 import java.util.List;

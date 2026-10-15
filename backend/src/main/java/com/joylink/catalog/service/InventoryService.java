@@ -1,4 +1,4 @@
-package com.joylink.catalog;
+package com.joylink.catalog.service;
 
 import com.joylink.catalog.dto.ReservedGame;
 import jakarta.validation.constraints.NotEmpty;

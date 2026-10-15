@@ -1,4 +1,4 @@
-package com.joylink.account;
+package com.joylink.account.service.impl;
 
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.joylink.account.dto.AddressRequest;
@@ -7,6 +7,7 @@ import com.joylink.account.entity.Account;
 import com.joylink.account.entity.Address;
 import com.joylink.account.mapper.AccountMapper;
 import com.joylink.account.mapper.AddressMapper;
+import com.joylink.account.service.AddressService;
 import com.joylink.shared.audit.OperationLogEntry;
 import com.joylink.shared.audit.OperationLogService;
 import com.joylink.shared.audit.enums.ActorKind;
@@ -22,6 +23,7 @@ import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
 
@@ -45,6 +47,15 @@ public class DefaultAddressService implements AddressService {
     @Override
     public AddressView get(long customerId, long addressId) {
         return AddressView.from(findOwnedAddress(customerId, addressId, false));
+    }
+
+    @Override
+    @Transactional(propagation = Propagation.MANDATORY)
+    public AddressView getForCheckout(long customerId, long addressId) {
+        var address = addresses.selectOne(Wrappers.<Address>lambdaQuery()
+                .eq(Address::getId, addressId).eq(Address::getCustomerId, customerId).last("FOR SHARE"));
+        if (address == null) throw new BusinessException(ErrorCode.RESOURCE_NOT_FOUND);
+        return AddressView.from(address);
     }
 
     @Override

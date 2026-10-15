@@ -1,20 +1,23 @@
-package com.joylink.catalog;
+package com.joylink.catalog.service.impl;
 
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.fasterxml.jackson.databind.node.JsonNodeFactory;
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import com.joylink.catalog.CategoryChangedException;
 import com.joylink.catalog.dto.CategoryRequest;
 import com.joylink.catalog.dto.CategoryView;
 import com.joylink.catalog.dto.CreateGameRequest;
 import com.joylink.catalog.dto.GameQuery;
 import com.joylink.catalog.dto.GameRequest;
 import com.joylink.catalog.dto.GameView;
+import com.joylink.catalog.dto.RentalGameView;
 import com.joylink.catalog.dto.StockRequest;
 import com.joylink.catalog.entity.Category;
 import com.joylink.catalog.entity.Game;
 import com.joylink.catalog.mapper.CategoryMapper;
 import com.joylink.catalog.mapper.GameMapper;
+import com.joylink.catalog.service.CatalogService;
 import com.joylink.shared.audit.OperationLogEntry;
 import com.joylink.shared.audit.OperationLogService;
 import com.joylink.shared.audit.enums.ActorKind;
@@ -30,8 +33,8 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
-import org.springframework.stereotype.Service;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Propagation;
@@ -48,6 +51,12 @@ public class DefaultCatalogService implements CatalogService {
     private final OperationLogService logs;
     private final Clock clock;
     private final PlatformTransactionManager transactionManager;
+
+    @Override
+    @PreAuthorize("hasRole('CUSTOMER')")
+    public List<RentalGameView> getRentalGames(List<Long> gameIds) {
+        return gameIds.isEmpty() ? List.of() : games.selectRentalGames(gameIds);
+    }
 
     @Override
     @PreAuthorize("#publicOnly or hasRole('ADMIN')")

@@ -1,18 +1,21 @@
-package com.joylink.account;
+package com.joylink.account.service.impl;
 
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
+import com.joylink.account.AccountRole;
 import com.joylink.account.dto.AccountProfile;
 import com.joylink.account.dto.ChangePasswordRequest;
 import com.joylink.account.dto.RegisterRequest;
 import com.joylink.account.dto.UpdateProfileRequest;
 import com.joylink.account.entity.Account;
 import com.joylink.account.mapper.AccountMapper;
+import com.joylink.account.service.AccountService;
 import com.joylink.shared.error.BusinessException;
 import com.joylink.shared.error.ErrorCode;
 import lombok.RequiredArgsConstructor;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 import org.springframework.validation.annotation.Validated;
@@ -67,6 +70,16 @@ public class DefaultAccountService implements AccountService {
         var account = accounts.selectOne(Wrappers.<Account>lambdaQuery()
                 .select(Account::getAuthVersion).eq(Account::getId, accountId));
         return account != null && account.getAuthVersion() == authVersion;
+    }
+
+    @Override
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void checkSessionForOperation(long accountId, long authVersion) {
+        var account = accounts.selectOne(Wrappers.<Account>lambdaQuery()
+                .select(Account::getAuthVersion).eq(Account::getId, accountId).last("FOR SHARE"));
+        if (account == null || account.getAuthVersion() != authVersion) {
+            throw new BusinessException(ErrorCode.AUTHENTICATION_REQUIRED);
+        }
     }
 
     @Override

@@ -1,6 +1,6 @@
 package com.joylink.account.security;
 
-import com.joylink.account.AccountService;
+import com.joylink.account.service.AccountService;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;

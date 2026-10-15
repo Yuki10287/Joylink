@@ -15,9 +15,11 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.annotation.JsonSerialize;
 import com.fasterxml.jackson.databind.ser.std.ToStringSerializer;
 import com.joylink.account.mapper.AccountMapper;
-import com.joylink.account.AddressService;
-import com.joylink.catalog.CatalogService;
-import com.joylink.catalog.InventoryService;
+import com.joylink.account.service.AddressService;
+import com.joylink.catalog.service.CatalogService;
+import com.joylink.catalog.service.InventoryService;
+import com.joylink.order.service.CartService;
+import com.joylink.order.service.OrderService;
 import com.joylink.shared.audit.OperationLogService;
 import com.joylink.shared.error.BusinessException;
 import com.joylink.shared.error.ErrorCode;
@@ -27,8 +29,8 @@ import com.joylink.shared.web.response.ApiResponse;
 import com.joylink.shared.web.response.PageResult;
 import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
-import jakarta.validation.Valid;
 import jakarta.validation.ConstraintViolationException;
+import jakarta.validation.Valid;
 import jakarta.validation.Validator;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.Min;
@@ -89,7 +91,8 @@ import org.springframework.web.server.ResponseStatusException;
 @AutoConfigureMockMvc
 @Import(ResponseInfrastructureTests.ProbeController.class)
 @ExtendWith(OutputCaptureExtension.class)
-@MockitoBean(types = {AddressService.class, CatalogService.class, InventoryService.class, OperationLogService.class})
+@MockitoBean(types = {AddressService.class, CatalogService.class, InventoryService.class, OperationLogService.class,
+        CartService.class, OrderService.class})
 class ResponseInfrastructureTests {
     @MockitoBean AccountMapper accounts;
     private static final String ROOT = "/__response-test";

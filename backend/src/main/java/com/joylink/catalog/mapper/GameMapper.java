@@ -8,9 +8,13 @@ import com.joylink.catalog.entity.Game;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 import org.apache.ibatis.annotations.Update;
+import com.joylink.catalog.dto.RentalGameView;
+import java.util.List;
 
 @Mapper
 public interface GameMapper extends BaseMapper<Game> {
+    List<RentalGameView> selectRentalGames(@Param("ids") List<Long> ids);
+
     IPage<GameWithCategory> selectCatalogPage(IPage<GameWithCategory> page,
                                             @Param("query") GameQuery query,
                                             @Param("publicOnly") boolean publicOnly);

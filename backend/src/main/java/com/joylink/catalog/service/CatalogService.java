@@ -1,4 +1,4 @@
-package com.joylink.catalog;
+package com.joylink.catalog.service;
 
 import com.joylink.catalog.dto.CategoryRequest;
 import com.joylink.catalog.dto.CategoryView;
@@ -6,6 +6,7 @@ import com.joylink.catalog.dto.CreateGameRequest;
 import com.joylink.catalog.dto.GameQuery;
 import com.joylink.catalog.dto.GameRequest;
 import com.joylink.catalog.dto.GameView;
+import com.joylink.catalog.dto.RentalGameView;
 import com.joylink.catalog.dto.StockRequest;
 import com.joylink.shared.web.response.PageResult;
 import jakarta.validation.Valid;
@@ -15,6 +16,8 @@ public interface CatalogService {
     List<CategoryView> listCategories(boolean publicOnly);
     PageResult<GameView> listGames(@Valid GameQuery query, boolean publicOnly);
     GameView getGame(long id, boolean publicOnly);
+    /** 租赁车保留已下架条目，返回当前可租资格供顾客调整。 */
+    List<RentalGameView> getRentalGames(List<Long> gameIds);
     CategoryView createCategory(long actorId, @Valid CategoryRequest request);
     CategoryView updateCategory(long actorId, long id, @Valid CategoryRequest request);
     void deleteCategory(long actorId, long id);

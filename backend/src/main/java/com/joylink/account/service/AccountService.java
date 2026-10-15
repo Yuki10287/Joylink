@@ -1,4 +1,4 @@
-package com.joylink.account;
+package com.joylink.account.service;
 
 import com.joylink.account.dto.AccountProfile;
 import com.joylink.account.dto.ChangePasswordRequest;
@@ -16,6 +16,9 @@ public interface AccountService {
     void changePassword(long accountId, long authVersion, @Valid ChangePasswordRequest request);
 
     boolean isSessionCurrent(long accountId, long authVersion);
+
+    /** 在调用方事务内共享锁定账户，阻止改密后的旧会话继续写入。 */
+    void checkSessionForOperation(long accountId, long authVersion);
 
     void initializeAdmin(@Valid RegisterRequest request);
 }

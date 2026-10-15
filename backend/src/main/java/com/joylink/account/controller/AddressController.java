@@ -1,8 +1,9 @@
-package com.joylink.account;
+package com.joylink.account.controller;
 
 import com.joylink.account.dto.AddressRequest;
 import com.joylink.account.dto.AddressView;
 import com.joylink.account.security.AccountPrincipal;
+import com.joylink.account.service.AddressService;
 import com.joylink.shared.web.RequestIdFilter;
 import com.joylink.shared.web.response.ApiResponse;
 import jakarta.servlet.http.HttpServletRequest;

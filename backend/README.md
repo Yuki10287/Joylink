@@ -1,12 +1,19 @@
 # JoyLink 后端
 
-当前分支已建立 Spring Boot 基础配置、统一响应与异常、目标 12 表的 Entity/Mapper，以及认证、账户、本人地址管理、目录与库存服务。已提供同事务追加的操作记录；订单、通知及运营查询的业务服务尚未实现，当前不能完成租赁业务。
+当前分支已建立 Spring Boot 基础配置、统一响应与异常、目标 12 表的 Entity/Mapper，以及认证、账户、本人地址管理、目录与库存服务。订单模块已实现租赁车、确认内容绑定、建单与库存预占、模拟支付、取消与模拟退款、超时取消及顾客/管理员订单查询，并接入同事务操作记录。发货、收货、归还、通知及运营查询仍未实现，当前尚不能完成全部租赁流程。
 
 业务依据为 [SRS](../docs/requirements/srs.md)和[验收场景](../docs/requirements/acceptance.md)，技术与事务依据为[系统架构](../docs/design/system-architecture.md)、[数据库设计](../docs/design/database-transactions.md)及[编码约束](../docs/reviews/coding-constraints.md)。
 
 ## 包与配置
 
-根包为 `com.joylink`，保留 `account`、`catalog`、`order`、`notification`、`operations` 五个业务包和 `shared` 共用包。模块内保持浅层结构，已有多个同类文件时集中归组：账户、目录、订单和通知使用 `entity`、`mapper`；多个枚举按归属放入 `order.enums`、`notification.enums`、`shared.audit.enums`。订单 JSON 值对象与实体放在一起，不为一个 record 建单独的 DTO 包。共用配置集中在 `shared.config`，操作记录实体及 Mapper 放在 `shared.audit`。单独的 `AccountRole`、`MailProperties`、`UuidBinaryTypeHandler` 留在所属包，不为它们各建一层。测试目录与被测范围对应，空模块保留 `.gitkeep`。自定义 SQL 在确有需要时放入 `src/main/resources/mapper/`。
+根包为 `com.joylink`，保留 `account`、`catalog`、`order`、`notification`、`operations` 五个业务包和 `shared` 共用包。模块内按实际存在的同类文件归组，子包内部保持扁平：
+
+- `account`、`catalog`、`order` 的 HTTP 入口集中在各自的 `controller` 包；业务接口放在 `service`，实现类放在 `service.impl`。
+- 多个请求与响应放在 `dto`，实体和持久化 JSON 值对象放在 `entity`，持久化接口放在 `mapper`。
+- 多个枚举按归属放入 `order.enums`、`notification.enums`、`shared.audit.enums`；单独的 `AccountRole` 留在账户模块根包。
+- `AdminInitializer`、`CategoryChangedException`、`OrderDeadlineTask`、`MailProperties` 等单独类型留在所属模块根包。共用配置集中在 `shared.config`，操作记录能力集中在 `shared.audit`。
+
+测试按业务模块或共用能力组织。空模块保留 `.gitkeep`，自定义 SQL 在确有需要时放入 `src/main/resources/mapper/`。
 
 | 位置 | 已提供的配置 / Bean |
 | --- | --- |
@@ -68,11 +75,11 @@ Mapper 是模块内部的数据访问能力，不能替代业务 Service。地�
 - 程序异常日志在 `GlobalExceptionHandler` 中记录，与数据库 `operation_log` 无关。数据库操作记录由 `OperationLogService` 统一追加并加入相应业务事务，见[操作记录服务](../docs/design/operation-log-service.md)。
 - 响应 DTO 的 BIGINT 编号显式使用 Jackson `ToStringSerializer`；金额使用 `MoneySerializer`（不允许静默舍入），数据库 UTC `LocalDateTime` 使用 `UtcDateTimeSerializer`。这些转换不全局修改 ObjectMapper，分页计数、持久化 JSON 和框架元数据保持原类型。后续具体 DTO 的 OpenAPI schema 同步声明实际字符串类型。
 
-所有验证用探针接口和模拟故障过滤器只存在于 `src/test`，不进入应用 JAR。账户接口已使用上述统一结构，旧前端请求层尚未替换；订单幂等和状态迁移语义仍在后续业务切片中验证。
+所有验证用探针接口和模拟故障过滤器只存在于 `src/test`，不进入应用 JAR。当前业务接口使用上述统一结构，旧前端请求层尚未替换。
 
 ## 认证与账户
 
-接口与输入字段见[认证与账户基础接口](../docs/design/auth-and-account-api.md)。Controller、Service 接口与实现、管理员初始化留在 `account` 根包；多个请求/响应类型归入 `dto`，身份、数据库用户查询与会话版本检查归入 `security`。
+接口与输入字段见[认证与账户基础接口](../docs/design/auth-and-account-api.md)。HTTP 入口放在 `account.controller`，业务接口放在 `account.service`，实现类放在 `account.service.impl`；管理员初始化留在 `account` 根包。多个请求/响应类型归入 `dto`，身份、数据库用户查询与会话版本检查归入 `security`。
 
 - 健康检查 `/actuator/health` 可供容器内部探针访问；入口 Nginx 拒绝代理 Actuator。开发联调允许 GET OpenAPI/Swagger 路径；业务公开路径为获取 CSRF Cookie、注册、登录，以及 GET 分类、游戏列表和游戏详情，其他请求默认要求认证。
 - 不启用默认表单登录、HTTP Basic、默认退出接口或请求缓存。认证管理器使用 `DaoAuthenticationProvider`、数据库 `UserDetailsService` 与 BCrypt，不生成默认用户。
@@ -87,9 +94,10 @@ Mapper 是模块内部的数据访问能力，不能替代业务 Service。地�
 
 ## 地址、目录与库存
 
-- [地址管理](../docs/design/address-api.md)：顾客维护本人多条地址；管理员不能读取顾客完整地址簿。写入先锁账户、核对会话版本，再锁地址，成功操作与日志一起提交；日志不保存收件信息。覆盖 FR-ADDR-01/03，FR-ADDR-02 的订单快照仍待订单模块实现。
-- [目录与库存](../docs/design/catalog-and-inventory-api.md)：公开列表、详情与筛选；管理员维护分类、游戏和总库存。游戏仅下架、分类仅为空时可删除，可租量由总量减占用量得到。内部库存占用、释放必须加入调用方事务，使用按编号排序的原子条件更新。对应 FR-CAT-01/02/04/06/08 及 FR-CAT-07 的底层库存检查，租赁车、建单与幂等仍待订单模块实现。
-- [操作记录](../docs/design/operation-log-service.md)：地址和目录管理已接入，数据库生成记录编号和记录时间。写入故障向上传播，使业务事务回滚；没有另起事务或吞掉异常。
+- [地址管理](../docs/design/address-api.md)：顾客维护本人多条地址；管理员不能读取顾客完整地址簿。写入先锁账户、核对会话版本，再锁地址，成功操作与日志一起提交。建单经公开接口共享锁定本人地址并取得快照，后续改址或删址不修改原订单。
+- [目录与库存](../docs/design/catalog-and-inventory-api.md)：公开列表、详情与筛选；管理员维护分类、游戏和总库存。游戏仅下架、分类仅为空时可删除，可租量由总量减占用量得到。内部库存占用、释放加入调用方事务，使用按编号排序的原子条件更新。
+- [订单与租赁车](../docs/design/checkout-and-order-api.md)：确认绑定、全单预占、价格与地址快照、模拟支付、主动/到期取消及订单查询。订单服务协调事务和幂等，普通查询使用 Wrapper，期限判断在取得行锁后读取数据库时间。
+- [操作记录](../docs/design/operation-log-service.md)：地址、目录和订单已接入。成功日志同业务提交；订单事务回滚后的拒绝或失败记录，由订单服务另开短事务调用共用日志接口。
 
 ## 调度与邮件
 
@@ -97,7 +105,7 @@ Mapper 是模块内部的数据访问能力，不能替代业务 Service。地�
 
 应用关闭时停止接收新任务、取消尚未执行的延迟任务，并通过 Spring 生命周期等待正在执行的任务结束；期限与待办由数据库恢复。当前停机等待配置为 20 秒，强制终止仍不在邮件恢复承诺内。UTC Clock 用于记录服务端调用时间，不能替代“取得业务锁后读取数据库时间”的订单期限规则。
 
-当前没有定时业务方法、邮件领取逻辑或实际发信；SMTP 调用、结果事务与失败重试仍由通知模块实现。
+订单侧已通过 `OrderDeadlineTask` 默认每 10 秒扫描到期待支付订单，每批最多 100 条、每单独立事务；支付入口另在锁内检查期限。邮件领取、SMTP 调用、结果事务与失败重试仍待通知模块实现。
 
 ## 验证与启动
 
@@ -116,9 +124,9 @@ bash backend/test-mysql.sh
 # 本地依赖已缓存时可追加 -o
 ```
 
-上面的命令从仓库根目录执行。脚本创建随机本机端口、tmpfs 存储的一次性 MySQL 8.4 容器，仅替换正式 SQL 的数据库名后初始化测试库；重复加载目录 fixture 并核对其不重置库存，然后执行 `mvn -B -ntp clean verify`。退出时删除该临时容器，不触碰现有数据卷。
+上面的命令从仓库根目录执行。脚本创建随机本机端口、tmpfs 存储的一次性 MySQL 8.4 容器，仅替换正式 SQL 的数据库名后初始化测试库；重复加载目录 fixture 并核对其不重置库存，然后执行 `mvn -B -ntp clean verify`。普通测试关闭到期扫描，专门的调度测试单独启用并在结束后关闭上下文。退出时删除该临时容器，不触碰现有数据卷。
 
-真实连接配置测试使用 `JOYLINK_TEST_DB_URL=jdbc:mysql://127.0.0.1:<端口>/joylink_config_test`；持久层及业务测试使用 `JOYLINK_PERSISTENCE_TEST_DB_URL=jdbc:mysql://127.0.0.1:<端口>/joylink_persistence_test`。两者共享 `JOYLINK_TEST_DB_USERNAME/PASSWORD`，覆盖连接隔离、UTC、12 表映射、联合主键、UUID/JSON/枚举、DECIMAL/微秒时间、分页、外键、唯一键和 CHECK。业务测试还验证认证、地址归属、日志同事务、目录权限和库存并发；真实提交和回滚仅使用一次性测试库。
+真实连接配置测试使用 `JOYLINK_TEST_DB_URL=jdbc:mysql://127.0.0.1:<端口>/joylink_config_test`；持久层及业务测试使用 `JOYLINK_PERSISTENCE_TEST_DB_URL=jdbc:mysql://127.0.0.1:<端口>/joylink_persistence_test`。两者共享 `JOYLINK_TEST_DB_USERNAME/PASSWORD`，覆盖连接隔离、UTC、12 表映射、联合主键、UUID/JSON/枚举、DECIMAL/微秒时间、分页、外键、唯一键和 CHECK。业务测试还验证认证、地址归属、日志同事务、目录权限、订单快照、幂等、库存并发、支付取消竞争和到期调度；真实提交和回滚仅使用一次性测试库。
 
 打包后，通过外部配置提供目标数据库连接，再启动：
 

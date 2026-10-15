@@ -18,6 +18,7 @@
 | [认证与账户基础接口](design/auth-and-account-api.md) | 注册、登录、退出、本人资料、改密、CSRF、会话版本与管理员初始化。 |
 | [地址管理接口](design/address-api.md) | 本人多地址维护、字段校验、归属与操作记录。 |
 | [目录与库存接口](design/catalog-and-inventory-api.md) | 公开目录、分类和游戏管理、总库存调整及内部占用与释放。 |
+| [租赁车、下单与支付取消接口](design/checkout-and-order-api.md) | 确认内容绑定、建单快照、模拟支付、取消、到期扫描与订单查询。 |
 | [操作记录服务](design/operation-log-service.md) | 业务事务内追加记录、调用字段与隐私边界。 |
 
 ## 运行说明
