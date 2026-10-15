@@ -20,12 +20,18 @@
 
 记录编号和 `recordedAt` 由数据库生成。服务使用 Jakarta Validation 校验必填项和编号，检查操作者与编号匹配、详情为对象；已约定的 `ORDER_STATE_CHANGED` 要求订单编号、成功结果和 `from_status`、`to_status`、`reason`，实际状态迁移是否合法仍由订单服务负责。数据库继续执行已有 FK 和 CHECK 约束。
 
-## 已接入操作与隐私
+## 操作范围与隐私
+
+邮件部分按 DEC-040 与数据库设计 §2.5/6.3 更新；现有 SMTP 实现及对应枚举、测试尚待同步。
 
 - 地址新增、修改、删除：`ADDRESS_CREATED`、`ADDRESS_UPDATED`、`ADDRESS_DELETED`。只记录操作者、地址编号、动作、结果和时间，不复制收件人、电话及完整地址。
 - 分类新增、修改、删除：`CATEGORY_CREATED`、`CATEGORY_UPDATED`、`CATEGORY_DELETED`。
 - 游戏新增、修改、总库存调整：`GAME_CREATED`、`GAME_UPDATED`、`GAME_STOCK_CHANGED`。总库存调整记录目标总量和当时占用量。
-- 订单创建、支付和取消的实际迁移：`ORDER_STATE_CHANGED`，包含原状态、新状态、原因及适用的库存、支付和退款信息。回滚后的尝试使用 `ORDER_CREATE/ORDER_PAY/ORDER_CANCEL` 配合 `REJECTED/FAILED`，只记录受控错误码。
+- 订单创建、支付、取消、发货、收货、提交归还及完成的实际迁移：`ORDER_STATE_CHANGED`，包含原状态、新状态、原因及适用的库存、支付和退款信息。回滚后的尝试使用 `ORDER_CREATE/ORDER_PAY/ORDER_CANCEL/ORDER_SHIP/ORDER_RECEIVE/ORDER_RETURN/ORDER_COMPLETE` 配合 `REJECTED/FAILED`，只记录受控错误码。
+- 邮件 API 提交与查询：分别用 `SHIPMENT_MAIL_ATTEMPT`、`SHIPMENT_MAIL_QUERY` 记录实际调用，关联通知和 `mail_attempt` 编号，包含开始/结束时间、实际返回状态及受控失败原因。成功取得平台邮件状态记操作 `SUCCESS`，邮件状态另行记录，不能把 `queued` 或查询成功写成邮件已送达。提交被明确拒绝记 `REJECTED`，通信或查询失败记 `FAILED`；查询及原请求核实失败不能据此把邮件改成失败。结果更新与日志同事务保存。实际重复调用照实记录，但不新增发送请求，不记录平台内部重试。
+- 管理员手动重试：仅在新发送请求登记成功时追加 `SHIPMENT_MAIL_RETRY`，关联原失败请求和新请求编号；`SUCCESS` 表示登记成功，不表示邮件发送完成。重复旧请求只返回原记录，不重复追加。邮件历史仅追加，不复制邮箱、正文、API 密钥或原始错误响应。
+
+自动收货事件的 `occurredAt` 使用首次发货加 72 小时的原生效时间，`recordedAt` 仍为实际入库时间；用户请求触发已到期收货时，操作者记为系统，来源保留为请求。
 
 新动作随实际业务加入所属枚举，不预建全部未来操作。业务成功才追加成功记录；订单状态不变的幂等重放不追加成功迁移记录。库存预占和释放由订单事务协调，库存变化合入对应订单事件。
 

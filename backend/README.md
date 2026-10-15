@@ -4,6 +4,15 @@
 
 业务依据为 [SRS](../docs/requirements/srs.md)和[验收场景](../docs/requirements/acceptance.md)，技术与事务依据为[系统架构](../docs/design/system-architecture.md)、[数据库设计](../docs/design/database-transactions.md)及[编码约束](../docs/reviews/coding-constraints.md)。
 
+## 接口文档
+
+HTTP 接口文档由 Springdoc 根据 Controller、DTO、校验约束及必要的 OpenAPI 注解生成，不另行维护 Markdown 接口清单。后端启动后访问：
+
+- Swagger UI：`/swagger-ui/index.html`。
+- OpenAPI JSON：`/v3/api-docs`。
+
+接口变更随代码更新；对框架不能推断的字段格式、权限或错误响应，补充必要注解并核对生成结果。
+
 ## 包与配置
 
 根包为 `com.joylink`，保留 `account`、`catalog`、`order`、`notification`、`operations` 五个业务包和 `shared` 共用包。模块内按实际存在的同类文件归组，子包内部保持扁平：
@@ -79,7 +88,7 @@ Mapper 是模块内部的数据访问能力，不能替代业务 Service。地�
 
 ## 认证与账户
 
-接口与输入字段见[认证与账户基础接口](../docs/design/auth-and-account-api.md)。HTTP 入口放在 `account.controller`，业务接口放在 `account.service`，实现类放在 `account.service.impl`；管理员初始化留在 `account` 根包。多个请求/响应类型归入 `dto`，身份、数据库用户查询与会话版本检查归入 `security`。
+HTTP 入口放在 `account.controller`，业务接口放在 `account.service`，实现类放在 `account.service.impl`；管理员初始化留在 `account` 根包。多个请求/响应类型归入 `dto`，身份、数据库用户查询与会话版本检查归入 `security`。
 
 - 健康检查 `/actuator/health` 可供容器内部探针访问；入口 Nginx 拒绝代理 Actuator。开发联调允许 GET OpenAPI/Swagger 路径；业务公开路径为获取 CSRF Cookie、注册、登录，以及 GET 分类、游戏列表和游戏详情，其他请求默认要求认证。
 - 不启用默认表单登录、HTTP Basic、默认退出接口或请求缓存。认证管理器使用 `DaoAuthenticationProvider`、数据库 `UserDetailsService` 与 BCrypt，不生成默认用户。
@@ -94,9 +103,9 @@ Mapper 是模块内部的数据访问能力，不能替代业务 Service。地�
 
 ## 地址、目录与库存
 
-- [地址管理](../docs/design/address-api.md)：顾客维护本人多条地址；管理员不能读取顾客完整地址簿。写入先锁账户、核对会话版本，再锁地址，成功操作与日志一起提交。建单经公开接口共享锁定本人地址并取得快照，后续改址或删址不修改原订单。
-- [目录与库存](../docs/design/catalog-and-inventory-api.md)：公开列表、详情与筛选；管理员维护分类、游戏和总库存。游戏仅下架、分类仅为空时可删除，可租量由总量减占用量得到。内部库存占用、释放加入调用方事务，使用按编号排序的原子条件更新。
-- [订单与租赁车](../docs/design/checkout-and-order-api.md)：确认绑定、全单预占、价格与地址快照、模拟支付、主动/到期取消及订单查询。订单服务协调事务和幂等，普通查询使用 Wrapper，期限判断在取得行锁后读取数据库时间。
+- 地址管理：顾客维护本人多条地址；管理员不能读取顾客完整地址簿。写入先锁账户、核对会话版本，再锁地址，成功操作与日志一起提交。建单经公开接口共享锁定本人地址并取得快照，后续改址或删址不修改原订单。
+- 目录与库存：公开列表、详情与筛选；管理员维护分类、游戏和总库存。游戏仅下架、分类仅为空时可删除，可租量由总量减占用量得到。内部库存占用、释放加入调用方事务，使用按编号排序的原子条件更新。
+- 订单与租赁车：确认绑定、全单预占、价格与地址快照、模拟支付、主动/到期取消及订单查询。订单服务协调事务和幂等，普通查询使用 Wrapper，期限判断在取得行锁后读取数据库时间。
 - [操作记录](../docs/design/operation-log-service.md)：地址、目录和订单已接入。成功日志同业务提交；订单事务回滚后的拒绝或失败记录，由订单服务另开短事务调用共用日志接口。
 
 ## 调度与邮件
@@ -106,6 +115,8 @@ Mapper 是模块内部的数据访问能力，不能替代业务 Service。地�
 应用关闭时停止接收新任务、取消尚未执行的延迟任务，并通过 Spring 生命周期等待正在执行的任务结束；期限与待办由数据库恢复。当前停机等待配置为 20 秒，强制终止仍不在邮件恢复承诺内。UTC Clock 用于记录服务端调用时间，不能替代“取得业务锁后读取数据库时间”的订单期限规则。
 
 订单侧已通过 `OrderDeadlineTask` 默认每 10 秒扫描到期待支付订单，每批最多 100 条、每单独立事务；支付入口另在锁内检查期限。邮件领取、SMTP 调用、结果事务与失败重试仍待通知模块实现。
+
+邮件模块正在按[系统架构 §5.2](../docs/design/system-architecture.md#52-邮件-api-接入与人工操作)改为 HTTP API 与管理员手动重试，现有 SMTP 调度、配置和测试尚未同步完成。
 
 ## 验证与启动
 

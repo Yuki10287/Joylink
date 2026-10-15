@@ -4,9 +4,9 @@
 
 | 文档 | 用途 |
 | --- | --- |
-| [需求基线 1.0](requirements.md) | 项目目标、范围和核心规则。 |
-| [SRS 1.0](requirements/srs.md) | 开发与测试的行为依据。 |
-| [验收场景 1.0](requirements/acceptance.md) | 具体测试场景及预期结果。 |
+| [需求基线 1.1](requirements.md) | 项目目标、范围和核心规则。 |
+| [SRS 1.1](requirements/srs.md) | 开发与测试的行为依据。 |
+| [验收场景 1.1](requirements/acceptance.md) | 具体测试场景及预期结果。 |
 | [配套事项与决策索引](requirements/open-questions.md) | 交付准备、需求追溯和编号管理。 |
 
 ## 系统设计
@@ -14,12 +14,11 @@
 | 文档 | 用途 |
 | --- | --- |
 | [系统架构设计](design/system-architecture.md) | 总体架构与技术选型，含安全、后台任务、部署拓扑及 ADR。 |
+| [数据库模型、事务与并发设计](design/database-transactions.md) | 12 表模型、数据归属、事务、锁与幂等规则。 |
 | [公共响应与异常规范](design/response-and-error-contract.md) | 响应字段、分页、错误码、字段校验提示及异常处理范围；不包含具体 API 设计。 |
-| [认证与账户基础接口](design/auth-and-account-api.md) | 注册、登录、退出、本人资料、改密、CSRF、会话版本与管理员初始化。 |
-| [地址管理接口](design/address-api.md) | 本人多地址维护、字段校验、归属与操作记录。 |
-| [目录与库存接口](design/catalog-and-inventory-api.md) | 公开目录、分类和游戏管理、总库存调整及内部占用与释放。 |
-| [租赁车、下单与支付取消接口](design/checkout-and-order-api.md) | 确认内容绑定、建单快照、模拟支付、取消、到期扫描与订单查询。 |
 | [操作记录服务](design/operation-log-service.md) | 业务事务内追加记录、调用字段与隐私边界。 |
+
+HTTP 接口文档由 Springdoc 从代码生成 OpenAPI，通过 Swagger UI 查看；不另行维护 Markdown 接口清单。访问入口见[后端接口文档说明](../backend/README.md#接口文档)。
 
 ## 运行说明
 
@@ -28,7 +27,7 @@
 - [前端](../frontend/README.md)
 - [数据库初始化与演示数据](../deploy/mysql/README.md)
 
-运行说明随对应代码维护，业务行为按 SRS 1.0 实现和验收。
+运行说明随对应代码维护，业务行为按 SRS 1.1 实现和验收。
 
 ## 验证记录
 

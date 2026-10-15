@@ -19,7 +19,7 @@
 - 后端：Java 17、Spring Boot 3.x、Spring MVC、Maven、Spring Security、MyBatis-Plus；REST/JSON API 及 Springdoc OpenAPI。使用成熟框架能力，复杂 SQL 按实际需要保留。
 - 认证：Spring Security + Servlet 原生内存 `HttpSession`/Cookie + BCrypt + CSRF 防护；权限、对象归属和状态条件在服务端校验。**不得照搬旧版手工 Session/JWT 逻辑作为目标安全方案。**
 - 数据：MySQL 8.x，目标为设计文档中的**12 张表**；库存使用 `game.total_stock` / `game.occupied_stock`。不自行增加 `stock_hold`、独立 `order_history` 等表，也不未经确认改动模型。
-- 后台任务：Spring `@Scheduled` 与 MySQL 持久化的期限/任务状态；发货确认由 Spring Mail/SMTP 发送并按规定重试。SMTP 调用在数据库事务之外。
+- 后台任务：Spring `@Scheduled` 扫描 MySQL 中的支付超时与自动收货期限。发货通知通过 Spring `RestClient` 调用指定邮件 HTTP API；首次发货提交一次，后续由管理员查询、核实和手动重试，不设邮件自动重发或后台轮询。外部 HTTP 调用在数据库事务之外。
 - 部署：单实例 Spring Boot、Nginx、Docker Compose、MySQL 持久化卷；密钥走环境或受保护的外部配置。不要主动引入 Redis、JWT/OAuth2、Spring Session、Flyway、消息队列、Quartz、微服务、Kubernetes/K3s 或真实支付。
 - 以上是本版范围约束，不否认未来技术升级；任何高影响替换先列明收益、代价与迁移影响，取得明确确认后再修改。
 
@@ -28,6 +28,7 @@
 - 按架构文档保持五个业务模块：**账户与资料、目录与库存、租赁订单、发货通知、运营查询**；另有共用操作记录能力。
 - 订单模块协调跨模块事务与状态机；库存计数由目录模块维护；通知状态和发送记录由发货通知模块维护；共用操作记录负责追加日志。跨模块通过**公开业务 Service 接口**协作，不直接写其他模块的 Mapper/表。
 - Controller 负责 HTTP 边界，Service 负责业务规则和事务，Mapper 负责持久化；定时任务只触发所属业务能力，不复制状态机规则。依赖应保持单向，业务层不反向依赖 Web 层。
+- HTTP 接口文档由 Springdoc 从代码生成 OpenAPI，通过 Swagger UI 查看；不另行编写或维护 Markdown 接口清单。公共响应规范、业务规则和事务设计仍由对应设计文档维护。
 - 状态、角色、结果、错误码等有限业务取值须全链路采用类型化枚举；普通 CRUD/分页优先真正使用 MyBatis-Plus；Lombok/record 用于消除等价样板。实施细则见编码约束。
 - 不擅自增加订单状态、业务流程、页面或 API。订单历史通过当前状态、关键时间和快照展示；不凭空新增前端订单时间线。发货邮件恢复能力只承诺详细设计明确的边界。
 

@@ -2,7 +2,7 @@
 
 **版本：** 0.2 · **修订日期：** 2026-10-15
 
-依据：[SRS 1.0](../requirements/srs.md)、[验收场景](../requirements/acceptance.md)、[系统架构](system-architecture.md)、[数据库与事务设计](database-transactions.md)及[编码约束](../reviews/coding-constraints.md)。
+依据：[SRS 1.1](../requirements/srs.md)、[验收场景](../requirements/acceptance.md)、[系统架构](system-architecture.md)、[数据库与事务设计](database-transactions.md)及[编码约束](../reviews/coding-constraints.md)。
 
 本文设计业务 JSON 响应、错误码、校验详情和异常转换规则。只约定公共契约，不定义具体 API 路径、请求方法、请求 DTO、业务返回 DTO、接口权限矩阵或 Java 类结构；示例均用于说明格式。当前实施范围见[后端说明](../../backend/README.md)，业务行为仍按 SRS 和验收场景核对。
 

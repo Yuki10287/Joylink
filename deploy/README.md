@@ -56,7 +56,7 @@ docker compose logs --tail=100 frontend backend mysql nginx
 docker compose exec backend curl --fail --silent http://127.0.0.1:8080/actuator/health
 ```
 
-日常数据库查询和联调数据导入使用 IDEA 的 Database 工具：开发库连接 `localhost:3306`，测试库连接 `localhost:3307`。数据库均为 `joylink`；容器应用账号为 `joylink_app`，密码使用对应环境 `.env` 的 `MYSQL_PASSWORD`。目录演示数据由用户显式加载，重复加载不会重置已经变化的库存。详见 [数据库脚本说明](mysql/README.md)。管理员只在填写初始化配置时创建，首次成功后清除三项配置并重建后端容器；已有管理员不会被重置，详见[账户初始化](../docs/design/auth-and-account-api.md#管理员初始化)。
+日常数据库查询和联调数据导入使用 IDEA 的 Database 工具：开发库连接 `localhost:3306`，测试库连接 `localhost:3307`。数据库均为 `joylink`；容器应用账号为 `joylink_app`，密码使用对应环境 `.env` 的 `MYSQL_PASSWORD`。目录演示数据由用户显式加载，重复加载不会重置已经变化的库存。详见 [数据库脚本说明](mysql/README.md)。管理员只在填写初始化配置时创建，首次成功后清除三项配置并重建后端容器；已有管理员不会被重置，详见[后端账户与初始化说明](../backend/README.md#认证与账户)。
 
 ## 本机调试环境
 
