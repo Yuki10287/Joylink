@@ -48,6 +48,8 @@ services:
       # 对应 application.yml 中的环境变量占位符。
       JOYLINK_FORWARD_HEADERS_STRATEGY: framework
       JOYLINK_SESSION_COOKIE_SECURE: "false"
+      JOYLINK_MAIL_API_BASE: ${JOYLINK_MAIL_API_BASE:-}
+      JOYLINK_MAIL_API_KEY: ${JOYLINK_MAIL_API_KEY:-}
     depends_on:
       mysql:
         condition: service_healthy

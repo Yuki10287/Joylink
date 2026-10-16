@@ -7,6 +7,7 @@ import com.joylink.account.service.AccountService;
 import com.joylink.account.service.AddressService;
 import com.joylink.catalog.CategoryChangedException;
 import com.joylink.catalog.service.InventoryService;
+import com.joylink.notification.service.ShipmentNoticeService;
 import com.joylink.order.dto.CheckoutRequest;
 import com.joylink.order.dto.ConfirmationView;
 import com.joylink.order.dto.CreateOrderRequest;
@@ -69,6 +70,7 @@ public class DefaultOrderService implements OrderService {
     private final AccountService accounts;
     private final AddressService addresses;
     private final InventoryService inventory;
+    private final ShipmentNoticeService notices;
     private final OperationLogService logs;
     private final PlatformTransactionManager transactionManager;
     @Value("${joylink.order.transaction-attempts:3}")
@@ -247,24 +249,32 @@ public class DefaultOrderService implements OrderService {
     @Override
     @PreAuthorize("hasRole('ADMIN')")
     public OrderView ship(long adminId, long authVersion, long orderId, TrackingRequest request) {
-        return execute(ActorKind.ADMIN, adminId, OperationAction.ORDER_SHIP, orderId, () -> {
+        var shipment = execute(ActorKind.ADMIN, adminId, OperationAction.ORDER_SHIP, orderId, () -> {
             var order = findOrder(orderId, null, true);
             accounts.checkSessionForOperation(adminId, authVersion);
-            if (order.getShippedAt() != null) return view(order);
+            if (order.getShippedAt() != null) return new ShipmentResult(view(order), null);
             requireStatus(order, OrderStatus.PENDING_SHIPMENT);
+            var email = accounts.getEmailForShipment(order.getCustomerId());
             var now = orders.currentTime();
             order.setStatus(OrderStatus.SHIPPED);
             order.setShippingTracking(request.tracking());
             order.setShippedAt(now);
             order.setAutoReceiveAt(now.plusHours(72));
+            Long attemptId = null;
             if (orders.update(order, Wrappers.<RentalOrder>lambdaUpdate().eq(RentalOrder::getId, orderId)
                     .eq(RentalOrder::getStatus, OrderStatus.PENDING_SHIPMENT).isNull(RentalOrder::getShippedAt)) == 1) {
+                attemptId = notices.register(orderId, email, request.tracking(), now);
                 recordState(order, OrderStatus.PENDING_SHIPMENT, ActorKind.ADMIN, adminId, OperationSource.REQUEST,
                         "管理员发货", now, 0);
             }
-            return view(orders.selectById(orderId));
+            return new ShipmentResult(view(orders.selectById(orderId)), attemptId);
         });
+        // execute 返回时发货事务及锁已结束；邮件失败不能撤销发货。
+        if (shipment.attemptId() != null) notices.submitInitial(shipment.attemptId());
+        return shipment.order();
     }
+
+    private record ShipmentResult(OrderView order, Long attemptId) {}
 
     @Override
     @PreAuthorize("hasRole('CUSTOMER')")

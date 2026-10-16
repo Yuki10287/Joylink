@@ -73,6 +73,18 @@
 		<plugins>
 			<plugin>
 				<groupId>org.apache.maven.plugins</groupId>
+				<artifactId>maven-surefire-plugin</artifactId>
+				<configuration>
+					<!-- 自动化测试默认隔离真实邮件配置；HTTP 测试用本地动态端口覆盖。 -->
+					<systemPropertyVariables>
+						<spring.config.import></spring.config.import>
+						<joylink.mail.api-base>http://127.0.0.1:1/api</joylink.mail.api-base>
+						<joylink.mail.api-key>local-test-key</joylink.mail.api-key>
+					</systemPropertyVariables>
+				</configuration>
+			</plugin>
+			<plugin>
+				<groupId>org.apache.maven.plugins</groupId>
 				<artifactId>maven-jar-plugin</artifactId>
 				<configuration>
 					<!-- 保留开发时的 classpath 加载，仅在生成 JAR 时排除本机配置及模板。 -->

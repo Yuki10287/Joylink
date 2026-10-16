@@ -27,7 +27,9 @@ public enum ErrorCode {
     CATEGORY_NOT_EMPTY(409, "分类中仍有游戏，不能删除"),
     CONFIRMATION_CONTENT_MISMATCH(409, "确认内容已变化，请重新确认"),
     ORDER_STATE_CONFLICT(409, "当前订单状态不允许此操作"),
-    PAYMENT_DEADLINE_PASSED(409, "支付期限已过，订单已取消");
+    PAYMENT_DEADLINE_PASSED(409, "支付期限已过，订单已取消"),
+    MAIL_STATE_CONFLICT(409, "当前邮件状态不允许此操作"),
+    MAIL_VERIFICATION_FAILED(503, "邮件结果核实失败，请稍后再试");
 
     private final int httpStatus;
     private final String defaultMessage;

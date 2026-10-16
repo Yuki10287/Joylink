@@ -1,10 +1,14 @@
 package com.joylink.shared.audit;
 
+import com.baomidou.mybatisplus.core.toolkit.Wrappers;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.joylink.shared.audit.enums.ActorKind;
 import com.joylink.shared.audit.enums.EntityType;
 import com.joylink.shared.audit.enums.OperationAction;
 import com.joylink.shared.audit.enums.OperationResult;
+import com.joylink.shared.web.response.PageResult;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -16,6 +20,20 @@ import org.springframework.validation.annotation.Validated;
 @RequiredArgsConstructor
 public class DefaultOperationLogService implements OperationLogService {
     private final OperationLogMapper logs;
+
+    @Override
+    @PreAuthorize("hasRole('ADMIN')")
+    @Transactional(readOnly = true)
+    public PageResult<OperationLogView> list(OperationLogQuery query) {
+        var filter = Wrappers.<OperationLog>lambdaQuery()
+                .eq(query.getAction() != null, OperationLog::getAction, query.getAction())
+                .eq(query.getEntityType() != null, OperationLog::getEntityType, query.getEntityType())
+                .eq(query.getEntityId() != null, OperationLog::getEntityId, query.getEntityId())
+                .eq(query.getResult() != null, OperationLog::getResult, query.getResult())
+                .orderByDesc(OperationLog::getId);
+        return PageResult.from(logs.selectPage(new Page<>(query.getPage(), query.getPageSize()), filter),
+                OperationLogView::from);
+    }
 
     @Override
     @Transactional(propagation = Propagation.MANDATORY)

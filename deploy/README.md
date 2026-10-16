@@ -1,6 +1,6 @@
 # Docker 开发与联调
 
-本分支已移除旧后端业务代码并建立基础配置，现有部署配置保留。基础应用可构建和启动，完整业务联调须待各模块实现后验证；历史业务和测试描述不代表当前分支仍提供对应能力。当前配置与验证入口见 [后端说明](../backend/README.md)。
+后端业务和邮件 HTTP API 接入已实现；前端仍需对接新接口。配置与后端验证入口见 [后端说明](../backend/README.md)。
 
 参考 CampusHub 的环境划分：开发时后端与 Vite 在本机调试，数据库可使用本机 MySQL，或使用 `dev` 的数据库容器；`test` 运行 MySQL、后端、前端静态服务、入口 Nginx 四个容器。环境各自有独立的项目网络和数据卷。
 
@@ -23,7 +23,7 @@ Spring Boot 连接 MySQL 的端口统一为 `3306`，由环境决定连接目标
 
 使用 WSL 中的 Docker Engine 与 Docker Compose v2 或更高版本。完整容器构建无需宿主机安装 Java、Maven、Node 或 MySQL 客户端；首次运行需要联网拉取镜像与依赖。所有配置文件使用 `.yml`。
 
-当前初始化 SQL 已对应新设计的 12 表，后端已提供 Spring Security/CSRF 和认证与账户基础接口；旧前端尚未对接这些接口，订单和邮件等业务仍待实现。本阶段入口仅绑定 `127.0.0.1`，用于本机开发和联调；公网 HTTPS 与真实证书在部署切片中完成。
+当前初始化 SQL 已对应新设计的 12 表，后端已提供 Spring Security/CSRF 和认证与账户基础接口；旧前端尚未对接新接口，不能把容器启动成功视为前后端业务验收。本阶段入口仅绑定 `127.0.0.1`，用于本机开发和联调；公网 HTTPS 与真实证书在部署切片中完成。
 
 ## 完整联调环境
 
@@ -84,23 +84,23 @@ JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64 \
 
 开发容器只映射 `127.0.0.1:3306`，不会要求 Spring Boot 改用其他端口。后端默认 `8080`，Vite 的默认代理已经对应该端口；在另一个终端进入 `frontend` 执行 `npm ci && npm run dev`。
 
-标准 Spring Boot 配置优先级适用：直接设置 `SPRING_DATASOURCE_*` 可覆盖配置文件；本地文件也可使用 `JOYLINK_DB_PASSWORD` 等占位符。`application-local.yml` 通过 classpath 导入，不依赖启动工作目录。本机配置及模板在编译时会进入 `target/classes`，供 IDE 和 `spring-boot:run` 使用，但由 Maven JAR 插件排除，不进入普通 JAR 或 Spring Boot 可执行 JAR；Docker 构建上下文同样排除这些文件。本机 Maven 普通测试仍使用 `env -u JOYLINK_DB_PASSWORD ... clean verify`，不连接数据库。
+标准 Spring Boot 配置优先级适用：直接设置 `SPRING_DATASOURCE_*` 可覆盖配置文件；本地文件也可使用 `JOYLINK_DB_PASSWORD` 等占位符。`application-local.yml` 通过 classpath 导入，不依赖启动工作目录。本机配置及模板在编译时会进入 `target/classes`，供 IDE 和 `spring-boot:run` 使用，但由 Maven JAR 插件排除，不进入普通 JAR 或 Spring Boot 可执行 JAR；Docker 构建上下文同样排除这些文件。Maven 测试清空私有配置导入，邮件默认指向本机测试地址；未提供专用测试数据库变量时，真实 MySQL 用例跳过。
 
 ## Spring Boot 配置
 
 | 文件 | 用途 |
 | --- | --- |
-| `application.yml` | 统一声明数据库、Session、代理、健康检查和 MyBatis-Plus 配置，以及环境变量占位符和默认值。 |
+| `application.yml` | 统一声明数据库、Session、代理、健康检查、MyBatis-Plus 和邮件 API 配置，以及环境变量占位符和默认值。 |
 | `application-local.example.yml` | 位于 `src/main/resources` 的本机配置模板；复制后的 `application-local.yml` 自动加载且不提交，两者均不打包。 |
 | `application-test.yml` | 隔离持久化的 Mock 测试仅排除数据源与 MyBatis-Plus 自动配置，保留安全自动配置；真实 MySQL 集成测试不启用此 Profile。 |
 
 本机私有文件只填写密码等私有值或需要覆盖的值；容器环境由 `deploy/test/docker-compose.yml` 向主配置的占位符注入具体值：数据库连接 `mysql:3306`，启用代理转发头处理。各运行环境统一使用 `/actuator/health` 检查应用及数据库，健康检查共用后端 `8080`，入口 Nginx 不转发管理端点。不需要额外的 Spring Profile。
 
-旧 SMTP 依赖、配置及 Compose 环境变量已移除。邮件 HTTP API 尚未接入，当前无需配置邮件服务；接入实现完成后再补充相应配置说明。
+邮件使用 `JOYLINK_MAIL_API_BASE` 和 `JOYLINK_MAIL_API_KEY`，仅在受保护的本机配置或 `deploy/test/.env` 中填写。模板保持空值，缺少配置不阻止启动；发货登记后会明确提示通知待核实。详见[邮件 API 接入说明](../docs/integrations/mail-api.md)。本地测试仅使用模拟 HTTP 服务，不调用真实平台的发送、查询或额度接口。
 
-MySQL 和容器 JVM 使用 UTC，JDBC 明确使用 UTC 会话及 `useAffectedRows=false`。私有 Docker 网络和本机开发的 JDBC 默认不使用数据库 TLS；连接远程数据库时通过完整 JDBC URL 配置其 TLS 要求。页面时间规则仍以 SRS 和后续业务迁移为准。
+MySQL 和容器 JVM 使用 UTC，JDBC 明确使用 UTC 会话及 `useAffectedRows=false`。私有 Docker 网络和本机开发的 JDBC 默认不使用数据库 TLS；连接远程数据库时通过完整 JDBC URL 配置其 TLS 要求。API 输出 UTC 时间，页面按 SRS 显示北京时间。
 
-主配置与测试配置不再排除 Spring Security 或 Actuator 的安全自动配置。基础安全链已提供 Session/CSRF、未登录拦截和内部 `/actuator/health` 探针访问；账户认证器、业务权限与登录/退出接口仍待实现。测试环境的 Cookie Secure 为 false，Swagger 和 OpenAPI 的代理路径保留，Actuator 保持内部访问。HTTPS 环境须启用 Secure Cookie。
+主配置与测试配置不再排除 Spring Security 或 Actuator 的安全自动配置。基础安全链已提供 Session/CSRF、未登录拦截和内部 `/actuator/health` 探针访问；账户认证器、角色与归属校验、登录/退出和改密会话失效已接入。测试环境的 Cookie Secure 为 false，Swagger 和 OpenAPI 的代理路径保留，Actuator 保持内部访问。HTTPS 环境须启用 Secure Cookie。
 
 ## 停止、重建与数据
 

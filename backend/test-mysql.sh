@@ -32,6 +32,8 @@ done
 # 只替换库名；表、索引、CHECK 和外键直接使用正式脚本，避免另维护一套测试 DDL。
 sed -e 's/^CREATE DATABASE IF NOT EXISTS joylink$/CREATE DATABASE IF NOT EXISTS joylink_persistence_test/' \
     -e 's/^USE joylink;$/USE joylink_persistence_test;/' "$task_root/deploy/mysql/schema.sql" | mysql_test
+sed -e 's/^CREATE DATABASE IF NOT EXISTS joylink$/CREATE DATABASE IF NOT EXISTS joylink_inventory_consistency_test/' \
+    -e 's/^USE joylink;$/USE joylink_inventory_consistency_test;/' "$task_root/deploy/mysql/schema.sql" | mysql_test
 
 load_fixture() {
     sed 's/^USE joylink;$/USE joylink_persistence_test;/' "$task_root/deploy/mysql/catalog-demo.sql" | mysql_test >/dev/null
@@ -48,6 +50,7 @@ printf 'Schema initialized; repeated fixture import preserved existing stock\n'
 test_binding="$(docker port "$test_container_id" 3306/tcp)"
 export JOYLINK_TEST_DB_URL="jdbc:mysql://127.0.0.1:${test_binding##*:}/joylink_config_test"
 export JOYLINK_PERSISTENCE_TEST_DB_URL="jdbc:mysql://127.0.0.1:${test_binding##*:}/joylink_persistence_test"
+export JOYLINK_CONSISTENCY_TEST_DB_URL="jdbc:mysql://127.0.0.1:${test_binding##*:}/joylink_inventory_consistency_test"
 export JOYLINK_TEST_DB_USERNAME=root
 export JOYLINK_TEST_DB_PASSWORD="$test_password"
 export JAVA_HOME="${JAVA_HOME:-/usr/lib/jvm/java-17-openjdk-amd64}"

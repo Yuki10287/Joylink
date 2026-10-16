@@ -1,5 +1,7 @@
 package com.joylink.shared.web;
 
+import com.joylink.notification.service.ShipmentNoticeService;
+import com.joylink.order.service.OrderStatisticsService;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -36,7 +38,8 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
         properties = {"spring.config.import="})
 @ActiveProfiles("test")
 @Import(ErrorDispatchIntegrationTests.FailureConfiguration.class)
-@MockitoBean(types = {AddressService.class, CatalogService.class, InventoryService.class, OperationLogService.class,
+@MockitoBean(types = {ShipmentNoticeService.class,
+        OrderStatisticsService.class, AddressService.class, CatalogService.class, InventoryService.class, OperationLogService.class,
         CartService.class, OrderService.class})
 class ErrorDispatchIntegrationTests {
     @MockitoBean AccountMapper accounts;

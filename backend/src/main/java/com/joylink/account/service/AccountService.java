@@ -20,5 +20,8 @@ public interface AccountService {
     /** 在调用方事务内共享锁定账户，阻止改密后的旧会话继续写入。 */
     void checkSessionForOperation(long accountId, long authVersion);
 
+    /** 在发货事务内共享锁定账户，读取本次通知使用的邮箱。 */
+    String getEmailForShipment(long customerId);
+
     void initializeAdmin(@Valid RegisterRequest request);
 }

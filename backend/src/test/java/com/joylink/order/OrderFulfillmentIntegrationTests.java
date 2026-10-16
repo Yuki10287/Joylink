@@ -1,5 +1,8 @@
 package com.joylink.order;
 
+import com.joylink.notification.LocalMailApiServer;
+import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.test.context.DynamicPropertyRegistry;
 import static org.assertj.core.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
@@ -62,6 +65,18 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 @AutoConfigureMockMvc(print = MockMvcPrint.NONE)
 @DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_CLASS)
 class OrderFulfillmentIntegrationTests {
+    private static final LocalMailApiServer mailApi =
+            new LocalMailApiServer();
+
+    @DynamicPropertySource
+    static void mailConfiguration(DynamicPropertyRegistry properties) {
+        properties.add("joylink.mail.api-base", mailApi::baseUrl);
+        properties.add("joylink.mail.api-key", () -> "local-test-key");
+    }
+
+    @AfterAll
+    static void closeMailApi() { mailApi.close(); }
+
     @Autowired OrderService service;
     @Autowired AccountMapper accounts;
     @Autowired AddressMapper addresses;

@@ -1,5 +1,7 @@
 package com.joylink.shared.web;
 
+import com.joylink.notification.service.ShipmentNoticeService;
+import com.joylink.order.service.OrderStatisticsService;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.head;
@@ -91,7 +93,8 @@ import org.springframework.web.server.ResponseStatusException;
 @AutoConfigureMockMvc
 @Import(ResponseInfrastructureTests.ProbeController.class)
 @ExtendWith(OutputCaptureExtension.class)
-@MockitoBean(types = {AddressService.class, CatalogService.class, InventoryService.class, OperationLogService.class,
+@MockitoBean(types = {ShipmentNoticeService.class,
+        OrderStatisticsService.class, AddressService.class, CatalogService.class, InventoryService.class, OperationLogService.class,
         CartService.class, OrderService.class})
 class ResponseInfrastructureTests {
     @MockitoBean AccountMapper accounts;

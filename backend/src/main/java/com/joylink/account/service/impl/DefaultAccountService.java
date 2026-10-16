@@ -90,6 +90,13 @@ public class DefaultAccountService implements AccountService {
         }
     }
 
+    @Override
+    @Transactional(propagation = Propagation.MANDATORY)
+    public String getEmailForShipment(long customerId) {
+        return accounts.selectOne(Wrappers.<Account>lambdaQuery()
+                .select(Account::getEmail).eq(Account::getId, customerId).last("FOR SHARE")).getEmail();
+    }
+
     private AccountProfile createAccount(RegisterRequest request, AccountRole role) {
         var account = new Account();
         account.setUsername(request.getUsername());

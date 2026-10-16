@@ -1,5 +1,7 @@
 package com.joylink.shared.config;
 
+import com.joylink.notification.service.ShipmentNoticeService;
+import com.joylink.order.service.OrderStatisticsService;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.baomidou.mybatisplus.core.metadata.IPage;
@@ -37,7 +39,8 @@ import org.springframework.transaction.support.TransactionTemplate;
         "spring.datasource.password=${JOYLINK_TEST_DB_PASSWORD:}"
 })
 @Import(PersistenceConfigurationIntegrationTests.MapperConfiguration.class)
-@MockitoBean(types = {AddressService.class, CatalogService.class, InventoryService.class, OperationLogService.class,
+@MockitoBean(types = {ShipmentNoticeService.class,
+        OrderStatisticsService.class, AddressService.class, CatalogService.class, InventoryService.class, OperationLogService.class,
         CartService.class, OrderService.class})
 class PersistenceConfigurationIntegrationTests {
     @MockitoBean AccountMapper accounts;
