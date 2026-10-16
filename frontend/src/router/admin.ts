@@ -9,7 +9,26 @@ export const adminRoutes: RouteRecordRaw[] = [
     children: [
       { path: '', redirect: { name: SiteView.ADMIN } },
       { path: 'orders', name: SiteView.ADMIN, component: () => import('../views/admin/AdminOrdersView.vue') },
-      { path: 'catalog', name: SiteView.ADMIN_CATALOG, component: () => import('../views/admin/AdminCatalogView.vue') },
+      {
+        path: 'catalog',
+        name: SiteView.ADMIN_CATALOG,
+        component: () => import('../views/admin/AdminCatalogView.vue'),
+      },
+      {
+        path: 'categories',
+        name: SiteView.ADMIN_CATEGORIES,
+        component: () => import('../views/admin/AdminCategoriesView.vue'),
+      },
+      {
+        path: 'statistics',
+        name: SiteView.ADMIN_STATISTICS,
+        component: () => import('../views/admin/AdminStatisticsView.vue'),
+      },
+      {
+        path: 'logs',
+        name: SiteView.ADMIN_LOGS,
+        component: () => import('../views/admin/AdminLogsView.vue'),
+      },
     ],
   },
 ]

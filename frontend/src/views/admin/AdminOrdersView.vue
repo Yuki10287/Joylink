@@ -2,6 +2,7 @@
 import {
   ElAlert,
   ElButton,
+  ElCheckbox,
   ElEmpty,
   ElForm,
   ElFormItem,
@@ -23,6 +24,7 @@ import {
   shipAdminOrder,
   completeOrderReturn,
   fetchShipmentNotice,
+  fetchMailAttempts,
   verifyShipmentMail,
   retryShipmentMail,
 } from '../../api/admin-orders'
@@ -37,7 +39,7 @@ import {
   orderStatusLabels,
   emailStatusLabels,
 } from '../../domain/enums'
-import type { Id, Order, OrderSummary, ShipmentNotice } from '../../domain/types'
+import type { Id, MailAttempt, Order, OrderSummary, ShipmentNotice } from '../../domain/types'
 import { formatMoney as money, formatOrderDate as date } from '../../shared/format'
 
 const session = useSessionStore()
@@ -49,6 +51,8 @@ watch(
     orders.value = []
     selected.value = null
     delivery.value = null
+    mailHistory.value = []
+    mailTotal.value = 0
     total.value = 0
     form.tracking = ''
     notice.value = ''
@@ -57,11 +61,15 @@ watch(
   { flush: 'sync' },
 )
 const status = ref<OrderStatus | ''>(OrderStatus.PENDING_SHIPMENT)
+const overdueOnly = ref(false)
 const page = ref(1)
 const total = ref(0)
 const orders = ref<OrderSummary[]>([])
 const selected = ref<Order | null>(null)
 const delivery = ref<ShipmentNotice | null>(null)
+const mailHistory = ref<MailAttempt[]>([]),
+  mailPage = ref(1),
+  mailTotal = ref(0)
 const form = reactive({ tracking: '' })
 const busy = ref(false)
 const error = ref('')
@@ -78,6 +86,8 @@ function handleError(rawCause: unknown) {
     orders.value = []
     selected.value = null
     delivery.value = null
+    mailHistory.value = []
+    mailTotal.value = 0
     total.value = 0
     form.tracking = ''
     notice.value = ''
@@ -103,7 +113,10 @@ async function perform(task: (signal: AbortSignal) => Promise<void>) {
 }
 
 async function readList(targetPage: number, signal?: AbortSignal): Promise<void> {
-  const result = await fetchAdminOrders({ status: status.value, page: targetPage }, signal)
+  const result = await fetchAdminOrders(
+    { status: status.value, overdue: overdueOnly.value ? true : undefined, page: targetPage },
+    signal,
+  )
   if (disposed) return
   // 发货后当前筛选页可能变空，回到仍然存在的最后一页。
   const lastPage = Math.max(1, Math.ceil(result.total / 10))
@@ -117,23 +130,49 @@ function load(targetPage = 1) {
   return perform(async (signal) => {
     selected.value = null
     delivery.value = null
+    mailHistory.value = []
+    mailTotal.value = 0
     notice.value = ''
     await readList(targetPage, signal)
   })
+}
+function filterOverdue() {
+  if (overdueOnly.value) status.value = ''
+  return load(1)
+}
+async function readMailHistory(orderId: Id, targetPage: number, signal: AbortSignal) {
+  const result = await fetchMailAttempts(orderId, targetPage, signal)
+  if (!disposed) {
+    mailHistory.value = result.list
+    mailPage.value = result.page
+    mailTotal.value = result.total
+  }
+}
+async function readDelivery(orderId: Id, signal: AbortSignal) {
+  const result = await fetchShipmentNotice(orderId, signal)
+  if (disposed) return
+  delivery.value = result
+  await readMailHistory(orderId, 1, signal)
+}
+function loadMailPage(targetPage: number) {
+  if (!selected.value) return
+  const orderId = selected.value.id
+  return perform((signal) => readMailHistory(orderId, targetPage, signal))
 }
 
 function openOrder(id: Id) {
   return perform(async (signal) => {
     selected.value = null
     delivery.value = null
+    mailHistory.value = []
+    mailTotal.value = 0
     notice.value = ''
     const detail = await fetchAdminOrder(id, signal)
     if (disposed) return
     selected.value = detail
     form.tracking = detail.shippingTracking || ''
     if (detail.shippedAt) {
-      const result = await fetchShipmentNotice(id, signal)
-      if (!disposed) delivery.value = result
+      await readDelivery(id, signal)
     }
   })
 }
@@ -167,8 +206,7 @@ function ship() {
     }
     await readList(page.value, signal)
     if (!disposed && selected.value?.shippedAt) {
-      const result = await fetchShipmentNotice(orderId, signal)
-      if (!disposed) delivery.value = result
+      await readDelivery(orderId, signal)
     }
   })
 }
@@ -207,6 +245,7 @@ function updateMail(retry = false) {
   return perform(async (signal) => {
     const result = await (retry ? retryShipmentMail : verifyShipmentMail)(orderId, attemptId, signal)
     if (!disposed && delivery.value) delivery.value.latestAttempt = result
+    if (!disposed) await readDelivery(orderId, signal)
   })
 }
 onMounted(() => load())
@@ -263,6 +302,11 @@ async function submitShipment() {
             :label="label"
             :value="value" /></ElSelect
       ></ElFormItem>
+      <ElFormItem
+        ><ElCheckbox v-model="overdueOnly" :disabled="busy" @change="filterOverdue"
+          >只看逾期订单</ElCheckbox
+        ></ElFormItem
+      >
       <ElFormItem><ElButton native-type="submit" :loading="busy">刷新订单</ElButton></ElFormItem>
     </ElForm>
     <ElAlert v-if="error" :title="error" type="error" show-icon :closable="false" />
@@ -293,7 +337,10 @@ async function submitShipment() {
           >
           <ElTableColumn label="状态" min-width="100"
             ><template #default="{ row }"
-              ><ElTag effect="plain">{{ statuses[row.status as OrderStatus] }}</ElTag></template
+              ><ElTag effect="plain">{{ statuses[row.status as OrderStatus] }}</ElTag>
+              <div v-if="row.overdueDays > 0" class="overdue-label">
+                逾期 {{ row.overdueDays }} 天
+              </div></template
             ></ElTableColumn
           >
           <ElTableColumn label="应付 / 租期" min-width="110"
@@ -361,12 +408,15 @@ async function submitShipment() {
           <p>物流单号：{{ selected.shippingTracking }}</p>
           <p>发货时间：{{ date(selected.shippedAt) }}</p>
           <div v-if="delivery" aria-label="发货邮件状态">
+            <p>收件邮箱：{{ delivery.recipientEmail }}</p>
+            <p>通知创建：{{ date(delivery.createdAt) }}</p>
             <p>
               邮件状态：<ElTag :type="canRetryMail ? 'danger' : 'info'">{{
                 emailStatusLabels[delivery.latestAttempt.state]
               }}</ElTag>
             </p>
             <p>请求编号：{{ delivery.latestAttempt.id }} · {{ date(delivery.latestAttempt.updatedAt) }}</p>
+            <p>平台邮件编号：{{ delivery.latestAttempt.platformMessageId ?? '尚未取得' }}</p>
             <ElAlert
               v-if="delivery.latestAttempt.failureReason"
               :title="delivery.latestAttempt.failureReason"
@@ -379,6 +429,37 @@ async function submitShipment() {
                 >重试发货邮件</ElButton
               >
             </div>
+            <h4>发送历史</h4>
+            <p class="section-hint">每条记录对应一次发送请求；核实更新原请求结果，手动重试会产生新记录。</p>
+            <ElTable :data="mailHistory" row-key="id" empty-text="暂无发送记录" class="mail-history">
+              <ElTableColumn label="请求 / 平台邮件编号" min-width="175"
+                ><template #default="{ row }"
+                  >{{ row.id }}
+                  <div class="table-meta">{{ row.platformMessageId ?? '尚未取得' }}</div></template
+                ></ElTableColumn
+              >
+              <ElTableColumn label="状态 / 原因" min-width="155"
+                ><template #default="{ row }"
+                  >{{ emailStatusLabels[row.state as MailAttemptState] }}
+                  <div v-if="row.failureReason" class="table-meta">{{ row.failureReason }}</div></template
+                ></ElTableColumn
+              >
+              <ElTableColumn label="创建 / 更新" min-width="180"
+                ><template #default="{ row }"
+                  >{{ date(row.createdAt) }}
+                  <div class="table-meta">{{ date(row.updatedAt) }}</div></template
+                ></ElTableColumn
+              >
+            </ElTable>
+            <ElPagination
+              :current-page="mailPage"
+              :page-size="5"
+              :total="mailTotal"
+              :disabled="busy"
+              :pager-count="5"
+              layout="total, prev, pager, next"
+              @current-change="loadMailPage"
+            />
           </div>
         </div>
         <p v-else>当前订单状态不能发货。</p>
@@ -399,5 +480,13 @@ async function submitShipment() {
 }
 .return-completion {
   margin: 20px 0;
+}
+.overdue-label {
+  margin-top: 6px;
+  color: var(--el-color-danger);
+  font-size: 12px;
+}
+.admin-shipment-result {
+  overflow-wrap: anywhere;
 }
 </style>

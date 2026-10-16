@@ -359,11 +359,13 @@ it('管理员确认整单收齐后显示完成时间和原押金退款，不重�
     }
     return response(
       config,
-      config.url?.includes('?')
-        ? page([returning])
-        : config.url?.endsWith('/shipment-notice')
-          ? delivery
-          : returning,
+      config.url?.includes('/attempts?')
+        ? page([delivery.latestAttempt])
+        : config.url?.includes('?')
+          ? page([returning])
+          : config.url?.endsWith('/shipment-notice')
+            ? delivery
+            : returning,
     )
   }
   wrapper = mount(AdminOrdersView, { attachTo: document.body, global: { plugins: [pinia] } })

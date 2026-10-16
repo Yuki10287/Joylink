@@ -39,7 +39,14 @@ async function signOut() {
       <nav aria-label="管理端导航">
         <ElMenu router :default-active="route.path" class="admin-menu">
           <ElMenuItem index="/admin/orders" :route="{ name: SiteView.ADMIN }">订单与发货</ElMenuItem>
-          <ElMenuItem index="/admin/catalog" :route="{ name: SiteView.ADMIN_CATALOG }">游戏资料</ElMenuItem>
+          <ElMenuItem index="/admin/catalog" :route="{ name: SiteView.ADMIN_CATALOG }">目录与库存</ElMenuItem>
+          <ElMenuItem index="/admin/categories" :route="{ name: SiteView.ADMIN_CATEGORIES }"
+            >游戏分类</ElMenuItem
+          >
+          <ElMenuItem index="/admin/statistics" :route="{ name: SiteView.ADMIN_STATISTICS }"
+            >运营统计</ElMenuItem
+          >
+          <ElMenuItem index="/admin/logs" :route="{ name: SiteView.ADMIN_LOGS }">操作日志</ElMenuItem>
         </ElMenu>
       </nav>
     </aside>
@@ -134,12 +141,23 @@ async function signOut() {
   padding: 16px;
   line-height: 1.7;
 }
+.admin-main :deep(.admin-panel),
 .admin-main :deep(.admin-orders) {
   margin: 0;
   padding: 28px;
   background: var(--el-fill-color-blank);
   border: 1px solid var(--el-border-color-light);
   border-radius: 12px;
+}
+.admin-main :deep(.admin-filters) {
+  margin-top: 20px;
+}
+.admin-main :deep(.admin-filters .el-select) {
+  width: 190px;
+}
+.admin-main :deep(.el-pagination) {
+  margin-top: 20px;
+  flex-wrap: wrap;
 }
 @media (max-width: 760px) {
   .admin-site {
@@ -168,6 +186,7 @@ async function signOut() {
   .admin-main {
     padding: 16px;
   }
+  .admin-main :deep(.admin-panel),
   .admin-main :deep(.admin-orders) {
     padding: 20px 16px;
   }

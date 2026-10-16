@@ -99,6 +99,7 @@ it('发货返回 503 后只读取已保存订单和通知，不再次发货或�
    writes.push(config.url ?? ''); shipped = true
    return rejectResponse(config, 503, { code: ErrorCode.SERVICE_UNAVAILABLE, message: '邮件服务未配置' })
   }
+  if (config.url?.includes('/attempts?')) return response(config, page([delivery.latestAttempt]))
   if (config.url?.includes('?')) return response(config, page(shipped ? [] : [{ ...order, status: OrderStatus.PENDING_SHIPMENT }]))
   if (config.url?.endsWith('/shipment-notice')) return response(config, delivery)
   return response(config, shipped ? shippedOrder : { ...order, status: OrderStatus.PENDING_SHIPMENT })
@@ -158,7 +159,7 @@ it('收货确认弹层不直接写入，确认后只提交一次并更新订单'
 it.each([MailAttemptState.UNKNOWN, MailAttemptState.QUEUED, MailAttemptState.SUBMITTED, MailAttemptState.FAILED])('邮件状态 %s 只开放合法操作', async state => {
  useSessionStore(pinia).currentUser = admin
  const shipped = { ...order, status: OrderStatus.SHIPPED, shippingTracking: 'SHIP-101', shippedAt: order.createdAt }
- http.defaults.adapter = async config => response(config, config.url?.includes('?') ? page([shipped]) :
+ http.defaults.adapter = async config => response(config, config.url?.includes('/attempts?') ? page([{ ...delivery.latestAttempt, state }]) : config.url?.includes('?') ? page([shipped]) :
   config.url?.endsWith('/shipment-notice') ? { ...delivery, latestAttempt: { ...delivery.latestAttempt, state } } : shipped)
  wrapper = mount(AdminOrdersView, { global: { plugins: [pinia] } }); await flushPromises()
  await wrapper.get('.admin-order-row').trigger('click'); await flushPromises()

@@ -25,6 +25,7 @@ import {
   fetchAdminCategories,
   fetchAdminGames,
   saveGame,
+  updateGameStock,
   uploadCover,
   type AdminGame,
 } from '../../api/admin-catalog'
@@ -63,6 +64,11 @@ function emptyForm() {
   }
 }
 const draft = reactive(emptyForm())
+const stockGame = ref<AdminGame | null>(null),
+  stockOpen = ref(false),
+  stockSaving = ref(false),
+  stockError = ref('')
+const totalStock = ref<number | null>(0)
 const scope = useSessionScope(() => {
   items.value = []
   categories.value = []
@@ -70,6 +76,10 @@ const scope = useSessionScope(() => {
   error.value = ''
   notice.value = ''
   Object.assign(draft, emptyForm())
+  stockGame.value = null
+  stockOpen.value = false
+  stockSaving.value = false
+  stockError.value = ''
 })
 let listRequest: ReturnType<typeof scope.request> | undefined
 const rules: FormRules = {
@@ -193,6 +203,39 @@ function changePage(value: number) {
   page.value = value
   void load()
 }
+function editStock(game: AdminGame) {
+  stockGame.value = game
+  totalStock.value = game.totalStock
+  stockError.value = ''
+  stockOpen.value = true
+}
+async function saveStock() {
+  if (stockSaving.value || !stockGame.value) return
+  if (
+    totalStock.value === null ||
+    !Number.isInteger(totalStock.value) ||
+    totalStock.value < stockGame.value.occupiedStock
+  ) {
+    stockError.value = '总库存须为整数，且不能低于当前订单占用量。'
+    return
+  }
+  const request = scope.request()
+  stockSaving.value = true
+  stockError.value = ''
+  try {
+    await updateGameStock(stockGame.value.id, totalStock.value, request.signal)
+    if (request.valid()) {
+      stockOpen.value = false
+      notice.value = '总库存已更新。'
+      await load()
+    }
+  } catch (cause) {
+    if (request.valid() && !isCancelled(cause)) stockError.value = errorMessage(cause)
+  } finally {
+    request.done()
+    if (request.valid()) stockSaving.value = false
+  }
+}
 onMounted(load)
 </script>
 
@@ -201,7 +244,7 @@ onMounted(load)
     <div class="section-heading">
       <div>
         <p class="eyebrow">CATALOG</p>
-        <h2>游戏资料</h2>
+        <h2>目录与库存</h2>
       </div>
       <ElButton type="primary" @click="edit()">新增游戏</ElButton>
     </div>
@@ -211,7 +254,8 @@ onMounted(load)
     >
     <ElAlert v-if="error && !dialogOpen" :title="error" type="error" :closable="false" show-icon />
     <ElAlert v-if="notice" :title="notice" type="success" :closable="false" show-icon />
-    <ElTable :data="items" row-key="id" empty-text="没有符合条件的游戏">
+    <p class="section-hint">编辑资料可设置上下架；总库存单独调整，游戏仅支持下架，不提供删除。</p>
+    <ElTable :data="items" row-key="id" :empty-text="loading ? '正在读取游戏…' : '没有符合条件的游戏'">
       <ElTableColumn label="封面" width="110"
         ><template #default="{ row }"
           ><GameCover class="table-cover" :src="row.coverUrl" :name="row.name" /></template
@@ -226,9 +270,9 @@ onMounted(load)
           >{{ formatMoney(row.dailyRent) }} / {{ formatMoney(row.deposit) }}</template
         ></ElTableColumn
       >
-      <ElTableColumn label="可租 / 总库存" width="130"
+      <ElTableColumn label="可租 / 占用 / 总量" width="155"
         ><template #default="{ row }"
-          >{{ row.availableStock }} / {{ row.totalStock }}</template
+          >{{ row.availableStock }} / {{ row.occupiedStock }} / {{ row.totalStock }}</template
         ></ElTableColumn
       >
       <ElTableColumn label="状态" width="85"
@@ -238,9 +282,10 @@ onMounted(load)
           }}</ElTag></template
         ></ElTableColumn
       >
-      <ElTableColumn label="操作" width="100" fixed="right"
+      <ElTableColumn label="操作" width="190" fixed="right"
         ><template #default="{ row }"
-          ><ElButton text type="primary" @click="edit(row as AdminGame)">编辑资料</ElButton></template
+          ><ElButton text type="primary" @click="edit(row as AdminGame)">编辑资料</ElButton
+          ><ElButton text type="primary" @click="editStock(row as AdminGame)">调整库存</ElButton></template
         ></ElTableColumn
       >
     </ElTable>
@@ -328,6 +373,32 @@ onMounted(load)
           ><ElButton type="primary" native-type="submit" :loading="saving" :disabled="uploading"
             >保存游戏</ElButton
           >
+        </div>
+      </ElForm>
+    </ElDialog>
+    <ElDialog
+      v-model="stockOpen"
+      title="调整总库存"
+      width="460px"
+      destroy-on-close
+      :close-on-click-modal="false"
+      :show-close="!stockSaving"
+      :close-on-press-escape="!stockSaving"
+    >
+      <ElForm v-if="stockGame" label-position="top" :disabled="stockSaving" @submit.prevent="saveStock">
+        <p>{{ stockGame.name }}</p>
+        <p>当前订单占用 {{ stockGame.occupiedStock }} 张；总库存不能低于占用量。</p>
+        <ElFormItem label="新的总库存"
+          ><ElInputNumber
+            v-model="totalStock"
+            :min="stockGame.occupiedStock"
+            :max="2147483647"
+            :precision="0"
+        /></ElFormItem>
+        <ElAlert v-if="stockError" :title="stockError" type="error" :closable="false" show-icon />
+        <div class="editor-actions">
+          <ElButton :disabled="stockSaving" @click="stockOpen = false">取消</ElButton
+          ><ElButton type="primary" native-type="submit" :loading="stockSaving">保存库存</ElButton>
         </div>
       </ElForm>
     </ElDialog>
