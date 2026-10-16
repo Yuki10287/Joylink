@@ -33,7 +33,8 @@ public class GameRequest {
     private String coverUrl;
 
     @NotBlank(message = "请填写游戏简介")
-    @Size(max = 2000, message = "游戏简介最多 2000 个字符")
+    @Size(min = 1, max = 2000, message = "游戏简介长度须为 1～2000 个字符")
+    @Schema(description = "必填，1～2000 个字符，不能全部为空白。")
     private String description;
 
     @NotEmpty(message = "至少填写一种语言")

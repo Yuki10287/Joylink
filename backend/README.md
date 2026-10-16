@@ -1,6 +1,6 @@
 # JoyLink 后端
 
-后端已实现认证与账户、地址、目录与库存、租赁车与订单、发货通知、运营统计和操作记录查询。订单覆盖建单预占、模拟支付/退款、取消、发货、收货与整单归还；邮件接入使用 HTTP API，仅管理员核实和手动重试。顾客端主要流程及管理端订单、发货和游戏资料页面已接入现有 API；后端验证不等于前后端完整验收。
+后端已实现认证与账户、地址、目录与库存、租赁车与订单、发货通知、运营统计和操作记录查询。订单覆盖建单预占、模拟支付/退款、取消、发货、收货与整单归还；邮件接入使用 HTTP API，仅管理员核实和手动重试。顾客端主要流程及管理端订单、目录库存、分类、邮件历史、统计和日志页面已接入现有 API；后端验证不等于前后端完整验收。
 
 业务依据为 [SRS](../docs/requirements/srs.md)和[验收场景](../docs/requirements/acceptance.md)，技术与事务依据为[系统架构](../docs/design/system-architecture.md)、[数据库设计](../docs/design/database-transactions.md)及[编码约束](../docs/reviews/coding-constraints.md)。
 
@@ -12,6 +12,22 @@ HTTP 接口文档由 Springdoc 根据 Controller、DTO、校验约束及必要�
 - OpenAPI JSON：`/v3/api-docs`。
 
 仓库只保留从 Springdoc 导出的 [OpenAPI YAML](../docs/generated/openapi.yaml)，不另存 JSON 文件。接口变更随代码更新并重新导出；对框架不能推断的字段格式、权限或错误响应，补充必要注解并核对生成结果。
+
+当前 API 契约版本为 1.1，包含默认地址和公开封面上传、读取的约定；它与 SRS 1.2、数据库设计 1.3 的文档版本分别维护。游戏新增与修改均要求封面和简介，`GameRequest` 与继承它的 `CreateGameRequest` 的简介 Schema 应为 `minLength: 1`、`maxLength: 2000` 且列入 `required`；全空白仍由 `@NotBlank` 拒绝。修正生成文档须先改 DTO 来源，不能只手改 YAML。
+
+后端在本机 `8080` 启动后，从仓库根目录导出；此命令使用 Python 3 和 PyYAML，将 JSON 临时文件放在 `/tmp`，仓库仍只保留 YAML：
+
+```bash
+curl --fail --silent --show-error http://localhost:8080/v3/api-docs -o /tmp/joylink-openapi.json && python3 - <<'PY'
+import json
+from pathlib import Path
+import yaml
+document = json.loads(Path('/tmp/joylink-openapi.json').read_text())
+Path('docs/generated/openapi.yaml').write_text(yaml.safe_dump(document, allow_unicode=True, sort_keys=False))
+PY
+```
+
+导出后核对 `info.version`、字段约束及 Git 差异；`servers` 应指向文档使用的入口，不能误留临时测试端口。生成文档的验证不证明库存事务、并发或真实邮件投递已经通过。
 
 ## 包与配置
 
@@ -33,6 +49,7 @@ HTTP 接口文档由 Springdoc 根据 Controller、DTO、校验约束及必要�
 | `shared.config.WebConfiguration` | 在安全链之前为普通请求注册请求关联过滤器。 |
 | `shared.config.SchedulingConfiguration` | UTC Clock 和订单调度线程池。 |
 | `shared.config.OpenApiConfiguration` | Springdoc 的 JoyLink 文档元信息。 |
+| `shared.config.CoverResourceConfiguration` | 将公开封面路径映射到本地持久化目录。 |
 
 DataSource、事务管理器、ObjectMapper、Bean Validation 等基础组件由 Spring Boot 按依赖和配置自动装配，不重复手工创建。持久化接口使用 `@Mapper`，由 MyBatis-Plus 在应用根包下扫描，避免把扁平包中的业务接口也注册成 Mapper。
 
@@ -85,7 +102,7 @@ Mapper 是模块内部的数据访问能力，不能替代业务 Service。地�
 - 程序异常日志在 `GlobalExceptionHandler` 中记录，与数据库 `operation_log` 无关。数据库操作记录由 `OperationLogService` 统一追加并加入相应业务事务，见[操作记录服务](../docs/design/operation-log-service.md)。
 - 响应 DTO 的 BIGINT 编号显式使用 Jackson `ToStringSerializer`；金额使用 `MoneySerializer`（不允许静默舍入），数据库 UTC `LocalDateTime` 使用 `UtcDateTimeSerializer`。这些转换不全局修改 ObjectMapper，分页计数、持久化 JSON 和框架元数据保持原类型。DTO 的 OpenAPI schema 同步声明实际字符串类型。
 
-所有验证用探针接口和模拟故障过滤器只存在于 `src/test`，不进入应用 JAR。当前业务接口使用上述统一结构，旧前端请求层尚未替换。
+所有验证用探针接口和模拟故障过滤器只存在于 `src/test`，不进入应用 JAR。前端统一请求层已消费上述响应结构，并处理 Session 失效及 CSRF。
 
 ## 认证与账户
 
@@ -100,7 +117,7 @@ HTTP 入口放在 `account.controller`，业务接口放在 `account.service`，
 - 资料更新和改密先取得账户行锁再检查登录版本；改密在同一事务中保存哈希、递增 `auth_version`，提交后退出当前会话。会话过滤器在后续请求中核对数据库版本并清理旧会话；不维护额外会话索引。
 - 首次创建管理员时在受保护的外部配置中填写 `JOYLINK_ADMIN_USERNAME/PASSWORD/EMAIL`。已有管理员不会被重置，普通注册不能取得管理员角色；首次创建后清除初始化配置。没有配置时，后端不创建默认账号；开发 Compose 会通过独立 SQL 预置演示账号，见[开发演示数据](../deploy/mysql/README.md#开发演示数据)。
 
-账户接口覆盖 FR-AUTH 的后端基础部分；前端表单尚未替换，当前旧前端不能直接使用新接口完成登录和业务请求。
+账户页面已接入用户名登录、资料修改及改密；全部旧会话失效的服务端保证通过真实 MySQL 和 Session 用例验证，不能只依据前端退出动作判断。
 
 ## 地址、目录与库存
 
@@ -145,6 +162,17 @@ bash backend/test-mysql.sh
 上面的命令从仓库根目录执行。脚本创建随机本机端口、tmpfs 存储的一次性 MySQL 8.4 容器，仅替换正式 SQL 的数据库名后初始化测试库；重复加载目录 fixture 并核对其不重置库存，然后执行 `mvn -B -ntp clean verify`。普通测试关闭订单扫描，专门的调度测试单独启用并在结束后关闭上下文。Surefire 清空本机配置导入，将邮件地址与密钥默认设为本地测试值；HTTP 用例用动态 loopback 端口覆盖，禁止为测试填写真实平台配置。退出时删除该临时容器，不触碰现有数据卷。
 
 真实连接配置测试使用 `JOYLINK_TEST_DB_URL=jdbc:mysql://127.0.0.1:<端口>/joylink_config_test`；持久层及业务测试使用 `JOYLINK_PERSISTENCE_TEST_DB_URL=jdbc:mysql://127.0.0.1:<端口>/joylink_persistence_test`。全量库存一致性测试另用 `JOYLINK_CONSISTENCY_TEST_DB_URL` 指向 `joylink_inventory_consistency_test`，避免持久层夹具干扰。三者共享 `JOYLINK_TEST_DB_USERNAME/PASSWORD`，覆盖连接隔离、UTC、12 表映射、联合主键、UUID/JSON/枚举、DECIMAL/微秒时间、分页、外键、唯一键和 CHECK。业务测试还验证认证、地址归属、日志同事务、目录权限、订单快照、幂等、库存并发、支付/取消/发货竞争、收货与逾期边界、归还退款及自动任务；另外验证邮件本地 HTTP 契约、发货与通知原子性、原标识核实、手动重试并发、统计快照及日志只读权限；真实提交和回滚仅使用一次性测试库。
+
+以下是核心验收的测试定位，表示已有用例及预期覆盖，不表示当前工作区已重新执行通过：
+
+| 需要核对的边界 | 现有测试位置 | 验收依据 |
+| --- | --- | --- |
+| 最后一份库存并发建单、总库存调整与预扣的两种锁顺序 | `OrderIntegrationTests.concurrentCustomersCompeteForLastStockWithoutOverselling`；`CatalogIntegrationTests.stockDecreaseBeforeReservationRejectsReservationAfterWaitingForTheRow` / `reservationBeforeStockDecreaseRejectsDecreaseAfterWaitingForTheRow` | AC-34、AC-40/41 |
+| 支付到期拒绝时取消结果确实提交，等待行锁后重新判定期限 | `OrderIntegrationTests.atDeadlinePaymentCommitsCancellationBeforeReturningConflict` / `exactDeadlineUsesStrictComparisonAndSuccessfulPaymentReplaysAfterDeadline` / `paymentWaitingForOrderLockChecksDeadlineAfterAcquiringIt` | AC-31/32 |
+| 平台已受理但响应丢失，原请求标识核实且不另发 | `ShipmentNoticeIntegrationTests.acceptedResponseLossIsVerifiedWithTheSameKeyAndCreatesNoExtraPlatformMail` / `resultAndCallLogRollBackTogetherAndOriginalRequestRemainsVerifiable` | AC-64/83 |
+| 改密使全部旧 Session 失效，并拒绝旧身份继续写订单 | `AccountIntegrationTests.successfulPasswordChangeInvalidatesEveryOldSession`；`OrderIntegrationTests.passwordChangePreventsStaleSessionFromCreatingPayingCancellingOrEditingCart` | AC-80 |
+
+交付前对待验收代码执行上面的完整 MySQL 测试命令，记录提交号或未提交差异、执行时间、环境、命令，以及 Surefire 的通过、失败、错误和跳过数量。无数据库时跳过的用例不能算通过；前端 Mock 测试、Schema 检查和页面联调不能代替锁竞争、事务提交/回滚及旧 Session 失效验证。真实邮件平台的额度、网络和投递验证也不能由本地模拟服务代替。
 
 打包后，通过外部配置提供目标数据库连接，再启动：
 

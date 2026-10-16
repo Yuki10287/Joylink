@@ -102,6 +102,7 @@ class InfrastructureConfigurationTests {
                 .andExpect(jsonPath("$.components").doesNotExist());
         mvc.perform(get("/v3/api-docs")).andExpect(status().isOk())
                 .andExpect(jsonPath("$.info.title").value("JoyLink API"))
+                .andExpect(jsonPath("$.info.version").value("1.1"))
                 .andExpect(jsonPath("$.components.schemas.AccountProfile.properties.id.type").value("string"))
                 .andExpect(jsonPath("$.components.schemas.AddressView.properties.id.type").value("string"))
                 .andExpect(jsonPath("$.components.schemas.CategoryView.properties.id.type").value("string"))
@@ -186,6 +187,15 @@ class InfrastructureConfigurationTests {
         assertThat(api.at("/components/schemas/AddressRequest/properties/phone/pattern").asText())
                 .isEqualTo("^[0-9]{11}$");
         assertThat(api.at("/components/schemas/GameRequest/properties/categoryId/type").asText()).isEqualTo("string");
+        for (String name : List.of("GameRequest", "CreateGameRequest")) {
+            var schema = api.at("/components/schemas/" + name);
+            assertThat(mapper.convertValue(schema.path("required"), new TypeReference<List<String>>() {}))
+                    .contains("description", "coverUrl");
+            var description = schema.at("/properties/description");
+            assertThat(description.path("minLength").asInt()).isEqualTo(1);
+            assertThat(description.path("maxLength").asInt()).isEqualTo(2000);
+            assertThat(description.path("description").asText()).contains("不能全部为空白");
+        }
         var returned = api.at("/components/schemas/ReturnCompletionRequest");
         assertThat(returned.path("type").asText()).isEqualTo("object");
         assertThat(returned.has("additionalProperties")).isTrue();

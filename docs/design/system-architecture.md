@@ -2,9 +2,9 @@
 
 **第一部分：总体架构与技术选型**
 
-**版本：** 1.1 · **更新日期：** 2026-10-16
+**版本：** 1.2 · **更新日期：** 2026-10-16
 
-设计依据：[需求基线 1.1](../requirements.md)、[SRS 1.1](../requirements/srs.md)及[验收场景](../requirements/acceptance.md)。
+设计依据：[需求基线 1.2](../requirements.md)、[SRS 1.2](../requirements/srs.md)及[验收场景](../requirements/acceptance.md)。本版纳入公开封面的本地持久化方案及开发库重新初始化边界（DEC-042）。
 
 数据模型、事务与幂等规则见[数据库详细设计](database-transactions.md)。HTTP 接口文档由 Springdoc 随代码生成。
 

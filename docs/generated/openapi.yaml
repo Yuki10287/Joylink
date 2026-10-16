@@ -18,7 +18,7 @@ info:
     406 无法满足 Accept 时允许空响应体；不使用 204。
 
     '
-  version: '1.0'
+  version: '1.1'
 servers:
 - url: http://localhost:8080
   description: Generated server url
@@ -2131,8 +2131,9 @@ components:
           pattern: /media/covers/[a-zA-Z0-9-]+\.(png|jpg)
         description:
           type: string
+          description: 必填，1～2000 个字符，不能全部为空白。
           maxLength: 2000
-          minLength: 0
+          minLength: 1
         languages:
           type: array
           items:
@@ -2933,8 +2934,9 @@ components:
           pattern: /media/covers/[a-zA-Z0-9-]+\.(png|jpg)
         description:
           type: string
+          description: 必填，1～2000 个字符，不能全部为空白。
           maxLength: 2000
-          minLength: 0
+          minLength: 1
         languages:
           type: array
           items:

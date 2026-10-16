@@ -11,7 +11,7 @@
 
 ## 数据库初始化
 
-`schema.sql` 对应[数据库设计 1.2](../../docs/design/database-transactions.md)的 12 张表：`account`、`address`、`category`、`game`、`rental_cart`、`cart_item`、`checkout_confirmation`、`rental_order`、`order_item`、`shipment_notice`、`mail_attempt`、`operation_log`。
+`schema.sql` 对应[数据库设计 1.3](../../docs/design/database-transactions.md)的 12 张表：`account`、`address`、`category`、`game`、`rental_cart`、`cart_item`、`checkout_confirmation`、`rental_order`、`order_item`、`shipment_notice`、`mail_attempt`、`operation_log`。
 
 邮件两表采用 HTTP API 模型：`shipment_notice` 保存固定邮箱和内容；`mail_attempt` 保存唯一请求标识、平台邮件编号及当前状态，不包含轮次、次数或下次重试时间。实际调用历史由业务服务向 `operation_log` 追加保存。
 
