@@ -1,6 +1,6 @@
 # JoyLink 需求基线
 
-> 历史资料，仅供讨论与追溯；开发与验收以 [SRS 1.0](../../requirements/srs.md) 为准。原位置：docs/requirements/history/requirements-before-v1.0.md。
+> 历史资料，仅供讨论与追溯；开发与验收以[现行 SRS](../../requirements/srs.md) 为准。原位置：docs/requirements/history/requirements-before-v1.0.md。
 
 版本：v0.2（2026-09-14）
 

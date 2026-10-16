@@ -18,7 +18,7 @@
 | [公共响应与异常规范](design/response-and-error-contract.md) | 响应字段、分页、错误码、字段校验提示及异常处理范围；不包含具体 API 设计。 |
 | [操作记录服务](design/operation-log-service.md) | 业务事务内追加记录、管理员只读查询、调用字段与隐私边界。 |
 
-HTTP 接口文档由 Springdoc 从代码生成 OpenAPI，通过 Swagger UI 查看；不另行维护 Markdown 接口清单。访问入口见[后端接口文档说明](../backend/README.md#接口文档)。
+HTTP 接口文档由 Springdoc 从代码生成，可通过 Swagger UI 查看，也可使用仓库中的 [OpenAPI YAML](generated/openapi.yaml)。访问入口见[后端接口文档说明](../backend/README.md#接口文档)；不另行维护 Markdown 接口清单。
 
 ## 运行说明
 
@@ -30,17 +30,10 @@ HTTP 接口文档由 Springdoc 从代码生成 OpenAPI，通过 Swagger UI 查�
 
 运行说明随对应代码维护，业务行为按 SRS 1.1 实现和验收。
 
-## 验证记录
+## 编码与验证约束
 
-- [2026-10-16 后端实现核对](verification/2026-10-16-backend-completion.md)：需求对应实现、MySQL/本地邮件 HTTP 测试、真实 JAR 重启检查及验收边界。
-- [2026-10-14 工程重构](verification/2026-10-14-engineering-refactor.md)：枚举、分层、MyBatis-Plus、前端 TypeScript/模块拆分，以及数据库迁移暂缓依据。
-- [2026-10-14 main 代码整合](verification/2026-10-14-main-integration.md)：此前整合范围、实际测试及尚未实现的目标规则。
-
-## 代码约束与评估
-
-- [通用编码与协作约束](reviews/coding-constraints.md)：近期编码要求，适用于新功能和日常修改。
-- [JoyLink 旧代码不足](reviews/legacy-code-assessment.md)：代码证据、当前状态与评价边界。
+[通用编码与验证约束](reviews/coding-constraints.md)规定分层、框架使用、事务、安全及测试要求。可重复执行的验证命令见各模块运行说明，设计文档不记录实现进度或单次测试结果。
 
 ## 历史资料
 
-[归档索引](archive/README.md)统一收录旧需求、旧设计、接口约定和过程记录，仅供讨论与追溯。原始参考材料和独立原型分别保留在本地 refs/ 与 prototype/。
+[归档索引](archive/README.md)只保留早期需求基线、旧数据库设计和重写前的后端 API 汇总，用于理解旧模型与接口。已清理的讨论草稿、开发日志和阶段验证记录可从 Git 历史查阅。

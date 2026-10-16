@@ -4,8 +4,6 @@
 
 业务依据为 [SRS](../docs/requirements/srs.md)和[验收场景](../docs/requirements/acceptance.md)，技术与事务依据为[系统架构](../docs/design/system-architecture.md)、[数据库设计](../docs/design/database-transactions.md)及[编码约束](../docs/reviews/coding-constraints.md)。
 
-本轮实际验证范围与结果见[2026-10-16 后端核对记录](../docs/verification/2026-10-16-backend-completion.md)。
-
 ## 接口文档
 
 HTTP 接口文档由 Springdoc 根据 Controller、DTO、校验约束及必要的 OpenAPI 注解生成，不另行维护 Markdown 接口清单。后端启动后访问：
@@ -13,7 +11,7 @@ HTTP 接口文档由 Springdoc 根据 Controller、DTO、校验约束及必要�
 - Swagger UI：`/swagger-ui/index.html`。
 - OpenAPI JSON：`/v3/api-docs`。
 
-接口变更随代码更新；对框架不能推断的字段格式、权限或错误响应，补充必要注解并核对生成结果。
+仓库只保留从 Springdoc 导出的 [OpenAPI YAML](../docs/generated/openapi.yaml)，不另存 JSON 文件。接口变更随代码更新并重新导出；对框架不能推断的字段格式、权限或错误响应，补充必要注解并核对生成结果。
 
 ## 包与配置
 

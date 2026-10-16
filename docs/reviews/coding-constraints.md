@@ -95,4 +95,4 @@
 
 ---
 
-**相关文档**：[`AGENTS.md`](../../AGENTS.md) · [`SRS`](../requirements/srs.md) · [`数据库与事务设计`](../design/database-transactions.md) · [`旧代码评估`](legacy-code-assessment.md)。本文件定义编码与验证标准，**不声称当前源码已全部满足**。
+**相关文档**：[`AGENTS.md`](../../AGENTS.md) · [`SRS`](../requirements/srs.md) · [`数据库与事务设计`](../design/database-transactions.md)。本文件定义编码与验证标准，**不声称当前源码已全部满足**。

@@ -267,7 +267,7 @@
 
 该版本没有账户资料/改密 API、管理员分类或游戏维护 API、订单取消或归还 API、运营统计或日志查询 API，也没有新的结算确认标识接口。不能从已有 Service、枚举或目标需求推断这些 HTTP 接口已经存在。
 
-本文以提交中的源码为准；早期分模块约定仍保留在[认证](auth-api.md)、[目录](catalog-api.md)、[地址](address-api.md)、[租赁车](cart-api.md)、[订单](order-api.md)、[模拟支付](payment-api.md)文档中，它们记录的是各自编写时的方案和验证边界。
+本文以提交中的源码为准。早期分模块接口说明已清理，历史内容可通过 Git 查阅；当前接口使用 Springdoc 生成的 [OpenAPI YAML](../../generated/openapi.yaml)。
 
 从仓库根目录读取任一旧文件，无需切换分支或恢复旧实现：
 

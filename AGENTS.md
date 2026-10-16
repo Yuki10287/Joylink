@@ -7,7 +7,7 @@
 - JoyLink 是**单店 Switch 游戏卡带租赁平台**；本阶段交付 Web 顾客端和管理端。未来 Android 复用后端业务 API，当前不提前实现 Android。
 - **业务依据**：`docs/requirements.md`（范围）→ `docs/requirements/srs.md`（正式行为、FR/NFR）→ `docs/requirements/acceptance.md`（AC 验收场景）。具体行为以当前 SRS 和对应验收场景为准。
 - **设计依据**：`docs/design/system-architecture.md`（技术栈、模块和依赖）及 `docs/design/database-transactions.md`（12 表目标模型、事务、锁、幂等和后台任务）。配套决策查 `docs/requirements/open-questions.md`。
-- **编码依据**：`docs/reviews/coding-constraints.md`。`docs/reviews/legacy-code-assessment.md` 和 `docs/verification/` 是特定时间点的现状/验证记录，不能证明后续代码已完成新设计；`docs/archive/` 仅供追溯。
+- **编码依据**：`docs/reviews/coding-constraints.md`。`docs/archive/` 仅保留必要的旧需求、数据库设计和接口资料，供历史追溯；旧记录不能证明当前代码符合新设计。
 - 当前代码可能仍保留**旧 16 表模型、邮箱登录、固定租期、支付时扣库存等旧行为**。这些是待核对的实现现状，**不是新需求的权威来源**。不能把旧代码通过的测试当成 12 表目标模型已经验收。
 - 本轮用户明确授权及其已确认变更优先；其他情况下以 SRS/验收定义业务行为，以已确认设计约束实现。发现它们之间或与现有代码之间存在**影响权限、状态、金额、库存、接口或数据结构**的冲突，说明具体差异，不能自行更改既定业务规则。
 

@@ -28,4 +28,4 @@ JoyLink 是单店运营的 Switch 卡带租赁平台，提供游戏查询、在�
 | [frontend](frontend/README.md) | 前端启动与构建说明。 |
 | [deploy/mysql](deploy/mysql/README.md) | 共享建表脚本与本地演示数据。 |
 
-现有代码按 SRS 1.1 逐步对齐，功能完成情况以实际验证为准。旧需求、设计、接口及开发过程统一收录于[历史文档归档](docs/archive/README.md)，仅供讨论与追溯。
+功能完成情况以实际验证为准。[历史文档归档](docs/archive/README.md)保留早期需求基线、旧数据库设计和重写前 API 汇总，供旧模型与接口对照。
