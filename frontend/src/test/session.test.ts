@@ -12,22 +12,22 @@ import { useAddresses } from '../views/account/useAddresses'
 import { useOrders } from '../views/orders/useOrders'
 import { useCatalog } from '../views/catalog/useCatalog'
 import { address, cart, customer, game, order, page, deferred, response } from './fixtures'
-import { orderStatusLabels, emailStatusLabels, roleLabels, OrderStatus, EmailStatus, UserRole } from '../domain/enums'
+import { orderStatusLabels, emailStatusLabels, roleLabels, OrderStatus, MailAttemptState, UserRole } from '../domain/enums'
 let pinia: Pinia
 let wrapper: VueWrapper | undefined
 const original=http.defaults.adapter
-beforeEach(()=>{pinia=createPinia();setActivePinia(pinia);http.defaults.adapter=async config=>response(config,customer)})
+beforeEach(()=>{document.cookie='XSRF-TOKEN=test-token; path=/';pinia=createPinia();setActivePinia(pinia);http.defaults.adapter=async config=>response(config,customer)})
 afterEach(()=>{wrapper?.unmount();wrapper=undefined;disposePinia(pinia);http.defaults.adapter=original})
 it('ignores a late cart response after logout and a different login',async()=>{
  const session=useSessionStore(pinia)
- await session.signIn({email:customer.email,password:'password'})
+ await session.signIn({username:customer.username,password:'password'})
  const late=deferred<AxiosResponse>()
  let oldConfig:InternalAxiosRequestConfig|undefined
  http.defaults.adapter=config=>{oldConfig=config;return late.promise}
  const store=useCartStore(pinia)
  await flushPromises();session.clear()
- http.defaults.adapter=async config=>response(config,config.url==='/api/auth/login'?{...customer,id:2}:{...cart,items:[]})
- await session.signIn({email:'second@example.test',password:'password'});await flushPromises()
+ http.defaults.adapter=async config=>response(config,config.url==='/api/auth/login'?{...customer,id:'2'}:{...cart,items:[]})
+ await session.signIn({username:'second',password:'password'});await flushPromises()
  expect(oldConfig?.signal?.aborted).toBe(true)
  if(!oldConfig)throw new Error('old cart request did not start')
  late.resolve(response(oldConfig,cart));await flushPromises()
@@ -35,7 +35,7 @@ it('ignores a late cart response after logout and a different login',async()=>{
 })
 it('clears address state and ignores late address responses after session changes',async()=>{
  const session=useSessionStore(pinia)
- await session.signIn({email:customer.email,password:'password'})
+ await session.signIn({username:customer.username,password:'password'})
  const late=deferred<AxiosResponse>()
  let oldConfig:InternalAxiosRequestConfig|undefined
  http.defaults.adapter=config=>{oldConfig=config;return late.promise}
@@ -49,7 +49,7 @@ it('clears address state and ignores late address responses after session change
 })
 it('prevents a late order response from refilling a cached page',async()=>{
  const session=useSessionStore(pinia)
- await session.signIn({email:customer.email,password:'password'})
+ await session.signIn({username:customer.username,password:'password'})
  const late=deferred<AxiosResponse>()
  let oldConfig:InternalAxiosRequestConfig|undefined
  http.defaults.adapter=config=>{oldConfig=config;return late.promise}
@@ -64,14 +64,14 @@ it('prevents a late order response from refilling a cached page',async()=>{
 })
 it('has exhaustive typed labels for every business enum',()=>{
  expect(Object.keys(orderStatusLabels)).toEqual(Object.values(OrderStatus))
- expect(Object.keys(emailStatusLabels)).toEqual(Object.values(EmailStatus))
+ expect(Object.keys(emailStatusLabels)).toEqual(Object.values(MailAttemptState))
  expect(Object.keys(roleLabels).sort()).toEqual(Object.values(UserRole).sort())
  expect(orderStatusLabels[OrderStatus.PENDING_PAYMENT]).toBe('待支付')
 })
 
 it('does not let a stale cart read overwrite a successful cart mutation', async () => {
  const session = useSessionStore(pinia)
- await session.signIn({ email: customer.email, password: 'password' })
+ await session.signIn({ username: customer.username, password: 'password' })
  http.defaults.adapter = async config => response(config, cart)
  const store = useCartStore(pinia)
  await flushPromises()
@@ -94,7 +94,7 @@ it('does not let a stale cart read overwrite a successful cart mutation', async 
 
 it('does not let a stale order list overwrite successful receipt confirmation', async () => {
  const session = useSessionStore(pinia)
- await session.signIn({ email: customer.email, password: 'password' })
+ await session.signIn({ username: customer.username, password: 'password' })
  const shipped = { ...order, status: OrderStatus.SHIPPED }
  http.defaults.adapter = async config => response(config, page([shipped]))
  let model: ReturnType<typeof useOrders> | undefined
@@ -122,9 +122,9 @@ it('does not let a stale order list overwrite successful receipt confirmation', 
 
 it('serializes payment and receipt operations across different orders', async () => {
  const session = useSessionStore(pinia)
- await session.signIn({ email: customer.email, password: 'password' })
+ await session.signIn({ username: customer.username, password: 'password' })
  const shipped = { ...order, status: OrderStatus.SHIPPED }
- http.defaults.adapter = async config => response(config, page([shipped, { ...order, id: 102 }]))
+ http.defaults.adapter = async config => response(config, page([shipped, { ...order, id: '102' }]))
  let model: ReturnType<typeof useOrders> | undefined
  const router = createAppRouter(pinia, createMemoryHistory()); await router.push('/orders')
  wrapper = mount(defineComponent({ setup() { model = useOrders(); return () => h('div') } }), { global: { plugins: [pinia, router] } })
@@ -137,7 +137,7 @@ it('serializes payment and receipt operations across different orders', async ()
  model.receiptConfirmId.value = shipped.id
  const receiving = model.receiveOrder(shipped)
  await flushPromises()
- await model.payPendingOrder({ ...order, id: 102 })
+ await model.payPendingOrder({ ...order, id: '102' })
  expect(paths).toEqual(['/api/orders/101/receipt'])
  if (!receiptConfig) throw new Error('receipt request did not start')
  receipt.resolve(response(receiptConfig, { ...shipped, status: OrderStatus.RENTING }))
@@ -154,7 +154,7 @@ it('keeps the new detail loading while a cancelled previous request settles', as
  http.defaults.adapter = config => { requests.push(config); return requests.length === 1 ? first.promise : second.promise }
  const firstRead = model.openDetail(game)
  await flushPromises()
- const secondGame = { ...game, id: 2, name: '第二款' }
+ const secondGame = { ...game, id: '2', name: '第二款' }
  const secondRead = model.openDetail(secondGame)
  await flushPromises()
  const firstConfig = requests[0], secondConfig = requests[1]
@@ -162,7 +162,7 @@ it('keeps the new detail loading while a cancelled previous request settles', as
  expect(firstConfig.signal?.aborted).toBe(true)
  first.resolve(response(firstConfig, game)); await firstRead
  expect(model.detailLoading.value).toBe(true)
- expect(model.selectedGame.value?.id).toBe(2)
+ expect(model.selectedGame.value?.id).toBe('2')
  second.resolve(response(secondConfig, secondGame)); await secondRead
  expect(model.detailLoading.value).toBe(false)
  expect(model.selectedGame.value?.name).toBe('第二款')

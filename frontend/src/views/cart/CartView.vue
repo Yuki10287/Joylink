@@ -2,6 +2,7 @@
 import { storeToRefs } from 'pinia'
 import { useSessionStore } from '../../stores/session'
 import { useCartStore } from '../../stores/cart'
+import { UserRole } from '../../domain/enums'
 import { formatMoney } from '../../shared/format'
 import CheckoutPanel from './CheckoutPanel.vue'
 const { currentUser } = storeToRefs(useSessionStore())
@@ -21,7 +22,7 @@ const { loadCart, setRentalDays, removeFromCart } = cartStore
         </p>
       </div>
 
-      <div v-if="!currentUser" class="cart-guest">
+      <div v-if="currentUser?.role !== UserRole.CUSTOMER" class="cart-guest">
         <p class="state-title">登录后加入租赁车</p>
         <p>先浏览目录，登录后即可保存卡带和租期。</p>
       </div>
@@ -47,20 +48,20 @@ const { loadCart, setRentalDays, removeFromCart } = cartStore
             >
               {{ days }} 天
             </button>
+            <input class="rental-day" type="number" min="3" max="30" step="1" aria-label="自选租期（3～30 天）" :value="cart.rentalDays" :disabled="Boolean(cartAction)" placeholder="自选天数" @change="setRentalDays(Number(($event.target as HTMLInputElement).value))" />
           </div>
         </div>
 
         <div v-if="cartItems.length" class="cart-layout">
           <ul class="cart-items">
-            <li v-for="item in cartItems" :key="item.id || item.gameId" class="cart-item">
+            <li v-for="item in cartItems" :key="item.id" class="cart-item">
               <div class="cart-item-cover cover-frame">
-                <img v-if="item.coverUrl" :src="item.coverUrl" :alt="`${item.name} 封面`" />
-                <span v-else class="cover-placeholder">无封面</span>
+                <span class="cover-placeholder">无封面</span>
               </div>
               <div class="cart-item-info">
                 <h3>{{ item.name }}</h3>
                 <p>{{ formatMoney(item.dailyRent) }} / 天 · 押金 {{ formatMoney(item.deposit) }}</p>
-                <p class="cart-stock">可租库存 {{ item.availableQuantity ?? 0 }} / {{ item.totalQuantity ?? 0 }}</p>
+                <p class="cart-stock">{{ item.rentable ? `可租库存 ${item.availableStock}` : '当前不可租' }}</p>
               </div>
               <button
                 class="cart-remove"
@@ -68,7 +69,7 @@ const { loadCart, setRentalDays, removeFromCart } = cartStore
                 :disabled="Boolean(cartAction)"
                 @click="removeFromCart(item)"
               >
-                {{ cartAction === `remove:${item.gameId}` ? '移除中…' : '移除' }}
+                {{ cartAction === `remove:${item.id}` ? '移除中…' : '移除' }}
               </button>
             </li>
           </ul>
@@ -76,7 +77,7 @@ const { loadCart, setRentalDays, removeFromCart } = cartStore
           <aside class="cart-summary" aria-label="租赁车金额汇总">
             <div><span>租金</span><strong>{{ formatMoney(cart.rentAmount) }}</strong></div>
             <div><span>押金</span><strong>{{ formatMoney(cart.depositAmount) }}</strong></div>
-            <div class="cart-total"><span>应付总额</span><strong>{{ formatMoney(cart.payableAmount) }}</strong></div>
+            <div class="cart-total"><span>应付总额</span><strong>{{ formatMoney(cart.totalAmount) }}</strong></div>
           </aside>
         </div>
 
@@ -91,5 +92,5 @@ const { loadCart, setRentalDays, removeFromCart } = cartStore
     </section>
 
 
-<CheckoutPanel v-if="currentUser" :key="currentUser.id" />
+<CheckoutPanel v-if="currentUser?.role === UserRole.CUSTOMER" :key="currentUser.id" />
 </template>

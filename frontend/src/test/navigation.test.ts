@@ -14,12 +14,13 @@ let pinia: Pinia
 let wrapper: VueWrapper | undefined
 const original = http.defaults.adapter
 beforeEach(() => {
+ document.cookie = 'XSRF-TOKEN=test-token; path=/'
  pinia = createPinia(); setActivePinia(pinia)
  http.defaults.adapter = config => {
-  if (config.url === '/api/auth/me') return rejectResponse(config, 401, { code: ErrorCode.AUTHENTICATION_REQUIRED })
+  if (config.url === '/api/account') return rejectResponse(config, 401, { code: ErrorCode.AUTHENTICATION_REQUIRED })
   if (config.url === '/api/cart') return Promise.resolve(response(config, cart))
-  if (config.url === '/api/addresses') return Promise.resolve(response(config, []))
-  return Promise.resolve(response(config, config.url?.startsWith('/api/catalog') ? page([game]) : page([order])))
+  if (config.url === '/api/account/addresses') return Promise.resolve(response(config, []))
+  return Promise.resolve(response(config, config.url?.startsWith('/api/games') ? page([game]) : page([order])))
  }
 })
 afterEach(() => { wrapper?.unmount(); wrapper = undefined; disposePinia(pinia); http.defaults.adapter = original })
@@ -42,11 +43,11 @@ describe('hash-compatible routes and retained customer pages', () => {
   await flushPromises()
   await wrapper.get('input[type="search"]').setValue('冒险')
   await router.push('/account'); await flushPromises()
-  await wrapper.get('input[name="email"]').setValue('typed@example.test')
+  await wrapper.get('input[name="username"]').setValue('typed_user')
   router.back(); await flushPromises()
   expect((wrapper.get('input[type="search"]').element as HTMLInputElement).value).toBe('冒险')
   router.forward(); await flushPromises()
-  expect((wrapper.get('input[name="email"]').element as HTMLInputElement).value).toBe('typed@example.test')
+  expect((wrapper.get('input[name="username"]').element as HTMLInputElement).value).toBe('typed_user')
  })
  it('redirects unknown paths and refuses admin routes after session verification', async () => {
   const router = createAppRouter(pinia, createMemoryHistory())
@@ -54,7 +55,7 @@ describe('hash-compatible routes and retained customer pages', () => {
   await router.push('/admin'); expect(router.currentRoute.value.name).toBe(SiteView.CATALOG)
  })
  it('allows verified admins and removes admin access when the role changes', async () => {
-  http.defaults.adapter = async config => response(config, config.url === '/api/auth/me' ? admin : config.url === '/api/cart' ? cart : config.url?.startsWith('/api/catalog') ? page([game]) : page([order]))
+  http.defaults.adapter = async config => response(config, config.url === '/api/account' ? admin : config.url === '/api/cart' ? cart : config.url?.startsWith('/api/games') ? page([game]) : page([order]))
   const router = createAppRouter(pinia, createMemoryHistory())
   await router.push('/admin')
   wrapper = mount(App, { global: { plugins: [pinia, router] } })
@@ -66,7 +67,7 @@ describe('hash-compatible routes and retained customer pages', () => {
   expect(wrapper.find('.admin-orders').exists()).toBe(false)
  })
  it('clears shared session/cart and navigates to account when a private request returns 401', async () => {
-  http.defaults.adapter = async config => response(config, config.url === '/api/auth/me' ? customer : config.url === '/api/cart' ? cart : page([game]))
+  http.defaults.adapter = async config => response(config, config.url === '/api/account' ? customer : config.url === '/api/cart' ? cart : page([game]))
   const router = createAppRouter(pinia, createMemoryHistory())
   await router.push('/catalog')
   wrapper = mount(App, { global: { plugins: [pinia, router] } })

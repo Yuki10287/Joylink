@@ -57,7 +57,7 @@ export const useSessionStore = defineStore('session', () => {
  }
  async function signOut() { await logout(); clear() }
  // This store belongs to one app/Pinia instance, never to global module state.
- const unsubscribe = onSessionExpired(() => clear(true))
+ const unsubscribe = onSessionExpired(() => { if (currentUser.value) clear(true) })
  onScopeDispose(unsubscribe)
  return { currentUser, authChecking, expired, checkError, revision, identity, refresh, ensureLoaded, signIn, signOut, clear, unsubscribe }
 })

@@ -1,17 +1,24 @@
 import { AxiosError, AxiosHeaders, type AxiosResponse, type InternalAxiosRequestConfig } from 'axios'
-import { UserRole, OrderStatus, EmailStatus, PaymentStatus } from '../domain/enums'
-import type { Address, Cart, EmailDelivery, Game, Order, Page, PaymentResult, User } from '../domain/types'
-export const customer: User = { id: 1, email: 'customer@example.test', nickname: '顾客', role: UserRole.CUSTOMER }
-export const admin: User = { id: 9, email: 'admin@example.test', nickname: '管理员', role: UserRole.ADMIN }
-export const game: Game = { id: 1, categoryId: 1, categoryName: '冒险', name: '测试卡带', description: '测试简介', coverUrl: null, minPlayers: 1, maxPlayers: 2, dailyRent: 3, deposit: 100, totalQuantity: 2, availableQuantity: 2, languages: ['zh-CN'] }
-export const address: Address = { id: 1, receiverName: '测试用户', phone: '12345678901', province: '江苏', city: '南京', district: '栖霞', detail: '测试地址', postalCode: null, isDefault: true }
-export const cart: Cart = { rentalDays: 3, items: [{ id: 1, gameId: game.id, name: game.name, coverUrl: null, dailyRent: 3, deposit: 100, totalQuantity: 2, availableQuantity: 2 }], rentAmount: 9, depositAmount: 100, payableAmount: 109 }
-export const order: Order = { id: 101, orderNo: 'JL101', status: OrderStatus.PENDING_PAYMENT, rentalDays: 3, rentAmount: 9, depositAmount: 100, payableAmount: 109, createdAt: '2026-10-14T12:00:00', shippingAddress: address, items: [{ gameId: 1, gameName: game.name, dailyRent: 3, deposit: 100, rentSubtotal: 9 }], statusHistory: [], shipment: null, receivedAt: null, returnDueAt: null }
-export const delivery: EmailDelivery = { status: EmailStatus.PENDING, configured: true, attemptCount: 0, lastError: null, sentAt: null }
-export const payment: PaymentResult = { orderId: 101, orderNo: 'JL101', requestNo: 'request-101', orderStatus: OrderStatus.PENDING_SHIPMENT, paymentStatus: PaymentStatus.SUCCESS, amount: 109 }
-export function page<T>(items: T[]): Page<T> { return { items, total: items.length, page: 1, size: 10 } }
-export function response<T>(config: InternalAxiosRequestConfig, data: T, status = 200): AxiosResponse<T> { return { config, data, status, statusText: String(status), headers: new AxiosHeaders({ 'Content-Type': 'application/json' }) } }
-export function rejectResponse(config: InternalAxiosRequestConfig, status: number, data: unknown): Promise<never> { return Promise.reject(new AxiosError('request failed', undefined, config, undefined, response(config, data, status))) }
+import { UserRole, OrderStatus, MailAttemptState } from '../domain/enums'
+import type { Address, ApiResponse, Cart, ShipmentNotice, Game, Order, Page, User } from '../domain/types'
+export const customer: User = { id: '1', username: 'customer', email: 'customer@example.test', nickname: '顾客', role: UserRole.CUSTOMER, createdAt: '2026-10-14T12:00:00Z' }
+export const admin: User = { ...customer, id: '9', username: 'admin', email: 'admin@example.test', nickname: '管理员', role: UserRole.ADMIN }
+export const game: Game = { id: '1', categoryId: '1', categoryName: '冒险', name: '测试卡带', playerCounts: [1, 2, 4], dailyRent: '3.00', deposit: '100.00', availableStock: 2, languages: ['zh-CN'], published: true }
+export const address: Address = { id: '1', recipientName: '测试用户', phone: '12345678901', addressText: '江苏省南京市栖霞区测试地址' }
+export const cart: Cart = { rentalDays: 3, items: [{ id: game.id, name: game.name, dailyRent: '3.00', deposit: '100.00', availableStock: 2, rentable: true }], rentAmount: '9.00', depositAmount: '100.00', totalAmount: '109.00' }
+export const order: Order = { id: '101', customerId: customer.id, status: OrderStatus.PENDING_PAYMENT, rentalDays: 3,
+ rentAmount: '9.00', depositAmount: '100.00', totalAmount: '109.00', createdAt: '2026-10-14T12:00:00Z',
+ recipientName: address.recipientName, phone: address.phone, addressText: address.addressText,
+ items: [{ gameId: game.id, gameName: game.name, dailyRent: '3.00', deposit: '100.00' }],
+ paymentDueAt: '2026-10-14T12:30:00Z', paymentResult: null, paidAt: null, cancelledAt: null, cancelReason: null,
+ refundResult: null, refundAmount: null, refundedAt: null, shippingTracking: null, shippedAt: null, autoReceiveAt: null,
+ receivedAt: null, receiptSource: null, returnDueAt: null, returnTracking: null, returnSubmittedAt: null, completedAt: null, overdueDays: 0 }
+export const delivery: ShipmentNotice = { orderId: order.id, recipientEmail: customer.email, createdAt: order.createdAt,
+ latestAttempt: { id: '201', platformMessageId: null, state: MailAttemptState.PENDING, createdAt: order.createdAt, updatedAt: order.createdAt, failureReason: null } }
+export function page<T>(list: T[]): Page<T> { return { list, total: list.length, page: 1, pageSize: 10 } }
+export function rawResponse<T>(config: InternalAxiosRequestConfig, data: T, status = 200): AxiosResponse<T> { return { config, data, status, statusText: String(status), headers: new AxiosHeaders({ 'Content-Type': 'application/json' }) } }
+export function response<T>(config: InternalAxiosRequestConfig, data: T): AxiosResponse<ApiResponse<T>> { return rawResponse(config, { code: 'SUCCESS', message: '请求成功', data, requestId: 'test-request' }) }
+export function rejectResponse(config: InternalAxiosRequestConfig, status: number, data: unknown): Promise<never> { return Promise.reject(new AxiosError('request failed', undefined, config, undefined, rawResponse(config, data, status))) }
 export function deferred<T>() {
  let resolve!: (value: T) => void
  const promise = new Promise<T>(yes => { resolve = yes })

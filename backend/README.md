@@ -96,7 +96,7 @@ HTTP 入口放在 `account.controller`，业务接口放在 `account.service`，
 - `JOYLINK_SESSION_COOKIE_SECURE` 同时约束 Session 与 CSRF Cookie；HTTPS 环境设为 `true`。本机默认不信任代理头，受控 Nginx 后使用 `JOYLINK_FORWARD_HEADERS_STRATEGY=framework`。
 - 已启用方法安全，认证/拒绝访问返回统一 JSON 错误及对应的 HTTP 401/403，CSRF 拒绝使用独立错误码。账户接口只操作当前身份对应的账户，注册固定为顾客；角色取自数据库，各业务入口声明所需权限。
 - 资料更新和改密先取得账户行锁再检查登录版本；改密在同一事务中保存哈希、递增 `auth_version`，提交后退出当前会话。会话过滤器在后续请求中核对数据库版本并清理旧会话；不维护额外会话索引。
-- 首次创建管理员时在受保护的外部配置中填写 `JOYLINK_ADMIN_USERNAME/PASSWORD/EMAIL`。已有管理员不会被重置，普通注册不能取得管理员角色；首次创建后清除初始化配置。没有配置时不创建任何默认账号。
+- 首次创建管理员时在受保护的外部配置中填写 `JOYLINK_ADMIN_USERNAME/PASSWORD/EMAIL`。已有管理员不会被重置，普通注册不能取得管理员角色；首次创建后清除初始化配置。没有配置时，后端不创建默认账号；开发 Compose 会通过独立 SQL 预置演示账号，见[开发演示数据](../deploy/mysql/README.md#开发演示数据)。
 
 账户接口覆盖 FR-AUTH 的后端基础部分；前端表单尚未替换，当前旧前端不能直接使用新接口完成登录和业务请求。
 

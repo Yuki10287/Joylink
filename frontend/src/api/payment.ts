@@ -1,7 +1,5 @@
 import { requestJson } from './http'
-import type { Id, PaymentRequest, PaymentResult } from '../domain/types'
-export async function payOrder(id: Id, signal?: AbortSignal) {
- const { requestNo } = await fetchPaymentRequest(id, signal)
- return requestJson<PaymentResult>('/api/orders/' + encodeURIComponent(id) + '/payment', { method: 'POST', body: { requestNo }, signal })
+import type { Id, Order } from '../domain/types'
+export function payOrder(id: Id, signal?: AbortSignal) {
+ return requestJson<Order>('/api/orders/' + encodeURIComponent(id) + '/payment', { method: 'POST', signal })
 }
-export function fetchPaymentRequest(id: Id, signal?: AbortSignal) { return requestJson<PaymentRequest>('/api/orders/' + encodeURIComponent(id) + '/payment/request', { signal }) }

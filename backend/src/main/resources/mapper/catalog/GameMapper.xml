@@ -19,6 +19,8 @@
             <arg name="game" javaType="com.joylink.catalog.entity.Game" resultMap="mybatis-plus_Game"/>
             <arg name="categoryName" javaType="java.lang.String" column="category_name"/>
         </constructor>
+        <!-- 用游戏编号区分结果行；嵌套构造参数不参与行标识，不能只按分类名合并。 -->
+        <id column="id" javaType="java.lang.Long"/>
     </resultMap>
 
     <!-- 联表取得分类名称，并集中处理 JSON 成员筛选和库存列间比较；分页由插件追加。 -->

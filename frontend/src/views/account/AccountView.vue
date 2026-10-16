@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { AuthMode, roleLabels } from '../../domain/enums'
+import { AuthMode, UserRole, roleLabels } from '../../domain/enums'
 import { useAccount } from './useAccount'
 import AddressBook from './AddressBook.vue'
 const { currentUser, authChecking, authMode, authForm, authLoading, authError, authSuccess, switchAuthMode, submitAuth, logoutCurrentUser } = useAccount()
@@ -50,6 +50,10 @@ const { currentUser, authChecking, authMode, authForm, authLoading, authError, a
 
         <form class="auth-form" novalidate @submit.prevent="submitAuth">
           <label>
+            <span>用户名</span>
+            <input v-model="authForm.username" type="text" name="username" autocomplete="username" minlength="3" maxlength="30" placeholder="3～30 位字母、数字或下划线" required />
+          </label>
+          <label v-if="authMode === AuthMode.REGISTER">
             <span>邮箱</span>
             <input
               v-model="authForm.email"
@@ -62,15 +66,14 @@ const { currentUser, authChecking, authMode, authForm, authLoading, authError, a
           </label>
 
           <label v-if="authMode === AuthMode.REGISTER">
-            <span>昵称</span>
+            <span>昵称（可选）</span>
             <input
               v-model="authForm.nickname"
               type="text"
               name="nickname"
               autocomplete="nickname"
-              maxlength="50"
-              placeholder="用于展示的昵称"
-              required
+              maxlength="30"
+              placeholder="未填写时使用用户名"
             />
           </label>
 
@@ -82,8 +85,8 @@ const { currentUser, authChecking, authMode, authForm, authLoading, authError, a
               name="password"
               :autocomplete="authMode === AuthMode.LOGIN ? 'current-password' : 'new-password'"
               minlength="8"
-              maxlength="72"
-              placeholder="8–72 个 UTF-8 字节"
+              maxlength="32"
+              placeholder="8～32 位字母、数字或常见符号"
               required
             />
           </label>
@@ -96,7 +99,7 @@ const { currentUser, authChecking, authMode, authForm, authLoading, authError, a
               name="confirmPassword"
               autocomplete="new-password"
               minlength="8"
-              maxlength="72"
+              maxlength="32"
               placeholder="再次输入密码"
               required
             />
@@ -113,5 +116,5 @@ const { currentUser, authChecking, authMode, authForm, authLoading, authError, a
     </section>
 
 
-<AddressBook v-if="currentUser" :key="currentUser.id" />
+<AddressBook v-if="currentUser?.role === UserRole.CUSTOMER" :key="currentUser.id" />
 </template>

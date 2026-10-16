@@ -3,7 +3,7 @@ import { storeToRefs } from 'pinia'
 import { useSessionStore } from '../../stores/session'
 import { useAddresses } from './useAddresses'
 const { currentUser } = storeToRefs(useSessionStore())
-const { addressList, addressFormTitle, addressLoading, addressError, addressNotice, addressAction, addressFormOpen, addressForm, loadAddresses, closeAddressForm, openNewAddressForm, openEditAddressForm, submitAddress, makeAddressDefault, removeAddress } = useAddresses()
+const { addressList, addressFormTitle, addressLoading, addressError, addressNotice, addressAction, addressFormOpen, addressForm, loadAddresses, closeAddressForm, openNewAddressForm, openEditAddressForm, submitAddress, removeAddress } = useAddresses()
 </script>
 <template>
     <section class="address-panel" aria-labelledby="address-title">
@@ -49,35 +49,15 @@ const { addressList, addressFormTitle, addressLoading, addressError, addressNoti
 
           <label>
             <span>收件人</span>
-            <input v-model="addressForm.receiverName" type="text" maxlength="50" autocomplete="name" required />
+            <input v-model="addressForm.recipientName" type="text" maxlength="30" autocomplete="name" required />
           </label>
           <label>
             <span>联系电话</span>
-            <input v-model="addressForm.phone" type="tel" maxlength="30" autocomplete="tel" required />
-          </label>
-          <label>
-            <span>省份</span>
-            <input v-model="addressForm.province" type="text" maxlength="50" autocomplete="address-level1" required />
-          </label>
-          <label>
-            <span>城市</span>
-            <input v-model="addressForm.city" type="text" maxlength="50" autocomplete="address-level2" required />
-          </label>
-          <label>
-            <span>区/县</span>
-            <input v-model="addressForm.district" type="text" maxlength="50" autocomplete="address-level3" required />
-          </label>
-          <label>
-            <span>邮政编码（可选）</span>
-            <input v-model="addressForm.postalCode" type="text" maxlength="20" autocomplete="postal-code" />
+            <input v-model="addressForm.phone" type="tel" maxlength="11" autocomplete="tel" required />
           </label>
           <label class="address-detail-field">
-            <span>详细地址</span>
-            <input v-model="addressForm.detail" type="text" maxlength="255" autocomplete="street-address" required />
-          </label>
-          <label class="address-default-field">
-            <input v-model="addressForm.isDefault" type="checkbox" />
-            <span>设为默认地址</span>
+            <span>完整地址</span>
+            <input v-model="addressForm.addressText" type="text" maxlength="200" autocomplete="street-address" required />
           </label>
           <div class="address-form-actions">
             <button class="primary-button" type="submit" :disabled="Boolean(addressAction)">
@@ -91,14 +71,12 @@ const { addressList, addressFormTitle, addressLoading, addressError, addressNoti
             <div class="address-card-main">
               <div class="address-card-heading">
                 <div>
-                  <strong>{{ address.receiverName }}</strong>
+                  <strong>{{ address.recipientName }}</strong>
                   <span>{{ address.phone }}</span>
                 </div>
-                <span v-if="address.isDefault" class="address-default-badge">默认</span>
               </div>
               <p class="address-line">
-                {{ address.province }} {{ address.city }} {{ address.district }} {{ address.detail }}
-                <span v-if="address.postalCode">（{{ address.postalCode }}）</span>
+                {{ address.addressText }}
               </p>
             </div>
             <div class="address-actions">
@@ -109,15 +87,6 @@ const { addressList, addressFormTitle, addressLoading, addressError, addressNoti
                 @click="openEditAddressForm(address)"
               >
                 编辑
-              </button>
-              <button
-                v-if="!address.isDefault"
-                class="text-button"
-                type="button"
-                :disabled="Boolean(addressAction)"
-                @click="makeAddressDefault(address)"
-              >
-                {{ addressAction === `default:${address.id}` ? '设置中…' : '设为默认' }}
               </button>
               <button
                 class="address-delete-button"

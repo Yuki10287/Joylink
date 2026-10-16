@@ -24,7 +24,7 @@ async function addToCart(game: Game) {
         <h1 id="page-title">下一段冒险，<br>不必买下。</h1>
         <p class="hero-description">想玩的卡带，租来试试。<br>在 JoyLink，让每一次好奇都有新的开始。</p>
         <a class="hero-cta" href="#catalog-browse" @click.prevent="catalogBrowse?.scrollIntoView({ behavior: 'smooth' })">发现想玩的游戏 <span aria-hidden="true">↗</span></a>
-        <p class="hero-note">Switch 实体卡带 · 3 / 7 / 14 天灵活租期</p>
+        <p class="hero-note">Switch 实体卡带 · 3～30 天灵活租期</p>
       </div>
       <div class="hero-art" aria-hidden="true">
         <span class="art-orbit"></span><span class="art-spark">✳</span>
@@ -68,7 +68,7 @@ async function addToCart(game: Game) {
 
         <details class="advanced-filters"><summary>更多筛选</summary><div class="advanced-fields"><label>
           <span>分类 ID</span>
-          <input v-model="filters.categoryId" type="number" min="1" inputmode="numeric" placeholder="可选" />
+          <input v-model="filters.categoryId" type="text" inputmode="numeric" placeholder="可选" />
         </label>
 
         <label>
@@ -120,8 +120,7 @@ async function addToCart(game: Game) {
       <div v-else-if="items.length" class="game-grid">
         <article v-for="game in items" :key="game.id" class="game-card">
           <div class="cover-frame">
-            <img v-if="game.coverUrl" :src="game.coverUrl" :alt="`${game.name} 封面`" />
-            <span v-else class="cover-placeholder">暂未上传封面</span>
+            <span class="cover-placeholder">暂未上传封面</span>
           </div>
           <div class="game-content">
             <div class="game-title-row">
@@ -129,11 +128,11 @@ async function addToCart(game: Game) {
                 <p class="category-label">{{ game.categoryName || '未分类' }}</p>
                 <h3>{{ game.name }}</h3>
               </div>
-              <span :class="['stock-badge', { available: game.availableQuantity > 0 }]">
-                {{ game.availableQuantity > 0 ? '可租' : '无库存' }}
+              <span :class="['stock-badge', { available: game.availableStock > 0 }]">
+                {{ game.availableStock > 0 ? '可租' : '无库存' }}
               </span>
             </div>
-            <p class="game-description">{{ game.description || '暂无简介' }}</p>
+            <p class="game-description">暂无简介</p>
             <dl class="game-meta">
               <div>
                 <dt>人数</dt>
@@ -145,7 +144,7 @@ async function addToCart(game: Game) {
               </div>
               <div>
                 <dt>库存</dt>
-                <dd>{{ game.availableQuantity ?? 0 }} / {{ game.totalQuantity ?? 0 }}</dd>
+                <dd>{{ game.availableStock }}</dd>
               </div>
             </dl>
             <p class="language-line">语言：{{ formatLanguages(game.languages) }}</p>
@@ -182,13 +181,12 @@ async function addToCart(game: Game) {
         <button class="dialog-close" type="button" aria-label="关闭详情" @click="closeDetail">×</button>
         <div v-if="selectedGame" class="detail-body">
           <div class="detail-cover cover-frame">
-            <img v-if="selectedGame.coverUrl" :src="selectedGame.coverUrl" :alt="`${selectedGame.name} 封面`" />
-            <span v-else class="cover-placeholder">暂未上传封面</span>
+            <span class="cover-placeholder">暂未上传封面</span>
           </div>
           <div>
             <p class="category-label">{{ selectedGame.categoryName || '未分类' }}</p>
             <h2 id="detail-title">{{ selectedGame.name }}</h2>
-            <p class="detail-description">{{ selectedGame.description || '暂无简介' }}</p>
+            <p class="detail-description">暂无简介</p>
             <p v-if="detailLoading" class="detail-status">正在读取最新详情…</p>
             <p v-if="detailError" class="detail-status detail-error">{{ detailError }}</p>
             <dl class="detail-list">
@@ -196,7 +194,7 @@ async function addToCart(game: Game) {
               <div><dt>语言</dt><dd>{{ formatLanguages(selectedGame.languages) }}</dd></div>
               <div><dt>日租金</dt><dd>{{ formatMoney(selectedGame.dailyRent) }}</dd></div>
               <div><dt>押金</dt><dd>{{ formatMoney(selectedGame.deposit) }}</dd></div>
-              <div><dt>可租库存</dt><dd>{{ selectedGame.availableQuantity ?? 0 }}</dd></div>
+              <div><dt>可租库存</dt><dd>{{ selectedGame.availableStock ?? 0 }}</dd></div>
             </dl>
             <button
               class="detail-cart-button"

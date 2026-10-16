@@ -44,7 +44,7 @@ load_fixture
 fixture_counts="$(mysql_test --batch --skip-column-names joylink_persistence_test --execute=\
 "SELECT CONCAT((SELECT COUNT(*) FROM category), ':', (SELECT COUNT(*) FROM game), ':',
  (SELECT total_stock FROM game WHERE name = 'JoyLink Demo · 星海远征'))")"
-[[ "$fixture_counts" == "2:3:7" ]]
+[[ "$fixture_counts" == "6:24:7" ]]
 printf 'Schema initialized; repeated fixture import preserved existing stock\n'
 
 test_binding="$(docker port "$test_container_id" 3306/tcp)"

@@ -56,7 +56,7 @@ docker compose logs --tail=100 frontend backend mysql nginx
 docker compose exec backend curl --fail --silent http://127.0.0.1:8080/actuator/health
 ```
 
-日常数据库查询和联调数据导入使用 IDEA 的 Database 工具：开发库连接 `localhost:3306`，测试库连接 `localhost:3307`。数据库均为 `joylink`；容器应用账号为 `joylink_app`，密码使用对应环境 `.env` 的 `MYSQL_PASSWORD`。目录演示数据由用户显式加载，重复加载不会重置已经变化的库存。详见 [数据库脚本说明](mysql/README.md)。管理员只在填写初始化配置时创建，首次成功后清除三项配置并重建后端容器；已有管理员不会被重置，详见[后端账户与初始化说明](../backend/README.md#认证与账户)。
+日常数据库查询和联调数据导入使用 IDEA 的 Database 工具：开发库连接 `localhost:3306`，测试库连接 `localhost:3307`。数据库均为 `joylink`；容器应用账号为 `joylink_app`，密码使用对应环境 `.env` 的 `MYSQL_PASSWORD`。开发 Compose 首次初始化时自动导入目录和账号演示数据；测试 Compose 按需手动导入目录数据。重复导入不会重置已有库存。账号和补导命令见[数据库脚本说明](mysql/README.md)。测试环境管理员仍需填写初始化配置，首次成功后清除三项配置并重建后端容器；已有管理员不会被重置，详见[后端账户与初始化说明](../backend/README.md#认证与账户)。
 
 ## 本机调试环境
 
@@ -70,6 +70,8 @@ cp .env.example .env
 # 填写 MYSQL_ROOT_PASSWORD 和 MYSQL_PASSWORD
 docker compose up -d --wait
 ```
+
+全新开发数据卷会自动创建 6 个分类、24 款游戏，以及 `demo_admin`、`demo_customer`、`demo_customer2` 三个账号，初始密码均为 `JoyLinkDemo2026`。已有数据卷不会重新初始化，按[补导说明](mysql/README.md#已有开发库补导)导入即可；不要删除数据卷。
 
 无论使用哪种数据库，从仓库根目录进入后端，填写对应的账号密码后启动；数据库连接 URL 保持默认值即可：
 
@@ -115,6 +117,6 @@ docker compose down
 
 只修改入口转发配置时，在 `deploy/test` 执行 `docker compose exec nginx nginx -t && docker compose exec nginx nginx -s reload`；无需重建前后端镜像。
 
-MySQL 官方入口仅在全新数据卷执行 `deploy/mysql/schema.sql`；该脚本现为目标 12 表模型，仅支持空库初始化，不迁移旧 16 表数据。已有卷不会自动更新 schema 或重设密码。修改 `.env` 不会修改已有数据库账号密码，应保持与已有数据卷一致。需要新模型时使用另一个 Compose 项目名创建独立空卷。日常操作不要添加 `down -v`，也不要对旧数据目录执行初始化或清空。
+MySQL 官方入口仅在全新数据卷执行初始化脚本：两个环境均执行 `deploy/mysql/schema.sql`，开发环境随后执行目录和账号演示脚本。建表脚本现为目标 12 表模型，仅支持空库初始化，不迁移旧 16 表数据。已有卷不会自动更新 schema、补导演示数据或重设密码。修改 `.env` 不会修改已有数据库账号密码，应保持与已有数据卷一致。需要新模型时使用另一个 Compose 项目名创建独立空卷。日常操作不要添加 `down -v`，也不要对旧数据目录执行初始化或清空。
 
 参考：[Compose 启动顺序](https://docs.docker.com/compose/how-tos/startup-order/)、[MySQL 镜像初始化](https://hub.docker.com/_/mysql)、[Spring Boot 外部配置](https://docs.spring.io/spring-boot/3.5/reference/features/external-config.html)、[Actuator health](https://docs.spring.io/spring-boot/3.5/reference/actuator/endpoints.html)。

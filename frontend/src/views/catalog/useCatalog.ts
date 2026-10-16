@@ -3,7 +3,7 @@ import { fetchGames, fetchGameById } from '../../api/catalog'
 import { errorInfo } from '../../shared/errors'
 import type { Game } from '../../domain/types'
 export function useCatalog() {
- const filters = reactive({ keyword: '', categoryId: '' as string | number, languageCode: '', players: '' as string | number, availableOnly: false })
+ const filters = reactive({ keyword: '', categoryId: '', languageCode: '', players: '' as number | '', availableOnly: false })
  const items = ref<Game[]>([])
  const total = ref(0), page = ref(1), pageSize = ref(12)
  const loading = ref(false), errorMessage = ref('')
@@ -19,12 +19,12 @@ export function useCatalog() {
 function currentParams() {
   return {
     page: page.value,
-    size: pageSize.value,
-    keyword: filters.keyword.trim(),
+    pageSize: pageSize.value,
+    name: filters.keyword.trim(),
     categoryId: filters.categoryId,
-    languageCode: filters.languageCode.trim(),
-    players: filters.players,
-    availableOnly: filters.availableOnly ? true : undefined,
+    language: filters.languageCode.trim(),
+    playerCount: filters.players,
+    available: filters.availableOnly ? true : undefined,
   }
 }
 
@@ -45,10 +45,10 @@ async function loadGames({ resetPage = false } = {}) {
       return
     }
 
-    items.value = Array.isArray(result.items) ? result.items : []
-    total.value = Number.isFinite(Number(result.total)) ? Number(result.total) : 0
-    page.value = Number(result.page) || page.value
-    pageSize.value = Number(result.size) || pageSize.value
+    items.value = result.list
+    total.value = result.total
+    page.value = result.page
+    pageSize.value = result.pageSize
   } catch (cause) {
     const error = errorInfo(cause)
     if (error.name !== 'AbortError' && requestId === latestListRequest) {

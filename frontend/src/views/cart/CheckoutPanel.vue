@@ -1,42 +1,84 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { storeToRefs } from 'pinia'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { useSessionStore } from '../../stores/session'
 import { useCartStore } from '../../stores/cart'
 import { useAddresses } from '../account/useAddresses'
-import { createOrder } from '../../api/order'
+import { createOrder, fetchConfirmation, saveConfirmation } from '../../api/order'
 import { isCancelled } from '../../api/http'
 import { formatMoney } from '../../shared/format'
 import { errorInfo, orderErrorMessage } from '../../shared/errors'
 import { useSessionScope } from '../../shared/sessionScope'
 import { ErrorCode, SiteView } from '../../domain/enums'
+import type { CheckoutInput } from '../../domain/types'
 const session = useSessionStore()
 const { currentUser } = storeToRefs(session)
 const cartStore = useCartStore()
-const { cart, cartItems, cartItemCount } = storeToRefs(cartStore)
-const { addressList, selectedAddress, selectedAddressId, loadAddresses } = useAddresses()
+const { cart, cartItems, cartItemCount, cartAction, cartLoading } = storeToRefs(cartStore)
+const { addressList, addressLoading, addressError, selectedAddress, selectedAddressId, loadAddresses } = useAddresses()
 const ordersError = ref(''), orderNotice = ref(''), orderAction = ref('')
-const router = useRouter()
-const scope = useSessionScope(() => { ordersError.value = ''; orderNotice.value = ''; orderAction.value = '' })
-const canCreateOrder = computed(() => Boolean(currentUser.value && cartItemCount.value > 0 && selectedAddress.value && !orderAction.value))
+const router = useRouter(), route = useRoute()
+let confirmation: CheckoutInput | null = null
+const scope = useSessionScope(() => { ordersError.value = ''; orderNotice.value = ''; orderAction.value = ''; confirmation = null })
+const canCreateOrder = computed(() => Boolean(currentUser.value && cartItemCount.value > 0 &&
+ cart.value?.rentalDays && selectedAddress.value && !orderAction.value && !cartAction.value && !cartLoading.value &&
+ cartItems.value.every(item => item.rentable && item.availableStock > 0)))
+async function recoverConfirmation() {
+ const key = route.query.confirmation
+ if (typeof key !== 'string' || orderAction.value) return
+ const request = scope.request()
+ orderAction.value = 'recover'
+ try {
+  const saved = await fetchConfirmation(key, request.signal)
+  if (!request.valid()) return
+  confirmation = { confirmationKey: saved.confirmationKey, content: saved.content }
+  if (saved.orderId) {
+   confirmation = null
+   await router.replace({ name: SiteView.ORDERS, query: { created: saved.orderId } })
+  }
+ } catch (cause) {
+  if (request.valid() && !isCancelled(cause)) {
+   if (errorInfo(cause).code === ErrorCode.RESOURCE_NOT_FOUND) {
+    await router.replace({ query: { ...route.query, confirmation: undefined } })
+   } else ordersError.value = orderErrorMessage(cause)
+  }
+ } finally { request.done(); if (request.valid()) orderAction.value = '' }
+}
+watch(() => route.query.confirmation, () => { void recoverConfirmation() }, { immediate: true })
 async function createPendingOrder() {
+ if (orderAction.value || cartAction.value || cartLoading.value) return
  ordersError.value = ''; orderNotice.value = ''
- if (!currentUser.value) { orderNotice.value = '请先登录后创建订单。'; return }
- if (!cartItemCount.value) { ordersError.value = '租赁车为空，请先加入想租的卡带。'; return }
- if (!selectedAddress.value) { ordersError.value = '请选择一个收货地址。'; return }
+ // 刷新或上次响应丢失后，先读取已保存结果，再决定是否创建订单。
+ if (typeof route.query.confirmation === 'string') {
+  await recoverConfirmation()
+  if (ordersError.value || route.name !== SiteView.CART) return
+ }
+ if (!canCreateOrder.value || !cart.value?.rentalDays) { ordersError.value = '请选择有效租期、可租卡带和收货地址。'; return }
+ const content = { gameIds: cartItems.value.map(item => item.id).sort(), rentalDays: cart.value.rentalDays, addressId: selectedAddressId.value }
+ if (!confirmation || confirmation.content.rentalDays !== content.rentalDays ||
+     confirmation.content.addressId !== content.addressId || [...confirmation.content.gameIds].sort().join(',') !== content.gameIds.join(',')) {
+  confirmation = { confirmationKey: crypto.randomUUID(), content }
+ }
+ const input = confirmation
  const request = scope.request(); orderAction.value = 'create'
  try {
-  const result = await createOrder(Number(selectedAddressId.value), request.signal)
+  await router.replace({ query: { ...route.query, confirmation: input.confirmationKey } })
+  const saved = await saveConfirmation(input, request.signal)
+  if (!request.valid()) return
+  const orderId = saved.orderId ?? (await createOrder(input, request.signal)).id
   if (!request.valid()) return
   await cartStore.loadCart({ silent: true })
-  if (request.valid()) await router.push({ name: SiteView.ORDERS, query: { created: result.orderNo } })
+  if (request.valid()) {
+   confirmation = null
+   await router.replace({ name: SiteView.ORDERS, query: { created: orderId } })
+  }
  } catch (cause) {
   if (request.valid() && !isCancelled(cause)) {
    ordersError.value = orderErrorMessage(cause)
    const code = errorInfo(cause).code
-   if (code === ErrorCode.ADDRESS_NOT_FOUND) await loadAddresses({ silent: true })
-   if (code === ErrorCode.EMPTY_CART || code === ErrorCode.GAME_NOT_RENTABLE) await cartStore.loadCart({ silent: true })
+   if (code === ErrorCode.RESOURCE_NOT_FOUND) await loadAddresses({ silent: true })
+   if (code === ErrorCode.GAME_NOT_RENTABLE || code === ErrorCode.INSUFFICIENT_STOCK) await cartStore.loadCart({ silent: true })
   }
  } finally { request.done(); if (request.valid()) orderAction.value = '' }
 }
@@ -57,15 +99,19 @@ async function createPendingOrder() {
       </div>
 
       <template v-else>
-        <div v-if="addressList.length" class="order-checkout-grid">
+        <div v-if="addressLoading" class="order-state" role="status">正在读取收货地址…</div>
+        <div v-else-if="addressError" class="order-message order-error" role="alert">
+          <p>{{ addressError }}</p>
+          <button class="secondary-button" type="button" @click="loadAddresses()">重新读取地址</button>
+        </div>
+        <div v-else-if="addressList.length" class="order-checkout-grid">
           <div class="order-checkout-main">
             <label class="order-address-select">
               <span>收货地址</span>
               <select v-model="selectedAddressId" :disabled="Boolean(orderAction)">
                 <option value="" disabled>请选择收货地址</option>
                 <option v-for="address in addressList" :key="address.id" :value="String(address.id)">
-                  {{ address.receiverName }} · {{ address.phone }} · {{ address.detail }}
-                  {{ address.isDefault ? '（默认）' : '' }}
+                  {{ address.recipientName }} · {{ address.phone }} · {{ address.addressText }}
                 </option>
               </select>
               <a class="inline-link" href="#/account">管理收货地址 →</a>
@@ -86,14 +132,14 @@ async function createPendingOrder() {
           <aside class="order-summary" aria-label="订单金额预览">
             <div><span>租金</span><strong>{{ formatMoney(cart?.rentAmount) }}</strong></div>
             <div><span>押金</span><strong>{{ formatMoney(cart?.depositAmount) }}</strong></div>
-            <div class="order-total"><span>应付总额</span><strong>{{ formatMoney(cart?.payableAmount) }}</strong></div>
+            <div class="order-total"><span>应付总额</span><strong>{{ formatMoney(cart?.totalAmount) }}</strong></div>
             <button
               class="primary-button order-submit"
               type="button"
               :disabled="!canCreateOrder"
               @click="createPendingOrder"
             >
-              {{ orderAction === 'create' ? '创建中…' : '创建待支付订单' }}
+              {{ orderAction === 'recover' ? '核对订单中…' : orderAction === 'create' ? '创建中…' : '创建待支付订单' }}
             </button>
           </aside>
         </div>

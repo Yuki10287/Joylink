@@ -9,42 +9,20 @@ export function useAccount() {
  const session = useSessionStore()
  const { currentUser, authChecking } = storeToRefs(session)
  const authMode = ref(AuthMode.LOGIN)
- const authForm = reactive({ email: '', nickname: '', password: '', confirmPassword: '' })
+ const authForm = reactive({ username: '', email: '', nickname: '', password: '', confirmPassword: '' })
  const authLoading = ref(false), localError = ref(''), authSuccess = ref('')
  const authError = computed(() => localError.value || (session.expired ? '登录状态已失效，请重新登录。' : session.checkError))
  let controller: AbortController | undefined
-function utf8ByteLength(value: string) {
-  return new TextEncoder().encode(value).length
-}
 function validateAuthForm() {
-  const email = authForm.email.trim()
-  if (!email) {
-    return '请输入邮箱。'
-  }
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-    return '请输入有效的邮箱地址。'
-  }
-
-  if (authMode.value === AuthMode.REGISTER) {
-    if (!authForm.nickname.trim()) {
-      return '请输入昵称。'
-    }
-    if (authForm.nickname.trim().length > 50) {
-      return '昵称不能超过 50 个字符。'
-    }
-  }
-
-  if (!authForm.password) {
-    return '请输入密码。'
-  }
-  const passwordBytes = utf8ByteLength(authForm.password)
-  if (passwordBytes < 8 || passwordBytes > 72) {
-    return '密码需要为 8–72 个 UTF-8 字节。'
-  }
-  if (authMode.value === AuthMode.REGISTER && authForm.password !== authForm.confirmPassword) {
-    return '两次输入的密码不一致。'
-  }
-  return ''
+ if (!/^[A-Za-z0-9_]{3,30}$/.test(authForm.username.trim())) return '用户名须为 3～30 位字母、数字或下划线。'
+ if (!authForm.password) return '请输入密码。'
+ if (authMode.value === AuthMode.REGISTER) {
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(authForm.email.trim())) return '请输入有效的邮箱地址。'
+  if (authForm.nickname.trim().length > 30) return '昵称不能超过 30 个字符。'
+  if (!/^[\x21-\x7E]{8,32}$/.test(authForm.password)) return '密码须为 8～32 位字母、数字或常见符号。'
+  if (authForm.password !== authForm.confirmPassword) return '两次输入的密码不一致。'
+ }
+ return ''
 }
  function switchAuthMode(mode: AuthMode) {
   authMode.value = mode; localError.value = ''; authSuccess.value = ''
@@ -52,6 +30,7 @@ function validateAuthForm() {
   if (mode === AuthMode.LOGIN) authForm.nickname = ''
  }
  async function submitAuth() {
+  if (authLoading.value) return
   localError.value = ''; authSuccess.value = ''
   const validationError = validateAuthForm()
   if (validationError) { localError.value = validationError; return }
@@ -59,11 +38,11 @@ function validateAuthForm() {
   authLoading.value = true
   try {
    if (authMode.value === AuthMode.REGISTER) {
-    await register({ email: authForm.email.trim(), nickname: authForm.nickname.trim(), password: authForm.password }, controller.signal)
+    await register({ username: authForm.username.trim(), email: authForm.email.trim(), nickname: authForm.nickname.trim(), password: authForm.password }, controller.signal)
     authMode.value = AuthMode.LOGIN; authForm.nickname = ''; authForm.password = ''; authForm.confirmPassword = ''
     authSuccess.value = '注册成功，请使用新账户登录。'
    } else {
-    await session.signIn({ email: authForm.email.trim(), password: authForm.password })
+    await session.signIn({ username: authForm.username.trim(), password: authForm.password })
     authForm.password = ''; authForm.confirmPassword = ''
     if (currentUser.value) authSuccess.value = '登录成功，欢迎回来，' + currentUser.value.nickname + '。'
    }

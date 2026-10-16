@@ -1,38 +1,37 @@
-import type { EmailError, EmailStatus, OperatorType, OrderStatus, PaymentStatus, UserRole } from './enums'
-export type Id = number
-export type Money = number | string
-export interface Page<T> { items: T[]; total: number; page: number; size: number }
-export interface User { id: Id; email: string; nickname: string; role: UserRole }
-export interface LoginInput { email: string; password: string }
-export interface RegisterInput extends LoginInput { nickname: string }
+import type { CancelReason, MailAttemptState, OrderStatus, PaymentResult, ReceiptSource, RefundResult, UserRole } from './enums'
+export type Id = string
+export type Money = string
+export interface ApiResponse<T> { code: 'SUCCESS'; message: string; data: T; requestId: string }
+export interface ValidationError { field: string; message: string }
+export interface Page<T> { list: T[]; total: number; page: number; pageSize: number }
+export interface User { id: Id; username: string; email: string; nickname: string; role: UserRole; createdAt: string }
+export interface LoginInput { username: string; password: string }
+export interface RegisterInput extends LoginInput { email: string; nickname?: string }
 export interface Game {
- id: Id; categoryId: Id | null; categoryName: string | null; name: string; description: string | null;
- coverUrl: string | null; minPlayers: number | null; maxPlayers: number | null; dailyRent: Money;
- deposit: Money; totalQuantity: number; availableQuantity: number; languages: string[];
+ id: Id; categoryId: Id; categoryName: string; name: string; languages: string[]; playerCounts: number[];
+ dailyRent: Money; deposit: Money; availableStock: number; published: boolean;
 }
 export interface CatalogQuery {
- page?: number; size?: number; keyword?: string; categoryId?: number | string;
- languageCode?: string; players?: number | string; availableOnly?: boolean;
+ page?: number; pageSize?: number; name?: string; categoryId?: Id;
+ language?: string; playerCount?: number | ''; available?: boolean;
 }
-export interface CartItem {
- id: Id; gameId: Id; name: string; coverUrl: string | null; dailyRent: Money;
- deposit: Money; totalQuantity: number; availableQuantity: number;
-}
-export interface Cart { rentalDays: number; items: CartItem[]; rentAmount: Money; depositAmount: Money; payableAmount: Money }
-export interface OrderAddress {
- receiverName: string; phone: string; province: string; city: string; district: string; detail: string; postalCode: string | null;
-}
-export interface AddressInput extends OrderAddress { isDefault: boolean }
+export interface CartItem { id: Id; name: string; dailyRent: Money; deposit: Money; availableStock: number; rentable: boolean }
+export interface Cart { rentalDays: number | null; items: CartItem[]; rentAmount: Money | null; depositAmount: Money; totalAmount: Money | null }
+export interface AddressInput { recipientName: string; phone: string; addressText: string }
 export interface Address extends AddressInput { id: Id }
-export interface OrderItem { gameId: Id; gameName: string; dailyRent: Money; deposit: Money; rentSubtotal: Money }
-export interface OrderSummary { id: Id; orderNo: string; status: OrderStatus; rentalDays: number; payableAmount: Money; createdAt: string }
-export interface Shipment { carrier: string; trackingNo: string; shippedAt: string }
-export interface OrderHistory { id: Id; fromStatus: OrderStatus | null; toStatus: OrderStatus; operatorType: OperatorType; reason: string; createdAt: string }
-export interface Order extends OrderSummary {
- rentAmount: Money; depositAmount: Money; shippingAddress: OrderAddress; items: OrderItem[];
- statusHistory: OrderHistory[]; shipment: Shipment | null; receivedAt: string | null; returnDueAt: string | null;
+export interface CheckoutContent { gameIds: Id[]; rentalDays: number; addressId: Id }
+export interface CheckoutInput { confirmationKey: string; content: CheckoutContent }
+export interface CheckoutConfirmation extends CheckoutInput { orderId: Id | null }
+export interface OrderItem { gameId: Id; gameName: string; dailyRent: Money; deposit: Money }
+export interface OrderSummary {
+ id: Id; status: OrderStatus; rentalDays: number; rentAmount: Money; depositAmount: Money; totalAmount: Money;
+ createdAt: string; paymentDueAt: string; paymentResult: PaymentResult | null; paidAt: string | null;
+ cancelledAt: string | null; cancelReason: CancelReason | null; refundResult: RefundResult | null;
+ refundAmount: Money | null; refundedAt: string | null; shippingTracking: string | null; shippedAt: string | null;
+ autoReceiveAt: string | null; receivedAt: string | null; receiptSource: ReceiptSource | null; returnDueAt: string | null;
+ returnTracking: string | null; returnSubmittedAt: string | null; completedAt: string | null; overdueDays: number;
 }
-export interface PaymentRequest { requestNo: string }
-export interface PaymentResult { orderId: Id; orderNo: string; requestNo: string; paymentStatus: PaymentStatus; orderStatus: OrderStatus; amount: Money }
-export interface EmailDelivery { status: EmailStatus; attemptCount: number; lastError: EmailError | null; sentAt: string | null; configured: boolean }
-export interface ShipmentInput { carrier: string; trackingNo: string }
+export interface Order extends OrderSummary, AddressInput { customerId: Id; items: OrderItem[] }
+export interface MailAttempt { id: Id; platformMessageId: string | null; state: MailAttemptState; createdAt: string; updatedAt: string; failureReason: string | null }
+export interface ShipmentNotice { orderId: Id; recipientEmail: string; createdAt: string; latestAttempt: MailAttempt }
+export interface ShipmentInput { tracking: string }

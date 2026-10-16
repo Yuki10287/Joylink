@@ -1,9 +1,11 @@
 import axios, { type Method } from 'axios'
 import { ErrorCode } from '../domain/enums'
+import type { ApiResponse, ValidationError } from '../domain/types'
 
 export class ApiError extends Error {
  constructor(public readonly status: number, public readonly code: ErrorCode | undefined,
-   message: string, public readonly requestNo?: string, public readonly serverCode?: string) {
+   message: string, public readonly requestId?: string, public readonly serverCode?: string,
+   public readonly errors: ValidationError[] = []) {
   super(message)
   this.name = 'ApiError'
  }
@@ -24,7 +26,17 @@ export function isCancelled(cause: unknown): boolean {
 export const http = axios.create({
  baseURL: (import.meta.env.VITE_API_BASE_URL || '').replace(/\/$/, ''),
  withCredentials: true,
+ withXSRFToken: true,
  headers: { Accept: 'application/json' },
+})
+let csrfRequest: Promise<null> | undefined
+http.interceptors.request.use(async config => {
+ if (!['get', 'head', 'options'].includes(config.method ?? 'get') &&
+     !document.cookie.split(';').some(cookie => /^XSRF-TOKEN=.+/.test(cookie.trim()))) {
+  csrfRequest ??= requestJson<null>('/api/auth/csrf').finally(() => { csrfRequest = undefined })
+  await csrfRequest
+ }
+ return config
 })
 const expiredListeners = new Set<() => void>()
 export function onSessionExpired(listener: () => void): () => void {
@@ -33,16 +45,19 @@ export function onSessionExpired(listener: () => void): () => void {
 }
 http.interceptors.response.use(response => response, (cause: unknown) => {
  if (axios.isCancel(cause)) return Promise.reject(cause)
- if (!axios.isAxiosError(cause) || !cause.response) return Promise.reject(asError(cause))
+ if (!axios.isAxiosError(cause)) return Promise.reject(asError(cause))
+ if (!cause.response) return Promise.reject(new ApiError(0, undefined,
+  cause.code === 'ECONNABORTED' || cause.code === 'ETIMEDOUT' ? '请求超时，请核对结果后再操作。' : '无法连接服务，请检查网络后重试。'))
  const payload = record(cause.response.data)
  const code = parseCode(payload.code)
+ const errors = Array.isArray(payload.errors) ? payload.errors.filter((item): item is ValidationError =>
+  typeof item === 'object' && item !== null && typeof item.field === 'string' && typeof item.message === 'string') : []
  const error = new ApiError(cause.response.status, code,
-  typeof payload.message === 'string' ? payload.message : '接口返回 HTTP ' + cause.response.status,
-  typeof payload.requestNo === 'string' ? payload.requestNo : undefined,
-  typeof payload.code === 'string' ? payload.code : undefined)
- // A rejected login is a form error, not an expired authenticated session.
- const path = cause.config?.url
- if (error.status === 401 && path !== '/api/auth/login' && path !== '/api/auth/register' && path !== '/api/auth/me') {
+  payload.code === 'SUCCESS' ? '接口响应与 HTTP 状态不一致，请刷新核对结果。' :
+   typeof payload.code === 'string' && typeof payload.message === 'string' ? payload.message : '接口返回 HTTP ' + cause.response.status,
+  typeof payload.requestId === 'string' ? payload.requestId : undefined,
+  typeof payload.code === 'string' ? payload.code : undefined, errors)
+ if (error.status === 401 && code !== ErrorCode.INVALID_CREDENTIALS) {
   expiredListeners.forEach(listener => listener())
  }
  return Promise.reject(error)
@@ -50,6 +65,11 @@ http.interceptors.response.use(response => response, (cause: unknown) => {
 
 interface RequestOptions { method?: Method; body?: unknown; signal?: AbortSignal }
 export async function requestJson<T>(path: string, { method = 'GET', body, signal }: RequestOptions = {}): Promise<T> {
- const response = await http.request<T>({ url: path, method, data: body, signal })
- return response.data
+ const response = await http.request<ApiResponse<T>>({ url: path, method, data: body, signal })
+ const payload = record(response.data)
+ if (payload.code !== 'SUCCESS' || !Object.hasOwn(payload, 'data') ||
+     typeof payload.requestId !== 'string' || typeof payload.message !== 'string') {
+  throw new ApiError(response.status, undefined, '接口响应格式不符合约定，请刷新核对结果。')
+ }
+ return response.data.data
 }

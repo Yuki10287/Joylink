@@ -167,6 +167,31 @@ class CatalogIntegrationTests {
     }
 
     @Test
+    void catalogKeepsEveryGameWhenCategoryNamesRepeat() throws Exception {
+        long firstCategory = category(true);
+        long secondCategory = category(true);
+        var first = game(firstCategory, 2, true);
+        var second = game(firstCategory, 0, true);
+        var third = game(secondCategory, 3, true);
+        String name = "分页重复分类-" + UUID.randomUUID();
+        jdbc.update("UPDATE game SET name = ? WHERE id IN (?, ?, ?)",
+                name, first.id(), second.id(), third.id());
+
+        for (String path : List.of("/api/games", "/api/admin/games")) {
+            mvc.perform(get(path).session(admin).param("name", name).param("pageSize", "2"))
+                    .andExpect(status().isOk()).andExpect(jsonPath("$.data.total").value(3))
+                    .andExpect(jsonPath("$.data.list[*].id").value(org.hamcrest.Matchers.contains(
+                            first.id().toString(), second.id().toString())));
+            mvc.perform(get(path).session(admin).param("name", name).param("pageSize", "2").param("page", "2"))
+                    .andExpect(status().isOk()).andExpect(jsonPath("$.data.total").value(3))
+                    .andExpect(jsonPath("$.data.list[*].id").value(org.hamcrest.Matchers.contains(third.id().toString())));
+            mvc.perform(get(path).session(admin).param("name", name).param("pageSize", "10"))
+                    .andExpect(status().isOk()).andExpect(jsonPath("$.data.list[*].id").value(
+                            org.hamcrest.Matchers.contains(first.id().toString(), second.id().toString(), third.id().toString())));
+        }
+    }
+
+    @Test
     void catalogPaginationPreservesTotalsAndAdminVisibility() throws Exception {
         long category = category(true);
         game(category, 2, true);

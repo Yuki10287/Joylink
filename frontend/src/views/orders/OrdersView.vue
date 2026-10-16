@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { OrderStatus } from '../../domain/enums'
+import { OrderStatus, UserRole } from '../../domain/enums'
 import { formatMoney, formatOrderDate, orderStatusLabel, orderItemsLabel, orderAddressLabel } from '../../shared/format'
 import { useOrders } from './useOrders'
 const { currentUser, orderNotice, ordersError, ordersLoading, orderList, orderDetailLoading, orderDetails, receiptAction, receiptConfirmId, paymentAction, orderTotal, orderPage, loadOrders, toggleOrderDetails, receiveOrder, payPendingOrder } = useOrders()
@@ -17,7 +17,7 @@ const { currentUser, orderNotice, ordersError, ordersLoading, orderList, orderDe
         <button v-if="currentUser" class="secondary-button" type="button" :disabled="ordersLoading || Boolean(paymentAction) || receiptAction !== null" @click="loadOrders()">刷新订单</button>
       </div>
 
-      <div v-if="!currentUser" class="orders-guest">
+      <div v-if="currentUser?.role !== UserRole.CUSTOMER" class="orders-guest">
         <p class="state-title">登录后查看订单</p>
         <p>创建待支付订单后，订单会保存在这里。</p>
       </div>
@@ -30,7 +30,7 @@ const { currentUser, orderNotice, ordersError, ordersLoading, orderList, orderDe
         <article v-for="order in orderList" :key="order.id" class="order-card">
           <div class="order-card-heading">
             <div>
-              <strong>{{ order.orderNo || `订单 #${order.id}` }}</strong>
+              <strong>{{ `订单 #${order.id}` }}</strong>
               <span>{{ formatOrderDate(order.createdAt) }}</span>
             </div>
             <span :class="['order-status-badge', { pending: order.status === OrderStatus.PENDING_PAYMENT }]">
@@ -39,17 +39,16 @@ const { currentUser, orderNotice, ordersError, ordersLoading, orderList, orderDe
           </div>
           <div class="order-card-body">
             <p><span>租期</span>{{ order.rentalDays || '—' }} 天</p>
-            <p><span>应付</span><strong>{{ formatMoney(order.payableAmount) }}</strong></p>
+            <p><span>应付</span><strong>{{ formatMoney(order.totalAmount) }}</strong></p>
             <button class="secondary-button" type="button" :disabled="orderDetailLoading !== null || receiptAction !== null || Boolean(paymentAction)" @click="toggleOrderDetails(order)">
               {{ orderDetailLoading === order.id ? '读取中…' : orderDetails[order.id] ? '收起详情' : '查看详情' }}
             </button>
             <template v-if="orderDetails[order.id]">
               <p><span>条目</span>{{ orderItemsLabel(orderDetails[order.id]) }}</p>
-              <p class="order-address-snapshot"><span>地址</span>{{ orderAddressLabel(orderDetails[order.id].shippingAddress) }}</p>
-              <template v-if="orderDetails[order.id].shipment">
-                <p><span>物流公司</span>{{ orderDetails[order.id].shipment?.carrier }}</p>
-                <p><span>物流单号</span>{{ orderDetails[order.id].shipment?.trackingNo }}</p>
-                <p><span>发货时间</span>{{ formatOrderDate(orderDetails[order.id].shipment?.shippedAt) }}</p>
+              <p class="order-address-snapshot"><span>地址</span>{{ orderAddressLabel(orderDetails[order.id]) }}</p>
+              <template v-if="orderDetails[order.id].shippingTracking">
+                <p><span>物流单号</span>{{ orderDetails[order.id].shippingTracking }}</p>
+                <p><span>发货时间</span>{{ formatOrderDate(orderDetails[order.id].shippedAt) }}</p>
               </template>
               <template v-if="orderDetails[order.id].receivedAt">
                 <p><span>确认收货</span>{{ formatOrderDate(orderDetails[order.id].receivedAt) }}</p>
