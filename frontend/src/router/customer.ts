@@ -1,0 +1,21 @@
+import type { RouteRecordRaw } from 'vue-router'
+import { SiteView } from '../domain/enums'
+import CustomerLayout from '../layouts/CustomerLayout.vue'
+import CatalogView from '../views/catalog/CatalogView.vue'
+import AccountView from '../views/account/AccountView.vue'
+import CartView from '../views/cart/CartView.vue'
+import OrdersView from '../views/orders/OrdersView.vue'
+
+export const customerRoutes: RouteRecordRaw[] = [
+  {
+    path: '/',
+    component: CustomerLayout,
+    children: [
+      { path: '', redirect: { name: SiteView.CATALOG } },
+      { path: 'catalog', name: SiteView.CATALOG, component: CatalogView },
+      { path: 'cart', name: SiteView.CART, component: CartView, meta: { customerOnly: true } },
+      { path: 'orders', name: SiteView.ORDERS, component: OrdersView, meta: { customerOnly: true } },
+      { path: 'account', name: SiteView.ACCOUNT, component: AccountView },
+    ],
+  },
+]

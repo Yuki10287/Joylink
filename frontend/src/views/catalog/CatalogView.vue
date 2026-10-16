@@ -14,12 +14,13 @@ import {
   ElSkeleton,
   ElTag,
 } from 'element-plus'
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import { storeToRefs } from 'pinia'
 import { useRouter } from 'vue-router'
 import { useCatalog } from './useCatalog'
 import { useCartStore } from '../../stores/cart'
-import { SiteView } from '../../domain/enums'
+import { useSessionStore } from '../../stores/session'
+import { SiteView, UserRole } from '../../domain/enums'
 import type { Game } from '../../domain/types'
 import { formatMoney, formatPlayers, formatLanguages } from '../../shared/format'
 const catalogBrowse = ref<HTMLElement | null>(null)
@@ -45,6 +46,8 @@ const {
   closeDetail,
 } = useCatalog()
 const cartStore = useCartStore()
+const session = useSessionStore()
+const isAdmin = computed(() => session.currentUser?.role === UserRole.ADMIN)
 const { cartNotice, cartError, cartAction } = storeToRefs(cartStore)
 const { isInCart, cartButtonLabel } = cartStore
 const router = useRouter()
@@ -195,7 +198,7 @@ async function addToCart(game: Game) {
             <ElButton @click="openDetail(game)">查看详情</ElButton
             ><ElButton
               type="primary"
-              :disabled="isInCart(game) || Boolean(cartAction) || game.availableStock <= 0"
+              :disabled="isAdmin || isInCart(game) || Boolean(cartAction) || game.availableStock <= 0"
               @click="addToCart(game)"
               >{{ game.availableStock <= 0 ? '暂无库存' : cartButtonLabel(game) }}</ElButton
             >
@@ -259,7 +262,7 @@ async function addToCart(game: Game) {
         <ElButton
           type="primary"
           class="detail-cart-button"
-          :disabled="isInCart(selectedGame) || Boolean(cartAction) || selectedGame.availableStock <= 0"
+          :disabled="isAdmin || isInCart(selectedGame) || Boolean(cartAction) || selectedGame.availableStock <= 0"
           @click="addToCart(selectedGame)"
           >{{ selectedGame.availableStock <= 0 ? '暂无库存' : cartButtonLabel(selectedGame) }}</ElButton
         >
