@@ -51,12 +51,7 @@ function openEditAddressForm(address: Address) {
   addressEditingId.value = address.id
   addressFormOpen.value = true
 }
-function validateAddressForm() {
- if (!addressForm.recipientName.trim() || addressForm.recipientName.trim().length > 30) return '收件人长度须为 1～30 个字符。'
- if (!/^[0-9]{11}$/.test(addressForm.phone.trim())) return '联系电话必须为 11 位数字。'
- if (!addressForm.addressText.trim() || addressForm.addressText.trim().length > 200) return '完整地址长度须为 1～200 个字符。'
- return ''
-}
+
 function addressPayload(): AddressInput {
  return { recipientName: addressForm.recipientName.trim(), phone: addressForm.phone.trim(), addressText: addressForm.addressText.trim() }
 }
@@ -87,8 +82,6 @@ function addressPayload(): AddressInput {
  }
  async function submitAddress() {
   clearAddressMessages()
-  const validationError = validateAddressForm()
-  if (validationError) { addressError.value = validationError; return }
   const id = addressEditingId.value, payload = addressPayload()
   await mutate(id ? 'save:' + id : 'save:new', signal => id ? updateAddress(id, payload, signal) : createAddress(payload, signal), id ? '收货地址已更新。' : '收货地址已添加。')
  }

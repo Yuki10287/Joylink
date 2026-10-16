@@ -10,7 +10,9 @@ JoyLink｜Switch 卡带租赁平台的 Vue 3 前端项目。当前包含游戏�
 - `#/account`：登录、注册、账户和收货地址。
 - `#/admin`：管理员发货管理；角色验证后才显示入口和面板。
 
-使用 Vue Router 的 hash history，兼容原有入口、收藏、刷新及前进后退；顾客页面通过 KeepAlive 保留筛选与表单状态，重新进入时读取最新业务数据。前端入口限制不替代后端权限校验。本次 API 适配沿用既有样式、页面布局及桌面与窄屏断点。
+使用 Vue Router 的 hash history，兼容原有入口、收藏、刷新及前进后退；顾客页面通过 KeepAlive 保留筛选与表单状态，重新进入时读取最新业务数据。前端入口限制不替代后端权限校验。管理订单页面按路由懒加载。
+
+通用交互使用 Element Plus：表单及字段校验、输入框、选择器、按钮、租期单选与数字输入、分页、详情弹窗、收货确认、提示、空状态和加载占位；管理订单使用表格。首页插画、卡带网格、导航、页面主要布局和响应式断点保留，组件沿用砖红主色、暖白背景和灰绿色辅助色。
 
 ## Docker 联调
 
@@ -42,7 +44,8 @@ npm run build
 ## 工程组织
 
 - `src/views/{catalog,account,cart,orders,admin}`：页面与本模块 composable；目录、账户地址、租赁车结算、顾客订单和管理发货分别维护局部状态。
-- `src/layouts`：共用视觉外壳及顾客、管理 Layout。两份既有全局 CSS 保持不变，不重新设计页面。
+- `src/layouts`：共用视觉外壳及顾客、管理 Layout；`style.css` 与 `site-layout.css` 维护业务布局和品牌展示，已移除被组件替代的原生控件样式。
+- `src/element-styles.ts`：通过组件样式入口加载实际使用的控件及其遮罩、滚动条、弹层样式；`element-theme.css` 统一主题变量和必要的布局适配。主题定义在根元素，挂载到 `body` 的下拉菜单、弹窗和确认框同样使用站点配色。
 - `src/router`：页面路由与管理员入口校验；服务端仍负责真实权限校验。
 - `src/stores`：Pinia 仅维护当前会话与跨页共享的租赁车。私有页面状态按会话变更清空，未完成请求同步取消。
 - `src/api`：各业务 API 及唯一 Axios 实例；校验成功外壳并解包 `data`，统一保留 HTTP 状态、错误码、服务端提示、字段校验详情和 `requestId`，不自动重试修改请求。
@@ -50,7 +53,9 @@ npm run build
 - `src/shared`：格式化、错误提示和会话请求生命周期。
 - `src/test` 与 API 测试：Vitest 执行请求契约、页面导航、会话失效及交错响应回归测试。
 
-依赖 Vue 3、TypeScript、Vite、Vue Router、Axios、Pinia。`npm run build` 先执行严格 `vue-tsc`，再产出 Vite 静态文件；锁定 TypeScript 5.9 兼容当前 vue-tsc。现有原生表单与按钮样式保留，本轮没有为接入 Element Plus 替换控件。
+依赖 Vue 3、TypeScript、Vite、Vue Router、Element Plus、Axios、Pinia。组件在各页面显式导入，应用通过 `ElConfigProvider` 设置中文和统一尺寸。`npm run build` 先执行严格 `vue-tsc`，再产出 Vite 静态文件；锁定 TypeScript 5.9 兼容当前 vue-tsc。
+
+表单输入校验由 `ElForm`/`ElFormItem` 的规则执行，服务端继续承担最终业务校验。Vitest 将 Element Plus 内联转换，以保持其 `async-validator` 依赖与 Vite 一致的模块互操作；测试覆盖无效表单不发请求、合法提交、注册后回到登录，以及既有请求契约和会话边界。
 
 ## 当前认证约定
 

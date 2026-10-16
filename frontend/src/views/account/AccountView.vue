@@ -1,120 +1,157 @@
 <script setup lang="ts">
+import { computed, ref, watch } from 'vue'
+import {
+  ElAlert,
+  ElButton,
+  ElForm,
+  ElFormItem,
+  ElInput,
+  ElSkeleton,
+  ElTabs,
+  ElTabPane,
+  type FormInstance,
+  type FormRules,
+} from 'element-plus'
 import { AuthMode, UserRole, roleLabels } from '../../domain/enums'
 import { useAccount } from './useAccount'
 import AddressBook from './AddressBook.vue'
-const { currentUser, authChecking, authMode, authForm, authLoading, authError, authSuccess, switchAuthMode, submitAuth, logoutCurrentUser } = useAccount()
+const {
+  currentUser,
+  authChecking,
+  authMode,
+  authForm,
+  authLoading,
+  authError,
+  authSuccess,
+  switchAuthMode,
+  submitAuth,
+  logoutCurrentUser,
+} = useAccount()
+const form = ref<FormInstance>()
+const rules = computed<FormRules>(() => ({
+  username: [
+    {
+      required: true,
+      pattern: /^[A-Za-z0-9_]{3,30}$/,
+      message: '用户名须为 3～30 位字母、数字或下划线。',
+      trigger: 'blur',
+    },
+  ],
+  password:
+    authMode.value === AuthMode.LOGIN
+      ? [{ required: true, message: '请输入密码。', trigger: 'blur' }]
+      : [
+          {
+            required: true,
+            pattern: /^[\x21-\x7E]{8,32}$/,
+            message: '密码须为 8～32 位字母、数字或常见符号。',
+            trigger: 'blur',
+          },
+        ],
+  email: [{ required: true, type: 'email', message: '请输入有效的邮箱地址。', trigger: 'blur' }],
+  nickname: [{ max: 30, message: '昵称不能超过 30 个字符。', trigger: 'blur' }],
+  confirmPassword: [
+    {
+      validator: (_rule, value, done) =>
+        done(value === authForm.password ? undefined : new Error('两次输入的密码不一致。')),
+      trigger: 'blur',
+    },
+  ],
+}))
+watch(authMode, () => form.value?.clearValidate())
+async function submit() {
+  if (await form.value?.validate().catch(() => false)) await submitAuth()
+}
 </script>
 <template>
-    <section class="auth-panel" aria-labelledby="auth-title">
-      <div class="section-heading auth-heading">
-        <div>
-          <p class="eyebrow">ACCOUNT</p>
-          <h2 id="auth-title">{{ currentUser ? '当前账户' : authMode === AuthMode.LOGIN ? '登录 JoyLink' : '创建顾客账户' }}</h2>
-        </div>
-        <p class="section-hint">登录后可继续使用需要身份的功能</p>
+  <section class="auth-panel" aria-labelledby="auth-title">
+    <div class="section-heading auth-heading">
+      <div>
+        <p class="eyebrow">ACCOUNT</p>
+        <h2 id="auth-title">
+          {{ currentUser ? '当前账户' : authMode === AuthMode.LOGIN ? '登录 JoyLink' : '创建顾客账户' }}
+        </h2>
       </div>
-
-      <div v-if="authChecking" class="auth-status" role="status">正在确认登录状态…</div>
-
-      <div v-else-if="currentUser" class="auth-session">
-        <div>
-          <p class="auth-user-name">{{ currentUser.nickname }}</p>
-          <p class="auth-user-meta">{{ currentUser.email }} · {{ roleLabels[currentUser.role] }}</p>
-        </div>
-        <button class="secondary-button auth-action" type="button" :disabled="authLoading" @click="logoutCurrentUser">
-          {{ authLoading ? '处理中…' : '退出登录' }}
-        </button>
+      <p class="section-hint">登录后可继续使用需要身份的功能</p>
+    </div>
+    <ElSkeleton v-if="authChecking" :rows="2" animated aria-label="正在确认登录状态" />
+    <div v-else-if="currentUser" class="auth-session">
+      <div>
+        <p class="auth-user-name">{{ currentUser.nickname }}</p>
+        <p class="auth-user-meta">{{ currentUser.email }} · {{ roleLabels[currentUser.role] }}</p>
       </div>
-
-      <template v-else>
-        <div class="auth-tabs" role="tablist" aria-label="认证方式">
-          <button
-            type="button"
-            :class="['auth-tab', { active: authMode === AuthMode.LOGIN }]"
-            :aria-selected="authMode === AuthMode.LOGIN"
-            role="tab"
-            @click="switchAuthMode(AuthMode.LOGIN)"
-          >
-            登录
-          </button>
-          <button
-            type="button"
-            :class="['auth-tab', { active: authMode === AuthMode.REGISTER }]"
-            :aria-selected="authMode === AuthMode.REGISTER"
-            role="tab"
-            @click="switchAuthMode(AuthMode.REGISTER)"
-          >
-            注册
-          </button>
-        </div>
-
-        <form class="auth-form" novalidate @submit.prevent="submitAuth">
-          <label>
-            <span>用户名</span>
-            <input v-model="authForm.username" type="text" name="username" autocomplete="username" minlength="3" maxlength="30" placeholder="3～30 位字母、数字或下划线" required />
-          </label>
-          <label v-if="authMode === AuthMode.REGISTER">
-            <span>邮箱</span>
-            <input
-              v-model="authForm.email"
-              type="email"
-              name="email"
-              autocomplete="email"
-              placeholder="you@example.com"
-              required
-            />
-          </label>
-
-          <label v-if="authMode === AuthMode.REGISTER">
-            <span>昵称（可选）</span>
-            <input
-              v-model="authForm.nickname"
-              type="text"
-              name="nickname"
-              autocomplete="nickname"
-              maxlength="30"
-              placeholder="未填写时使用用户名"
-            />
-          </label>
-
-          <label>
-            <span>密码</span>
-            <input
-              v-model="authForm.password"
-              type="password"
-              name="password"
-              :autocomplete="authMode === AuthMode.LOGIN ? 'current-password' : 'new-password'"
-              minlength="8"
-              maxlength="32"
-              placeholder="8～32 位字母、数字或常见符号"
-              required
-            />
-          </label>
-
-          <label v-if="authMode === AuthMode.REGISTER">
-            <span>确认密码</span>
-            <input
-              v-model="authForm.confirmPassword"
-              type="password"
-              name="confirmPassword"
-              autocomplete="new-password"
-              minlength="8"
-              maxlength="32"
-              placeholder="再次输入密码"
-              required
-            />
-          </label>
-
-          <button class="primary-button auth-submit" type="submit" :disabled="authLoading">
-            {{ authLoading ? '提交中…' : authMode === AuthMode.LOGIN ? '登录' : '注册' }}
-          </button>
-        </form>
-      </template>
-
-      <p v-if="authError" class="auth-message auth-error" role="alert">{{ authError }}</p>
-      <p v-if="authSuccess" class="auth-message auth-success" role="status">{{ authSuccess }}</p>
-    </section>
-
-
-<AddressBook v-if="currentUser?.role === UserRole.CUSTOMER" :key="currentUser.id" />
+      <ElButton class="auth-action" :loading="authLoading" @click="logoutCurrentUser">退出登录</ElButton>
+    </div>
+    <template v-else>
+      <ElTabs
+        :model-value="authMode"
+        class="account-tabs"
+        aria-label="认证方式"
+        @tab-change="switchAuthMode($event as AuthMode)"
+      >
+        <ElTabPane label="登录" :name="AuthMode.LOGIN" /><ElTabPane label="注册" :name="AuthMode.REGISTER" />
+      </ElTabs>
+      <ElForm
+        ref="form"
+        :model="authForm"
+        :rules="rules"
+        :validate-on-rule-change="false"
+        label-position="top"
+        class="auth-form"
+        :disabled="authLoading"
+        @submit.prevent="submit"
+      >
+        <ElFormItem label="用户名" prop="username"
+          ><ElInput
+            v-model.trim="authForm.username"
+            name="username"
+            autocomplete="username"
+            maxlength="30"
+            placeholder="3～30 位字母、数字或下划线"
+        /></ElFormItem>
+        <ElFormItem v-if="authMode === AuthMode.REGISTER" label="邮箱" prop="email"
+          ><ElInput
+            v-model.trim="authForm.email"
+            type="email"
+            name="email"
+            autocomplete="email"
+            placeholder="you@example.com"
+        /></ElFormItem>
+        <ElFormItem v-if="authMode === AuthMode.REGISTER" label="昵称（可选）" prop="nickname"
+          ><ElInput
+            v-model.trim="authForm.nickname"
+            name="nickname"
+            autocomplete="nickname"
+            maxlength="30"
+            placeholder="未填写时使用用户名"
+        /></ElFormItem>
+        <ElFormItem label="密码" prop="password"
+          ><ElInput
+            v-model="authForm.password"
+            type="password"
+            name="password"
+            :autocomplete="authMode === AuthMode.LOGIN ? 'current-password' : 'new-password'"
+            maxlength="32"
+            placeholder="8～32 位字母、数字或常见符号"
+            show-password
+        /></ElFormItem>
+        <ElFormItem v-if="authMode === AuthMode.REGISTER" label="确认密码" prop="confirmPassword"
+          ><ElInput
+            v-model="authForm.confirmPassword"
+            type="password"
+            name="confirmPassword"
+            autocomplete="new-password"
+            maxlength="32"
+            placeholder="再次输入密码"
+            show-password
+        /></ElFormItem>
+        <ElButton type="primary" native-type="submit" class="auth-submit" :loading="authLoading">{{
+          authMode === AuthMode.LOGIN ? '登录' : '注册'
+        }}</ElButton>
+      </ElForm>
+    </template>
+    <ElAlert v-if="authError" :title="authError" type="error" show-icon :closable="false" />
+    <ElAlert v-if="authSuccess" :title="authSuccess" type="success" show-icon :closable="false" />
+  </section>
+  <AddressBook v-if="currentUser?.role === UserRole.CUSTOMER" :key="currentUser.id" />
 </template>

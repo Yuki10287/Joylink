@@ -13,17 +13,7 @@ export function useAccount() {
  const authLoading = ref(false), localError = ref(''), authSuccess = ref('')
  const authError = computed(() => localError.value || (session.expired ? '登录状态已失效，请重新登录。' : session.checkError))
  let controller: AbortController | undefined
-function validateAuthForm() {
- if (!/^[A-Za-z0-9_]{3,30}$/.test(authForm.username.trim())) return '用户名须为 3～30 位字母、数字或下划线。'
- if (!authForm.password) return '请输入密码。'
- if (authMode.value === AuthMode.REGISTER) {
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(authForm.email.trim())) return '请输入有效的邮箱地址。'
-  if (authForm.nickname.trim().length > 30) return '昵称不能超过 30 个字符。'
-  if (!/^[\x21-\x7E]{8,32}$/.test(authForm.password)) return '密码须为 8～32 位字母、数字或常见符号。'
-  if (authForm.password !== authForm.confirmPassword) return '两次输入的密码不一致。'
- }
- return ''
-}
+
  function switchAuthMode(mode: AuthMode) {
   authMode.value = mode; localError.value = ''; authSuccess.value = ''
   authForm.password = ''; authForm.confirmPassword = ''
@@ -32,8 +22,6 @@ function validateAuthForm() {
  async function submitAuth() {
   if (authLoading.value) return
   localError.value = ''; authSuccess.value = ''
-  const validationError = validateAuthForm()
-  if (validationError) { localError.value = validationError; return }
   controller = new AbortController()
   authLoading.value = true
   try {

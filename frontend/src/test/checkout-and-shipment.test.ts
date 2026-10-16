@@ -11,6 +11,7 @@ import type { CheckoutInput } from '../domain/types'
 import { address, admin, cart, customer, delivery, order, page, rejectResponse, response } from './fixtures'
 import CheckoutPanel from '../views/cart/CheckoutPanel.vue'
 import AdminOrdersView from '../views/admin/AdminOrdersView.vue'
+import OrdersView from '../views/orders/OrdersView.vue'
 
 let pinia: Pinia
 let wrapper: VueWrapper | undefined
@@ -104,13 +105,54 @@ it('发货返回 503 后只读取已保存订单和通知，不再次发货或�
  }
  wrapper = mount(AdminOrdersView, { global: { plugins: [pinia] } }); await flushPromises()
  await wrapper.get('.admin-order-row').trigger('click'); await flushPromises()
- await wrapper.get('input').setValue('SHIP-101')
- await wrapper.get('form').trigger('submit'); await flushPromises()
+ await wrapper.get('.admin-shipment-form').trigger('submit'); await flushPromises()
+ expect(writes).toHaveLength(0)
+ await expect.poll(() => wrapper!.text()).toContain('物流单号长度须为 1～255 个字符。')
+ await wrapper.get('.admin-shipment-form input').setValue('SHIP-101')
+ await wrapper.get('.admin-shipment-form').trigger('submit'); await flushPromises()
  expect(writes).toEqual(['/api/admin/orders/101/shipment'])
  expect(wrapper.text()).toContain('已核实订单已发货')
  expect(wrapper.text()).toContain('邮件服务未配置')
  expect(wrapper.text()).toContain('核实邮件结果')
  expect(wrapper.text()).not.toContain('重试发货邮件')
+})
+
+it('选择全部状态后清除状态请求参数，并保留可见的筛选标签', async () => {
+ useSessionStore(pinia).currentUser = admin
+ const paths: string[] = []
+ http.defaults.adapter = async config => { paths.push(config.url ?? ''); return response(config, page([])) }
+ wrapper = mount(AdminOrdersView, { attachTo: document.body, global: { plugins: [pinia] } }); await flushPromises()
+ expect(paths[0]).toContain('status=PENDING_SHIPMENT')
+ await wrapper.get('[role="combobox"]').trigger('click'); await flushPromises()
+ const allStatuses = Array.from(document.querySelectorAll<HTMLElement>('[role="option"]')).find(option => option.textContent === '全部状态')
+ expect(allStatuses).toBeDefined()
+ allStatuses!.click(); await flushPromises()
+ expect(paths.at(-1)).toBe('/api/admin/orders?page=1&pageSize=10')
+ expect(wrapper.get('.el-select__selection').text()).toBe('全部状态')
+})
+
+it('收货确认弹层不直接写入，确认后只提交一次并更新订单', async () => {
+ useSessionStore(pinia).currentUser = customer
+ const writes: string[] = []
+ const shipped = { ...order, status: OrderStatus.SHIPPED }
+ http.defaults.adapter = async config => {
+  if (config.method === 'post') {
+   writes.push(config.url ?? '')
+   return response(config, { ...shipped, status: OrderStatus.RENTING, receivedAt: order.createdAt, returnDueAt: order.createdAt })
+  }
+  return response(config, page([shipped]))
+ }
+ const router = createAppRouter(pinia, createMemoryHistory()); await router.push('/orders')
+ wrapper = mount(OrdersView, { attachTo: document.body, global: { plugins: [pinia, router] } }); await flushPromises()
+ const receiveButton = wrapper.findAll('button').find(button => button.text() === '确认收货')!
+ await receiveButton.trigger('click'); await flushPromises()
+ expect(writes).toHaveLength(0)
+ const confirmButton = () => Array.from(document.querySelectorAll<HTMLButtonElement>('button')).find(button => button.textContent?.includes('已收到，开始租期'))
+ await expect.poll(confirmButton).toBeDefined()
+ confirmButton()!.click(); await flushPromises()
+ expect(writes).toEqual(['/api/orders/101/receipt'])
+ expect(wrapper.text()).toContain('已确认收货，租期已开始')
+ expect(wrapper.text()).toContain('租赁中')
 })
 
 it.each([MailAttemptState.UNKNOWN, MailAttemptState.QUEUED, MailAttemptState.SUBMITTED, MailAttemptState.FAILED])('邮件状态 %s 只开放合法操作', async state => {

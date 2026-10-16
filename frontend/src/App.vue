@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { ElConfigProvider } from 'element-plus'
+import zhCn from 'element-plus/es/locale/lang/zh-cn'
 import { onMounted, onUnmounted, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { useSessionStore } from './stores/session'
@@ -12,4 +14,4 @@ watch(() => session.currentUser?.role, role => {
 onMounted(() => { void session.ensureLoaded() })
 onUnmounted(() => session.unsubscribe())
 </script>
-<template><RouterView /></template>
+<template><ElConfigProvider :locale="zhCn" size="large"><RouterView /></ElConfigProvider></template>

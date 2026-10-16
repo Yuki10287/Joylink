@@ -8,7 +8,6 @@ import CatalogView from '../views/catalog/CatalogView.vue'
 import AccountView from '../views/account/AccountView.vue'
 import CartView from '../views/cart/CartView.vue'
 import OrdersView from '../views/orders/OrdersView.vue'
-import AdminOrdersView from '../views/admin/AdminOrdersView.vue'
 
 export function createAppRouter(pinia: Pinia, history: RouterHistory = createWebHashHistory()) {
  const router = createRouter({
@@ -21,7 +20,7 @@ export function createAppRouter(pinia: Pinia, history: RouterHistory = createWeb
     { path: 'orders', name: SiteView.ORDERS, component: OrdersView },
     { path: 'account', name: SiteView.ACCOUNT, component: AccountView },
    ] },
-   { path: '/admin', component: AdminLayout, children: [{ path: '', name: SiteView.ADMIN, component: AdminOrdersView, meta: { admin: true } }] },
+   { path: '/admin', component: AdminLayout, children: [{ path: '', name: SiteView.ADMIN, component: () => import('../views/admin/AdminOrdersView.vue'), meta: { admin: true } }] },
    { path: '/:pathMatch(.*)*', redirect: '/catalog' },
   ],
   scrollBehavior: () => ({ top: 0 }),

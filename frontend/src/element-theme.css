@@ -1,0 +1,241 @@
+/* 沿用站点的砖红、暖白和灰绿色；弹层挂载到 body，也使用同一主题。 */
+:root {
+  --el-color-primary: #d44d3d;
+  --el-color-primary-light-3: #e18277;
+  --el-color-primary-light-5: #eaa69e;
+  --el-color-primary-light-7: #f2cac5;
+  --el-color-primary-light-8: #f6dbd8;
+  --el-color-primary-light-9: #fbeeed;
+  --el-color-primary-dark-2: #aa3e31;
+  --el-color-success: #6e8467;
+  --el-color-success-light-9: #eff3ec;
+  --el-color-warning: #b7853e;
+  --el-color-warning-light-9: #faf4e9;
+  --el-color-danger: #b64d3e;
+  --el-color-danger-light-9: #f9ece8;
+  --el-color-info: #747b70;
+  --el-color-info-light-9: #eeeee6;
+  --el-text-color-primary: #28312e;
+  --el-text-color-regular: #525d52;
+  --el-text-color-secondary: #787d73;
+  --el-text-color-placeholder: #92988d;
+  --el-border-color: #dcded3;
+  --el-border-color-light: #e3e3da;
+  --el-border-color-lighter: #ecece4;
+  --el-fill-color-blank: #fffefa;
+  --el-fill-color-light: #f0f1e9;
+  --el-bg-color: #f7f6f2;
+  --el-bg-color-overlay: #fffefa;
+  --el-border-radius-base: 6px;
+  --el-font-family: Inter, 'PingFang SC', 'Microsoft YaHei', system-ui, sans-serif;
+}
+.el-button {
+  font-weight: 600;
+}
+.el-button + .el-button {
+  margin-left: 0;
+}
+.el-button.is-disabled {
+  opacity: 1;
+}
+.el-form-item__label {
+  color: #525d52;
+  font-weight: 600;
+}
+.el-input,
+.el-select,
+.el-input-number {
+  max-width: 100%;
+}
+.el-alert {
+  margin: 16px 0;
+}
+.el-alert__content {
+  min-width: 0;
+}
+.el-alert__title {
+  overflow-wrap: anywhere;
+}
+.el-alert .el-button {
+  margin-top: 8px;
+}
+.el-pagination {
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 24px;
+}
+.el-empty__description p {
+  color: #747b70;
+}
+.el-dialog {
+  border-radius: 16px;
+  padding: 24px;
+  max-width: calc(100vw - 32px);
+}
+.el-dialog__title {
+  font-size: 20px;
+}
+.el-dialog .detail-body {
+  padding: 0;
+}
+.el-dialog .detail-cover {
+  border-radius: 12px;
+}
+.el-dialog .detail-cart-button {
+  margin-top: 20px;
+}
+.account-tabs {
+  max-width: 900px;
+  margin-bottom: 18px;
+}
+.account-tabs .el-tabs__content {
+  display: none;
+}
+.auth-form.el-form,
+.address-form.el-form {
+  gap: 0 20px;
+}
+.auth-form .el-form-item,
+.address-form .el-form-item {
+  min-width: 0;
+}
+.auth-form .auth-submit {
+  justify-self: start;
+  margin-bottom: 22px;
+}
+.address-form-heading,
+.address-detail-field,
+.address-form-actions {
+  grid-column: 1 / -1;
+}
+.filter-form.el-form {
+  gap: 16px;
+}
+.filter-form .el-form-item {
+  margin: 0;
+}
+.filter-form .search-field {
+  min-width: 200px;
+}
+.filter-form .el-input {
+  width: 100%;
+}
+.catalog-filter-popover {
+  max-width: calc(100vw - 32px);
+}
+.catalog-filter-popover .el-form-item:last-child {
+  margin-bottom: 0;
+}
+.rental-days {
+  flex-wrap: wrap;
+}
+.rental-days .el-input-number {
+  width: 160px;
+}
+.cart-remove {
+  flex-shrink: 0;
+}
+.detail-cart-button {
+  width: 100%;
+}
+.order-address-select .el-select {
+  width: 100%;
+}
+.order-card-actions .el-alert {
+  margin: 0;
+}
+.card-actions .el-button {
+  flex: 1;
+  min-width: 0;
+}
+.admin-orders {
+  margin-top: 24px;
+}
+.admin-toolbar {
+  margin: 24px 0 4px;
+}
+.admin-status-select {
+  width: 180px;
+}
+.admin-workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 24px;
+}
+.admin-list-pane {
+  min-width: 0;
+}
+.admin-pagination {
+  justify-content: flex-start;
+}
+.admin-detail {
+  border-radius: 16px;
+  background: #eeeee6;
+  padding: 24px;
+  align-self: start;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.admin-detail h3 {
+  margin-top: 0;
+}
+.admin-detail p,
+.admin-detail li {
+  line-height: 1.7;
+}
+.admin-shipment-form {
+  margin-top: 24px;
+}
+.admin-shipment-form p {
+  font-size: 13px;
+  color: #706c64;
+}
+.admin-order-row.el-button {
+  height: auto;
+  padding: 4px 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+.table-meta {
+  color: #787d73;
+  font-size: 12px;
+  margin-top: 5px;
+}
+.mail-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.el-table {
+  --el-table-header-bg-color: #eeeee6;
+  --el-table-row-hover-bg-color: #f7f3e9;
+  --el-table-current-row-bg-color: #fbeeed;
+}
+.el-table th.el-table__cell {
+  font-weight: 600;
+}
+@media (max-width: 850px) {
+  .admin-workspace {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 640px) {
+  .filter-form .search-field {
+    flex-basis: 100%;
+  }
+  .el-dialog {
+    padding: 18px;
+  }
+  .el-dialog .detail-body {
+    grid-template-columns: 1fr;
+  }
+  .el-pagination {
+    --el-pagination-button-width: 28px;
+    gap: 4px;
+  }
+  .admin-toolbar .el-form-item {
+    margin-right: 12px;
+  }
+}
