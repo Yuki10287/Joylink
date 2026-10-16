@@ -65,6 +65,7 @@ public class DefaultAddressService implements AddressService {
         var address = new Address();
         address.setCustomerId(customerId);
         copyFields(request, address);
+        if (Boolean.TRUE.equals(request.getIsDefault())) clearDefault(customerId);
         addresses.insert(address);
         record(customerId, address.getId(), OperationAction.ADDRESS_CREATED);
         return AddressView.from(address);
@@ -76,9 +77,30 @@ public class DefaultAddressService implements AddressService {
         lockCurrentAccount(customerId, authVersion);
         var address = findOwnedAddress(customerId, addressId, true);
         copyFields(request, address);
+        if (Boolean.TRUE.equals(request.getIsDefault())) clearDefault(customerId);
         addresses.updateById(address);
         record(customerId, addressId, OperationAction.ADDRESS_UPDATED);
         return AddressView.from(address);
+    }
+
+    @Override
+    @Transactional
+    public AddressView setDefault(long customerId, long authVersion, long addressId) {
+        lockCurrentAccount(customerId, authVersion);
+        var address = findOwnedAddress(customerId, addressId, true);
+        if (!address.getIsDefault()) {
+            clearDefault(customerId);
+            address.setIsDefault(true);
+            addresses.updateById(address);
+            record(customerId, addressId, OperationAction.ADDRESS_UPDATED);
+        }
+        return AddressView.from(address);
+    }
+
+    private void clearDefault(long customerId) {
+        // 同一顾客的写入已由账户行锁串行化；先清除旧标记再设置新标记。
+        addresses.update(Wrappers.<Address>lambdaUpdate().eq(Address::getCustomerId, customerId)
+                .eq(Address::getIsDefault, true).set(Address::getIsDefault, false));
     }
 
     @Override
@@ -112,6 +134,7 @@ public class DefaultAddressService implements AddressService {
         address.setRecipientName(request.getRecipientName());
         address.setPhone(request.getPhone());
         address.setAddressText(request.getAddressText());
+        if (request.getIsDefault() != null) address.setIsDefault(request.getIsDefault());
     }
 
     private void record(long customerId, long addressId, OperationAction action) {

@@ -18,6 +18,12 @@ public class AccountSessionFilter extends OncePerRequestFilter {
     private final LogoutHandler logoutHandler;
 
     @Override
+    protected boolean shouldNotFilter(HttpServletRequest request) {
+        return ("GET".equals(request.getMethod()) || "HEAD".equals(request.getMethod()))
+                && request.getServletPath().startsWith("/media/covers/");
+    }
+
+    @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
             throws ServletException, IOException {
         var authentication = SecurityContextHolder.getContext().getAuthentication();

@@ -20,4 +20,7 @@ public class AddressRequest {
     @NotBlank(message = "完整地址不能为空")
     @Size(min = 1, max = 200, message = "完整地址长度须为 1～200 个字符")
     private String addressText;
+
+    /** 省略时新增为普通地址，修改时保留原默认标记。 */
+    private Boolean isDefault;
 }

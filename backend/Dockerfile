@@ -13,6 +13,7 @@ RUN apt-get update \
     && groupadd --system joylink \
     && useradd --system --gid joylink --home-dir /app joylink
 WORKDIR /app
+RUN mkdir -p /app/runtime/covers && chown -R joylink:joylink /app/runtime
 COPY --from=build --chown=joylink:joylink /workspace/target/joylink-backend-0.0.1-SNAPSHOT.jar app.jar
 USER joylink
 ENV JAVA_TOOL_OPTIONS="-Duser.timezone=UTC"

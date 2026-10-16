@@ -74,7 +74,18 @@ public class AddressController {
                 RequestIdFilter.requestId(request));
     }
 
-    @Operation(operationId = "deleteAccountAddress", summary = "删除地址", description = "仅顾客，删除本人地址，不改变历史订单快照。")
+    @Operation(operationId = "setDefaultAccountAddress", summary = "设置默认地址", description = "仅顾客，将本人地址设为默认，同时取消原默认标记。重复设置保留原结果。")
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "请求成功", useReturnTypeSchema = true)
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404", ref = "#/components/responses/Error404")
+    @PutMapping("/{addressId}/default")
+    public ApiResponse<AddressView> setDefault(@AuthenticationPrincipal AccountPrincipal principal,
+            @Parameter(schema = @Schema(implementation = String.class, pattern = "^[0-9]+$")) @PathVariable long addressId,
+            HttpServletRequest request) {
+        return ApiResponse.ok(addresses.setDefault(principal.getAccountId(), principal.getAuthVersion(), addressId),
+                RequestIdFilter.requestId(request));
+    }
+
+    @Operation(operationId = "deleteAccountAddress", summary = "删除地址", description = "仅顾客，删除本人地址，不改变历史订单快照。删除默认地址后不自动指定其他地址。")
     @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "请求成功", useReturnTypeSchema = true)
     @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404", ref = "#/components/responses/Error404")
     @DeleteMapping("/{addressId}")

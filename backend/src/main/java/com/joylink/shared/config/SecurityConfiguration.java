@@ -118,6 +118,8 @@ public class SecurityConfiguration {
                         .requestMatchers(HttpMethod.GET, "/v3/api-docs", "/v3/api-docs/**",
                                 "/swagger-ui.html", "/swagger-ui/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/auth/csrf").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/media/covers/**").permitAll()
+                        .requestMatchers(HttpMethod.HEAD, "/media/covers/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/categories", "/api/games", "/api/games/*").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/auth/register", "/api/auth/login").permitAll()
                         .anyRequest().authenticated())

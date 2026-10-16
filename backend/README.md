@@ -1,6 +1,6 @@
 # JoyLink 后端
 
-后端已实现认证与账户、地址、目录与库存、租赁车与订单、发货通知、运营统计和操作记录查询。订单覆盖建单预占、模拟支付/退款、取消、发货、收货与整单归还；邮件接入使用 HTTP API，仅管理员核实和手动重试。旧前端尚未对接新接口，后端验证不等于前后端完整验收。
+后端已实现认证与账户、地址、目录与库存、租赁车与订单、发货通知、运营统计和操作记录查询。订单覆盖建单预占、模拟支付/退款、取消、发货、收货与整单归还；邮件接入使用 HTTP API，仅管理员核实和手动重试。顾客端主要流程及管理端订单、发货和游戏资料页面已接入现有 API；后端验证不等于前后端完整验收。
 
 业务依据为 [SRS](../docs/requirements/srs.md)和[验收场景](../docs/requirements/acceptance.md)，技术与事务依据为[系统架构](../docs/design/system-architecture.md)、[数据库设计](../docs/design/database-transactions.md)及[编码约束](../docs/reviews/coding-constraints.md)。
 
@@ -48,6 +48,8 @@ Hikari 默认隔离级别为 `READ COMMITTED`；统计用例须显式开启 `REP
 数据库使用 `JOYLINK_DB_URL/USERNAME/PASSWORD`，也可通过标准 `SPRING_DATASOURCE_*` 外部属性覆盖。
 
 ## 基本持久层
+
+游戏封面由目录模块管理：管理员上传 JPG/PNG，校验实际内容、大小和尺寸后重新编码，以随机文件名保存。`JOYLINK_COVER_DIRECTORY` 默认 `./runtime/covers`，需运行账号可写；读取路径 `/media/covers/` 公开访问。测试 Compose 使用独立持久化卷，由 Nginx 只读提供文件；上传与游戏保存分开，替换不删除旧文件。封面和简介在新增、修改游戏时均必填，演示封面随应用分发。开发数据库重新初始化及演示地址见[数据库说明](../deploy/mysql/README.md)。
 
 | 模块 | Entity / 对应 Mapper |
 | --- | --- |

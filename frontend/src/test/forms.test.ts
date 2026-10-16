@@ -93,7 +93,7 @@ it('地址表单校验手机号后才提交，保留现有字段和刷新流程'
   await wrapper.get('form').trigger('submit')
   await flushPromises()
   expect(writes).toEqual([
-    { recipientName: '演示收件人', phone: '13800000000', addressText: '演示地址 1 号' },
+    { recipientName: '演示收件人', phone: '13800000000', addressText: '演示地址 1 号', isDefault: false },
   ])
   expect(wrapper.text()).toContain('收货地址已添加')
 })

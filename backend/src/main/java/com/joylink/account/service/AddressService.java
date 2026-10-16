@@ -17,5 +17,7 @@ public interface AddressService {
 
     AddressView update(long customerId, long authVersion, long addressId, @Valid AddressRequest request);
 
+    AddressView setDefault(long customerId, long authVersion, long addressId);
+
     void delete(long customerId, long authVersion, long addressId);
 }

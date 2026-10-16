@@ -7,6 +7,8 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
+import jakarta.validation.constraints.Size;
+import jakarta.validation.constraints.Pattern;
 import java.math.BigDecimal;
 import java.util.List;
 import lombok.Getter;
@@ -23,6 +25,16 @@ public class GameRequest {
 
     @NotBlank(message = "游戏名称不能为空")
     private String name;
+
+    @NotBlank(message = "请上传游戏封面")
+    @Size(max = 2048, message = "封面地址最多 2048 个字符")
+    @Pattern(regexp = "/media/covers/[a-zA-Z0-9-]+\\.(png|jpg)", message = "请选择已上传的游戏封面")
+    @Schema(description = "必填；上传接口返回的公开资源路径。服务端校验文件存在，不接受外链。")
+    private String coverUrl;
+
+    @NotBlank(message = "请填写游戏简介")
+    @Size(max = 2000, message = "游戏简介最多 2000 个字符")
+    private String description;
 
     @NotEmpty(message = "至少填写一种语言")
     @UniqueElements(message = "语言不能重复")

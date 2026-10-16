@@ -562,7 +562,7 @@ paths:
       tags:
       - 收货地址
       summary: 删除地址
-      description: 仅顾客，删除本人地址，不改变历史订单快照。
+      description: 仅顾客，删除本人地址，不改变历史订单快照。删除默认地址后不自动指定其他地址。
       operationId: deleteAccountAddress
       parameters:
       - name: addressId
@@ -579,6 +579,40 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ApiResponseVoid'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+      security:
+      - sessionCookie: []
+  /api/account/addresses/{addressId}/default:
+    put:
+      tags:
+      - 收货地址
+      summary: 设置默认地址
+      description: 仅顾客，将本人地址设为默认，同时取消原默认标记。重复设置保留原结果。
+      operationId: setDefaultAccountAddress
+      parameters:
+      - name: addressId
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: ^[0-9]+$
+      - $ref: '#/components/parameters/CsrfToken'
+      responses:
+        '200':
+          description: 请求成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponseAddressView'
         '404':
           $ref: '#/components/responses/Error404'
         '403':
@@ -1217,6 +1251,47 @@ paths:
           $ref: '#/components/responses/Error404'
         '403':
           $ref: '#/components/responses/Error403'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '415':
+          $ref: '#/components/responses/Error415'
+        '401':
+          $ref: '#/components/responses/Error401'
+      security:
+      - sessionCookie: []
+  /api/admin/game-covers:
+    post:
+      tags:
+      - 目录管理
+      summary: 上传游戏封面
+      description: 仅管理员；有效 JPG/PNG，最大 5 MiB，宽高各不超过 4096 像素。返回公开资源路径，供保存游戏资料时引用。
+      operationId: uploadGameCover
+      parameters:
+      - $ref: '#/components/parameters/CsrfToken'
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                file:
+                  type: string
+                  format: binary
+              required:
+              - file
+      responses:
+        '201':
+          description: 上传成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponseCoverView'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '413':
+          $ref: '#/components/responses/Error413'
         '500':
           $ref: '#/components/responses/Error500'
         '400':
@@ -2018,6 +2093,8 @@ components:
           pattern: ^[0-9]+$
         name:
           type: string
+        coverUrl:
+          type: string
         dailyRent:
           type: string
           example: '36.00'
@@ -2031,6 +2108,7 @@ components:
           type: boolean
       required:
       - availableStock
+      - coverUrl
       - dailyRent
       - deposit
       - id
@@ -2045,6 +2123,16 @@ components:
         name:
           type: string
           minLength: 1
+        coverUrl:
+          type: string
+          description: 必填；上传接口返回的公开资源路径。服务端校验文件存在，不接受外链。
+          maxLength: 2048
+          minLength: 0
+          pattern: /media/covers/[a-zA-Z0-9-]+\.(png|jpg)
+        description:
+          type: string
+          maxLength: 2000
+          minLength: 0
         languages:
           type: array
           items:
@@ -2067,8 +2155,10 @@ components:
           type: boolean
       required:
       - categoryId
+      - coverUrl
       - dailyRent
       - deposit
+      - description
       - languages
       - name
       - playerCounts
@@ -2105,6 +2195,10 @@ components:
           type: string
         name:
           type: string
+        coverUrl:
+          type: string
+        description:
+          type: string
         languages:
           type: array
           items:
@@ -2135,8 +2229,10 @@ components:
       - availableStock
       - categoryId
       - categoryName
+      - coverUrl
       - dailyRent
       - deposit
+      - description
       - id
       - languages
       - name
@@ -2303,6 +2399,8 @@ components:
           type: string
           maxLength: 200
           minLength: 1
+        isDefault:
+          type: boolean
       required:
       - addressText
       - phone
@@ -2319,9 +2417,12 @@ components:
           type: string
         addressText:
           type: string
+        isDefault:
+          type: boolean
       required:
       - addressText
       - id
+      - isDefault
       - phone
       - recipientName
     ApiResponseAddressView:
@@ -2824,6 +2925,16 @@ components:
         name:
           type: string
           minLength: 1
+        coverUrl:
+          type: string
+          description: 必填；上传接口返回的公开资源路径。服务端校验文件存在，不接受外链。
+          maxLength: 2048
+          minLength: 0
+          pattern: /media/covers/[a-zA-Z0-9-]+\.(png|jpg)
+        description:
+          type: string
+          maxLength: 2000
+          minLength: 0
         languages:
           type: array
           items:
@@ -2850,13 +2961,41 @@ components:
           minimum: 0
       required:
       - categoryId
+      - coverUrl
       - dailyRent
       - deposit
+      - description
       - languages
       - name
       - playerCounts
       - published
       - totalStock
+    ApiResponseCoverView:
+      type: object
+      properties:
+        code:
+          type: string
+          enum:
+          - SUCCESS
+        message:
+          type: string
+        data:
+          $ref: '#/components/schemas/CoverView'
+          description: 业务数据；字段始终存在。
+        requestId:
+          type: string
+      required:
+      - code
+      - data
+      - message
+      - requestId
+    CoverView:
+      type: object
+      properties:
+        coverUrl:
+          type: string
+      required:
+      - coverUrl
     ApiResponsePageResultOrderSummary:
       type: object
       properties:
@@ -2950,6 +3089,10 @@ components:
           type: string
         name:
           type: string
+        coverUrl:
+          type: string
+        description:
+          type: string
         languages:
           type: array
           items:
@@ -2974,8 +3117,10 @@ components:
       - availableStock
       - categoryId
       - categoryName
+      - coverUrl
       - dailyRent
       - deposit
+      - description
       - id
       - languages
       - name
@@ -3342,26 +3487,8 @@ components:
       - message
       - requestId
   responses:
-    Error400:
-      description: 参数格式或字段校验失败；具体原因见 code，字段问题见 errors。
-      content:
-        application/json:
-          schema:
-            $ref: '#/components/schemas/ErrorResponse'
-    Error401:
-      description: 会话未登录、已失效，或登录凭据错误。
-      content:
-        application/json:
-          schema:
-            $ref: '#/components/schemas/ErrorResponse'
     Error500:
       description: 未预期的服务端错误。
-      content:
-        application/json:
-          schema:
-            $ref: '#/components/schemas/ErrorResponse'
-    Error403:
-      description: 角色无权操作，或 CSRF 凭据缺失、无效。
       content:
         application/json:
           schema:
@@ -3372,8 +3499,32 @@ components:
         application/json:
           schema:
             $ref: '#/components/schemas/ErrorResponse'
+    Error403:
+      description: 角色无权操作，或 CSRF 凭据缺失、无效。
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
     Error415:
-      description: 请求体媒体类型不受支持，请使用 application/json。
+      description: 请求体媒体类型不受支持，请使用接口声明的媒体类型。
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    Error401:
+      description: 会话未登录、已失效，或登录凭据错误。
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    Error400:
+      description: 参数格式或字段校验失败；具体原因见 code，字段问题见 errors。
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    Error413:
+      description: 上传文件或请求体超过大小限制。
       content:
         application/json:
           schema:

@@ -3,9 +3,9 @@ import { UserRole, OrderStatus, MailAttemptState } from '../domain/enums'
 import type { Address, ApiResponse, Cart, ShipmentNotice, Game, Order, Page, User } from '../domain/types'
 export const customer: User = { id: '1', username: 'customer', email: 'customer@example.test', nickname: '顾客', role: UserRole.CUSTOMER, createdAt: '2026-10-14T12:00:00Z' }
 export const admin: User = { ...customer, id: '9', username: 'admin', email: 'admin@example.test', nickname: '管理员', role: UserRole.ADMIN }
-export const game: Game = { id: '1', categoryId: '1', categoryName: '冒险', name: '测试卡带', playerCounts: [1, 2, 4], dailyRent: '3.00', deposit: '100.00', availableStock: 2, languages: ['zh-CN'], published: true }
-export const address: Address = { id: '1', recipientName: '测试用户', phone: '12345678901', addressText: '江苏省南京市栖霞区测试地址' }
-export const cart: Cart = { rentalDays: 3, items: [{ id: game.id, name: game.name, dailyRent: '3.00', deposit: '100.00', availableStock: 2, rentable: true }], rentAmount: '9.00', depositAmount: '100.00', totalAmount: '109.00' }
+export const game: Game = { id: '1', categoryId: '1', categoryName: '冒险', name: '测试卡带', coverUrl: '/media/covers/zelda-tears-of-the-kingdom.jpg', description: '测试游戏简介。', playerCounts: [1, 2, 4], dailyRent: '3.00', deposit: '100.00', availableStock: 2, languages: ['zh-CN'], published: true }
+export const address: Address = { id: '1', isDefault: false, recipientName: '测试用户', phone: '12345678901', addressText: '江苏省南京市栖霞区测试地址' }
+export const cart: Cart = { rentalDays: 3, items: [{ id: game.id, name: game.name, coverUrl: game.coverUrl, dailyRent: '3.00', deposit: '100.00', availableStock: 2, rentable: true }], rentAmount: '9.00', depositAmount: '100.00', totalAmount: '109.00' }
 export const order: Order = { id: '101', customerId: customer.id, status: OrderStatus.PENDING_PAYMENT, rentalDays: 3,
  rentAmount: '9.00', depositAmount: '100.00', totalAmount: '109.00', createdAt: '2026-10-14T12:00:00Z',
  recipientName: address.recipientName, phone: address.phone, addressText: address.addressText,

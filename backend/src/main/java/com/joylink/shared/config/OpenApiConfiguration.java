@@ -37,7 +37,8 @@ public class OpenApiConfiguration {
                 "403", "角色无权操作，或 CSRF 凭据缺失、无效。",
                 "404", "资源不存在，或不属于当前用户可访问的范围。",
                 "409", "业务条件冲突；具体原因见 code 和接口说明。",
-                "415", "请求体媒体类型不受支持，请使用 application/json。",
+                "413", "上传文件或请求体超过大小限制。",
+                "415", "请求体媒体类型不受支持，请使用接口声明的媒体类型。",
                 "500", "未预期的服务端错误。",
                 "503", "服务暂不可用或邮件结果核实失败。"
         ).forEach((status, description) -> components.addResponses("Error" + status,

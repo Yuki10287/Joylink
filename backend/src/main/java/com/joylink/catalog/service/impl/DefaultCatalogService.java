@@ -5,6 +5,7 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.fasterxml.jackson.databind.node.JsonNodeFactory;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.joylink.catalog.CategoryChangedException;
+import com.joylink.catalog.CoverStorage;
 import com.joylink.catalog.dto.CategoryRequest;
 import com.joylink.catalog.dto.CategoryView;
 import com.joylink.catalog.dto.CreateGameRequest;
@@ -48,6 +49,7 @@ import org.springframework.validation.annotation.Validated;
 public class DefaultCatalogService implements CatalogService {
     private final CategoryMapper categories;
     private final GameMapper games;
+    private final CoverStorage covers;
     private final OperationLogService logs;
     private final Clock clock;
     private final PlatformTransactionManager transactionManager;
@@ -201,6 +203,9 @@ public class DefaultCatalogService implements CatalogService {
     private void copyDetails(Game game, GameRequest request) {
         game.setCategoryId(request.getCategoryId());
         game.setName(request.getName());
+        covers.requireExisting(request.getCoverUrl());
+        game.setCoverUrl(request.getCoverUrl());
+        game.setDescription(request.getDescription().strip());
         game.setLanguages(List.copyOf(request.getLanguages()));
         game.setPlayerCounts(List.copyOf(request.getPlayerCounts()));
         game.setDailyRent(request.getDailyRent());

@@ -6,6 +6,10 @@ spring:
     import: optional:classpath:application-local.yml
   lifecycle:
     timeout-per-shutdown-phase: 20s
+  servlet:
+    multipart:
+      max-file-size: 5MB
+      max-request-size: 6MB
   datasource:
     url: ${JOYLINK_DB_URL:jdbc:mysql://localhost:3306/joylink?connectionTimeZone=UTC&forceConnectionTimeZoneToSession=true&useAffectedRows=false&sslMode=DISABLED&allowPublicKeyRetrieval=true}
     username: ${JOYLINK_DB_USERNAME:joylink_app}
@@ -18,6 +22,8 @@ spring:
       mode: never
 
 joylink:
+  catalog:
+    cover-directory: ${JOYLINK_COVER_DIRECTORY:./runtime/covers}
   mail:
     api-base: ${JOYLINK_MAIL_API_BASE:}
     api-key: ${JOYLINK_MAIL_API_KEY:}

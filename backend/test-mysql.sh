@@ -39,13 +39,42 @@ load_fixture() {
     sed 's/^USE joylink;$/USE joylink_persistence_test;/' "$task_root/deploy/mysql/catalog-demo.sql" | mysql_test >/dev/null
 }
 load_fixture
-mysql_test joylink_persistence_test --execute="UPDATE game SET total_stock = 7 WHERE name = 'JoyLink Demo · 星海远征'"
+mysql_test joylink_persistence_test --execute="UPDATE game SET total_stock = 7 WHERE name = '塞尔达传说 王国之泪'"
 load_fixture
 fixture_counts="$(mysql_test --batch --skip-column-names joylink_persistence_test --execute=\
 "SELECT CONCAT((SELECT COUNT(*) FROM category), ':', (SELECT COUNT(*) FROM game), ':',
- (SELECT total_stock FROM game WHERE name = 'JoyLink Demo · 星海远征'))")"
+ (SELECT total_stock FROM game WHERE name = '塞尔达传说 王国之泪'))")"
 [[ "$fixture_counts" == "6:24:7" ]]
 printf 'Schema initialized; repeated fixture import preserved existing stock\n'
+
+# 独立新库验证开发演示数据，不干扰业务测试中的账号场景。
+sed -e 's/^CREATE DATABASE IF NOT EXISTS joylink$/CREATE DATABASE IF NOT EXISTS joylink_demo_test/' \
+    -e 's/^USE joylink;$/USE joylink_demo_test;/' "$task_root/deploy/mysql/schema.sql" | mysql_test
+for attempt in 1 2; do
+    for script in mysql/catalog-demo.sql dev/accounts-demo.sql dev/addresses-demo.sql; do
+        sed 's/^USE joylink;$/USE joylink_demo_test;/' "$task_root/deploy/$script" | mysql_test >/dev/null
+    done
+done
+demo_counts="$(mysql_test --batch --skip-column-names joylink_demo_test --execute=\
+"SELECT CONCAT((SELECT COUNT(*) FROM game WHERE cover_url <> '' AND description <> ''), ':',
+ (SELECT COUNT(*) FROM account), ':', (SELECT COUNT(*) FROM address), ':',
+ (SELECT COUNT(*) FROM address WHERE is_default))")"
+[[ "$demo_counts" == "24:3:3:2" ]]
+initial_game="$(mysql_test --batch --skip-column-names joylink_demo_test --execute=\
+"SELECT CONCAT(total_stock, ':', daily_rent, ':', deposit) FROM game WHERE name = '塞尔达传说 王国之泪'")"
+[[ "$initial_game" == "2:1.20:228.00" ]]
+mysql_test joylink_demo_test --execute="UPDATE game SET description = '管理员修改简介',
+ cover_url = '/media/covers/admin-custom.jpg', total_stock = 9, daily_rent = 6.50, deposit = 333.00 WHERE name = '塞尔达传说 王国之泪';
+ UPDATE address SET is_default = FALSE;"
+for script in mysql/catalog-demo.sql dev/addresses-demo.sql; do
+    sed 's/^USE joylink;$/USE joylink_demo_test;/' "$task_root/deploy/$script" | mysql_test >/dev/null
+done
+preserved="$(mysql_test --batch --skip-column-names joylink_demo_test --execute=\
+"SELECT CONCAT((SELECT total_stock FROM game WHERE name = '塞尔达传说 王国之泪' AND description = '管理员修改简介'
+ AND cover_url = '/media/covers/admin-custom.jpg' AND daily_rent = 6.50 AND deposit = 333.00), ':',
+ (SELECT COUNT(*) FROM address WHERE is_default))")"
+[[ "$preserved" == "9:0" ]]
+printf 'Fresh schema and demo data initialized; repeated import preserved game details and default-address choices\n'
 
 test_binding="$(docker port "$test_container_id" 3306/tcp)"
 export JOYLINK_TEST_DB_URL="jdbc:mysql://127.0.0.1:${test_binding##*:}/joylink_config_test"

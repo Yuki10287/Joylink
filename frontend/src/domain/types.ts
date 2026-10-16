@@ -12,16 +12,17 @@ export interface PasswordInput { currentPassword: string; newPassword: string }
 export interface Category { id: Id; name: string; enabled: boolean }
 export interface Game {
  id: Id; categoryId: Id; categoryName: string; name: string; languages: string[]; playerCounts: number[];
+ coverUrl: string; description: string;
  dailyRent: Money; deposit: Money; availableStock: number; published: boolean;
 }
 export interface CatalogQuery {
  page?: number; pageSize?: number; name?: string; categoryId?: Id;
  language?: string; playerCount?: number | ''; available?: boolean;
 }
-export interface CartItem { id: Id; name: string; dailyRent: Money; deposit: Money; availableStock: number; rentable: boolean }
+export interface CartItem { id: Id; name: string; coverUrl: string; dailyRent: Money; deposit: Money; availableStock: number; rentable: boolean }
 export interface Cart { rentalDays: number | null; items: CartItem[]; rentAmount: Money | null; depositAmount: Money; totalAmount: Money | null }
-export interface AddressInput { recipientName: string; phone: string; addressText: string }
-export interface Address extends AddressInput { id: Id }
+export interface AddressInput { recipientName: string; phone: string; addressText: string; isDefault?: boolean }
+export interface Address extends AddressInput { id: Id; isDefault: boolean }
 export interface CheckoutContent { gameIds: Id[]; rentalDays: number; addressId: Id }
 export interface CheckoutInput { confirmationKey: string; content: CheckoutContent }
 export interface CheckoutConfirmation extends CheckoutInput { orderId: Id | null }

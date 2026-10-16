@@ -36,6 +36,8 @@
 
 地址物理删除后，订单及下单确认仍保留各自所需信息。订单中的收件人、电话和地址是独立快照；确认内容中的原地址编号只用于辨认请求，不设指向地址簿的外键（FR-ADDR-02、AC-72）。
 
+地址另保存 `is_default BOOLEAN NOT NULL DEFAULT FALSE`。生成列 `default_customer_id BIGINT` 在默认时等于顾客编号，否则为 NULL；唯一索引 `uk_address_default_customer` 保证每位顾客最多一条默认地址。切换沿用账户先于地址的加锁顺序：锁定本人账户并核验会话版本后，在同一事务内清除原默认标记、设置目标地址并追加地址修改日志。失败整体回滚，重复指定同一默认地址不重复记录成功修改；删除默认地址后不自动指定其他地址。
+
 ### 2.2 目录与库存
 
 | 表 | 字段与类型 | 主外键、约束与索引 |
@@ -44,6 +46,8 @@
 | `game` | `id BIGINT`；`category_id BIGINT`；`name TEXT`；`languages JSON`；`player_counts JSON`；`daily_rent DECIMAL(12,2)`；`deposit DECIMAL(12,2)`；`total_stock INT`；`occupied_stock INT`；`published BOOLEAN` | PK `id`；FK `category_id → category.id`；INDEX `(category_id,published,id)`；`occupied_stock` 初值 0；CHECK `0 <= occupied_stock AND occupied_stock <= total_stock`，定价非负、布尔值合法。 |
 
 `languages` 为去重语言值数组，`player_counts` 为支持的正整数人数集合，由目录模块验证格式。名称采用文本匹配，语言和人数按集合成员筛选；可租库存按游戏行上的计数计算，后续依据实际查询计划决定是否补充索引（FR-CAT-01/02）。
+
+游戏另保存 `cover_url VARCHAR(2048) NOT NULL` 和 `description VARCHAR(2000) NOT NULL`。封面只保存公开资源路径，文件放在独立持久化目录，不存二进制、不增加文件表。新增和修改必须提交有效封面和非空简介，由目录服务校验图片存在。开发演示数据通过当前建表和演示脚本重新初始化，不维护旧版本数据迁移。上传生成新文件，再随游戏保存引用；替换后保留旧文件，避免影响其他引用或事务回滚。当前不提供文件删除接口和自动清理任务。
 
 每款游戏保存总量和当前占用数量：
 

@@ -163,7 +163,7 @@ async function createPendingOrder() {
                 v-for="address in addressList"
                 :key="address.id"
                 :value="String(address.id)"
-                :label="`${address.recipientName} · ${address.phone} · ${address.addressText}`"
+                :label="`${address.isDefault ? '默认 · ' : ''}${address.recipientName} · ${address.phone} · ${address.addressText}`"
               />
             </ElSelect>
             <a class="inline-link" href="#/account">管理收货地址 →</a>

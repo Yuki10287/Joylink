@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import GameCover from '../../components/GameCover.vue'
 import {
   ElAlert,
   ElButton,
@@ -74,9 +75,7 @@ const { loadCart, setRentalDays, removeFromCart } = cartStore
       <div v-if="cartItems.length" class="cart-layout">
         <ul class="cart-items">
           <li v-for="item in cartItems" :key="item.id" class="cart-item">
-            <div class="cart-item-cover cover-frame">
-              <span class="cover-placeholder">无封面</span>
-            </div>
+            <GameCover class="cart-item-cover" :src="item.coverUrl" :name="item.name" />
             <div class="cart-item-info">
               <h3>{{ item.name }}</h3>
               <p>{{ formatMoney(item.dailyRent) }} / 天 · 押金 {{ formatMoney(item.deposit) }}</p>

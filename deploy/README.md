@@ -1,6 +1,6 @@
 # Docker 开发与联调
 
-后端业务和邮件 HTTP API 接入已实现；前端仍需对接新接口。配置与后端验证入口见 [后端说明](../backend/README.md)。
+后端业务和邮件 HTTP API 已接入；顾客端主要流程及管理端订单、发货和游戏资料页面已接入现有 API。配置与后端验证入口见 [后端说明](../backend/README.md)。
 
 参考 CampusHub 的环境划分：开发时后端与 Vite 在本机调试，数据库可使用本机 MySQL，或使用 `dev` 的数据库容器；`test` 运行 MySQL、后端、前端静态服务、入口 Nginx 四个容器。环境各自有独立的项目网络和数据卷。
 
@@ -23,7 +23,7 @@ Spring Boot 连接 MySQL 的端口统一为 `3306`，由环境决定连接目标
 
 使用 WSL 中的 Docker Engine 与 Docker Compose v2 或更高版本。完整容器构建无需宿主机安装 Java、Maven、Node 或 MySQL 客户端；首次运行需要联网拉取镜像与依赖。所有配置文件使用 `.yml`。
 
-当前初始化 SQL 已对应新设计的 12 表，后端已提供 Spring Security/CSRF 和认证与账户基础接口；旧前端尚未对接新接口，不能把容器启动成功视为前后端业务验收。本阶段入口仅绑定 `127.0.0.1`，用于本机开发和联调；公网 HTTPS 与真实证书在部署切片中完成。
+当前初始化 SQL 对应设计中的 12 表，后端通过 Spring Security/CSRF 保护业务接口，前端使用同源 Cookie 和 CSRF 请求层。容器启动和健康检查通过只表示服务就绪，业务验收仍须按相应场景执行。本阶段入口仅绑定 `127.0.0.1`，用于本机开发和联调；公网 HTTPS 与真实证书在部署切片中完成。
 
 ## 完整联调环境
 
@@ -56,7 +56,7 @@ docker compose logs --tail=100 frontend backend mysql nginx
 docker compose exec backend curl --fail --silent http://127.0.0.1:8080/actuator/health
 ```
 
-日常数据库查询和联调数据导入使用 IDEA 的 Database 工具：开发库连接 `localhost:3306`，测试库连接 `localhost:3307`。数据库均为 `joylink`；容器应用账号为 `joylink_app`，密码使用对应环境 `.env` 的 `MYSQL_PASSWORD`。开发 Compose 首次初始化时自动导入目录和账号演示数据；测试 Compose 按需手动导入目录数据。重复导入不会重置已有库存。账号和补导命令见[数据库脚本说明](mysql/README.md)。测试环境管理员仍需填写初始化配置，首次成功后清除三项配置并重建后端容器；已有管理员不会被重置，详见[后端账户与初始化说明](../backend/README.md#认证与账户)。
+日常数据库查询和联调数据导入使用 IDEA 的 Database 工具：开发库连接 `localhost:3306`，测试库连接 `localhost:3307`。数据库均为 `joylink`；容器应用账号为 `joylink_app`，密码使用对应环境 `.env` 的 `MYSQL_PASSWORD`。开发 Compose 首次初始化时自动导入目录、账号和地址演示数据；测试 Compose 按需手动导入目录数据。重复导入不会重置已有库存。账号和初始化步骤见[数据库脚本说明](mysql/README.md)。测试环境管理员仍需填写初始化配置，首次成功后清除三项配置并重建后端容器；已有管理员不会被重置，详见[后端账户与初始化说明](../backend/README.md#认证与账户)。
 
 ## 本机调试环境
 
@@ -71,7 +71,7 @@ cp .env.example .env
 docker compose up -d --wait
 ```
 
-全新开发数据卷会自动创建 6 个分类、24 款游戏，以及 `demo_admin`、`demo_customer`、`demo_customer2` 三个账号，初始密码均为 `JoyLinkDemo2026`。已有数据卷不会重新初始化，按[补导说明](mysql/README.md#已有开发库补导)导入即可；不要删除数据卷。
+全新开发数据卷会自动创建 6 个分类、24 款游戏，以及 `demo_admin`、`demo_customer`、`demo_customer2` 三个账号，初始密码均为 `JoyLinkDemo2026`；两位顾客共预置 3 条地址，各有一条默认地址。当前开发数据均为可重建的演示数据，结构或整套演示数据变化时按[重新初始化步骤](mysql/README.md#重新初始化开发库)重建开发库。
 
 无论使用哪种数据库，从仓库根目录进入后端，填写对应的账号密码后启动；数据库连接 URL 保持默认值即可：
 
@@ -117,6 +117,8 @@ docker compose down
 
 只修改入口转发配置时，在 `deploy/test` 执行 `docker compose exec nginx nginx -t && docker compose exec nginx nginx -s reload`；无需重建前后端镜像。
 
-MySQL 官方入口仅在全新数据卷执行初始化脚本：两个环境均执行 `deploy/mysql/schema.sql`，开发环境随后执行目录和账号演示脚本。建表脚本现为目标 12 表模型，仅支持空库初始化，不迁移旧 16 表数据。已有卷不会自动更新 schema、补导演示数据或重设密码。修改 `.env` 不会修改已有数据库账号密码，应保持与已有数据卷一致。需要新模型时使用另一个 Compose 项目名创建独立空卷。日常操作不要添加 `down -v`，也不要对旧数据目录执行初始化或清空。
+MySQL 官方入口仅在全新数据卷执行初始化脚本：两个环境均执行 `deploy/mysql/schema.sql`，开发环境随后执行目录、账号和地址演示脚本。建表脚本为目标 12 表模型，仅支持空库初始化。已有卷不会自动更新 schema、演示数据或密码，修改 `.env` 也不会修改已有数据库账号密码。普通停止、重建容器保留数据；需要更新开发结构或整套演示数据时，按[数据库说明](mysql/README.md#重新初始化开发库)删除并重建开发数据库卷，不执行增量迁移。
 
 参考：[Compose 启动顺序](https://docs.docker.com/compose/how-tos/startup-order/)、[MySQL 镜像初始化](https://hub.docker.com/_/mysql)、[Spring Boot 外部配置](https://docs.spring.io/spring-boot/3.5/reference/features/external-config.html)、[Actuator health](https://docs.spring.io/spring-boot/3.5/reference/actuator/endpoints.html)。
+
+游戏封面由管理员上传，访客可公开读取。测试 Compose 的 `game-covers` 卷由后端写入、Nginx 只读挂载；容器重建后图片仍保留。开发运行通过 `JOYLINK_COVER_DIRECTORY` 指定目录，默认 `runtime/covers`。开发数据库重建不影响本机封面目录，内置演示图片在后端启动时自动准备。

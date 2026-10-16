@@ -3,6 +3,8 @@ import { ref } from 'vue'
 import {
   ElAlert,
   ElButton,
+  ElCheckbox,
+  ElTag,
   ElEmpty,
   ElForm,
   ElFormItem,
@@ -30,6 +32,7 @@ const {
   openEditAddressForm,
   submitAddress,
   removeAddress,
+  makeDefault,
 } = useAddresses()
 
 const form = ref<FormInstance>()
@@ -106,6 +109,7 @@ async function save() {
           ><ElInput v-model.trim="addressForm.addressText" maxlength="200" autocomplete="street-address"
         /></ElFormItem>
         <div class="address-form-actions">
+          <ElCheckbox v-model="addressForm.isDefault">设为默认收货地址</ElCheckbox>
           <ElButton type="primary" native-type="submit" :loading="addressAction.startsWith('save:')"
             >保存地址</ElButton
           >
@@ -119,10 +123,19 @@ async function save() {
                 <strong>{{ address.recipientName }}</strong
                 ><span>{{ address.phone }}</span>
               </div>
+              <ElTag v-if="address.isDefault" class="address-default-badge" size="small">默认地址</ElTag>
             </div>
             <p class="address-line">{{ address.addressText }}</p>
           </div>
           <div class="address-actions">
+            <ElButton
+              v-if="!address.isDefault"
+              text
+              :disabled="Boolean(addressAction)"
+              :loading="addressAction === `default:${address.id}`"
+              @click="makeDefault(address)"
+              >设为默认</ElButton
+            >
             <ElButton text :disabled="Boolean(addressAction)" @click="openEditAddressForm(address)"
               >编辑</ElButton
             >

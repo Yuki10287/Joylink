@@ -39,6 +39,7 @@ async function signOut() {
       <nav aria-label="管理端导航">
         <ElMenu router :default-active="route.path" class="admin-menu">
           <ElMenuItem index="/admin/orders" :route="{ name: SiteView.ADMIN }">订单与发货</ElMenuItem>
+          <ElMenuItem index="/admin/catalog" :route="{ name: SiteView.ADMIN_CATALOG }">游戏资料</ElMenuItem>
         </ElMenu>
       </nav>
     </aside>

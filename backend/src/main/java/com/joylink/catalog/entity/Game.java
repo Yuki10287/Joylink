@@ -22,6 +22,10 @@ public class Game {
 
     private String name;
 
+    private String coverUrl = "";
+
+    private String description = "";
+
     @TableField(typeHandler = JacksonTypeHandler.class)
     private List<String> languages;
 

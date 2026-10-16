@@ -94,7 +94,8 @@ class AddressIntegrationTests {
         var first = data(write(post(BASE).session(session), input).andExpect(status().isCreated()).andReturn());
         long firstId = first.get("id").asLong();
         assertThat(first.get("id").isTextual()).isTrue();
-        assertThat(first.properties()).hasSize(4);
+        assertThat(first.properties()).hasSize(5);
+        assertThat(first.get("isDefault").asBoolean()).isFalse();
         assertThat(addresses.selectById(firstId).getCustomerId()).isEqualTo(customer.getId());
         var second = create(session);
         mvc.perform(get(BASE).session(session)).andExpect(status().isOk())
@@ -347,6 +348,73 @@ class AddressIntegrationTests {
         write(put(BASE + "/" + id).session(session), input).andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"))
                 .andExpect(jsonPath("$.errors[*].field").value(org.hamcrest.Matchers.hasItem(field)));
+    }
+
+    @Test
+    void defaultAddressCanBeSwitchedClearedAndDeletedWithoutChangingOtherAddresses() throws Exception {
+        var owner = customer();
+        var session = login(owner);
+        var input = body();
+        input.put("isDefault", true);
+        long first = data(write(post(BASE).session(session), input).andExpect(status().isCreated()).andReturn())
+                .get("id").asLong();
+        long second = create(session);
+        write(put(BASE + "/" + second + "/default").session(session), null).andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.isDefault").value(true));
+        long logsBeforeRepeat = logCount(owner.getId());
+        write(put(BASE + "/" + second + "/default").session(session), null).andExpect(status().isOk());
+        assertThat(logCount(owner.getId())).isEqualTo(logsBeforeRepeat);
+        assertThat(addresses.selectById(first).getIsDefault()).isFalse();
+        write(put(BASE + "/" + second).session(session), body()).andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.isDefault").value(true));
+        input.put("isDefault", false);
+        write(put(BASE + "/" + second).session(session), input).andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.isDefault").value(false));
+        write(put(BASE + "/" + first).session(session), Map.of("recipientName", "甲", "phone", "13800000001",
+                "addressText", "默认地址", "isDefault", true)).andExpect(status().isOk());
+        write(delete(BASE + "/" + first).session(session), null).andExpect(status().isOk());
+        assertThat(addresses.selectById(second).getIsDefault()).isFalse();
+    }
+
+    @Test
+    void concurrentDefaultChangesKeepOneDefaultAndRejectForeignOrStaleRequests() throws Exception {
+        var owner = customer();
+        var session = login(owner);
+        long first = create(session), second = create(session);
+        var start = new CountDownLatch(1);
+        var pool = Executors.newFixedThreadPool(2);
+        try {
+            var one = pool.submit(() -> { start.await(); return as(owner, () -> service.setDefault(owner.getId(), 0, first)); });
+            var two = pool.submit(() -> { start.await(); return as(owner, () -> service.setDefault(owner.getId(), 0, second)); });
+            start.countDown();
+            one.get(10, TimeUnit.SECONDS);
+            two.get(10, TimeUnit.SECONDS);
+            assertThat(addresses.selectCount(Wrappers.<Address>lambdaQuery()
+                    .eq(Address::getCustomerId, owner.getId()).eq(Address::getIsDefault, true))).isEqualTo(1);
+        } finally { pool.shutdownNow(); }
+        var outsider = customer();
+        write(put(BASE + "/" + first + "/default").session(login(outsider)), null).andExpect(status().isNotFound());
+        mvc.perform(put(BASE + "/" + first + "/default").session(session)).andExpect(status().isForbidden());
+        accountService.changePassword(owner.getId(), 0, passwordChange());
+        assertAuthRequired(() -> as(owner, () -> service.setDefault(owner.getId(), 0, first)));
+    }
+
+    @Test
+    void failedDefaultSwitchRollsBackPreviousDefaultAndDatabaseRejectsDuplicates() throws Exception {
+        var owner = customer();
+        var session = login(owner);
+        long first = create(session), second = create(session);
+        as(owner, () -> service.setDefault(owner.getId(), 0, first));
+        assertThatThrownBy(() -> jdbc.update("UPDATE address SET is_default = TRUE WHERE id = ?", second))
+                .isInstanceOf(org.springframework.dao.DataIntegrityViolationException.class);
+        jdbc.execute("CREATE TRIGGER default_test_reject_log BEFORE INSERT ON operation_log FOR EACH ROW "
+                + "BEGIN IF NEW.actor_id = " + owner.getId()
+                + " THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Simulated default audit failure'; END IF; END");
+        try {
+            write(put(BASE + "/" + second + "/default").session(session), null).andExpect(status().isInternalServerError());
+            assertThat(addresses.selectById(first).getIsDefault()).isTrue();
+            assertThat(addresses.selectById(second).getIsDefault()).isFalse();
+        } finally { jdbc.execute("DROP TRIGGER default_test_reject_log"); }
     }
 
     private Account customer() {

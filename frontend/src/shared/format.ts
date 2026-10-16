@@ -2,7 +2,28 @@ import type { Game, Money, AddressInput, Order, OrderSummary } from '../domain/t
 import { orderStatusLabels, OrderStatus } from '../domain/enums'
 export function formatMoney(value?: Money | null) { return value === null || value === undefined || value === '' ? '—' : '¥' + Number(value).toFixed(2) }
 export function formatPlayers(game: Game) { return game.playerCounts.length ? game.playerCounts.join(' / ') + ' 人' : '人数信息待补充' }
-export function formatLanguages(languages: string[]) { return Array.isArray(languages) && languages.length ? languages.join(' / ') : '语言信息待补充' }
+const languageNames: Record<string, string> = {
+  'zh-CN': '简体中文',
+  'zh-TW': '繁体中文',
+  'en-US': '英语',
+  'ja-JP': '日语',
+  'ko-KR': '韩语',
+  'fr-FR': '法语',
+  'it-IT': '意大利语',
+  'de-DE': '德语',
+  'es-ES': '西班牙语',
+  'nl-NL': '荷兰语',
+  'pt-PT': '葡萄牙语',
+  'ru-RU': '俄语',
+}
+export function formatLanguages(languages: string[], limit = languages.length) {
+  if (!languages.length) return '语言信息待补充'
+  const names = languages
+    .slice(0, limit)
+    .map((language) => languageNames[language] ?? language)
+    .join(' / ')
+  return languages.length > limit ? `${names} 等 ${languages.length} 种` : names
+}
 export function orderStatusLabel(status: OrderStatus) { return orderStatusLabels[status] || status || '未知状态' }
 export function formatOrderDate(value?: string | null) { if (!value) return '—'; const date = new Date(value); return Number.isNaN(date.getTime()) ? value : date.toLocaleString('zh-CN', { timeZone: 'Asia/Shanghai', dateStyle: 'medium', timeStyle: 'short' }) }
 export function orderItemsLabel(order: Order) { return order.items.map(item => item.gameName).filter(Boolean).join('、') || '暂无条目' }

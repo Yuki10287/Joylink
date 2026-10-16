@@ -21,4 +21,6 @@ public class Address {
     private String phone;
 
     private String addressText;
+
+    private Boolean isDefault = false;
 }

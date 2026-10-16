@@ -57,7 +57,7 @@ a { -webkit-tap-highlight-color: transparent; }
 .game-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 22px; }
 .game-card { border-radius: 8px; box-shadow: none; border-color: #e3e3d9; overflow: hidden; transition: transform .15s ease, box-shadow .15s ease; }
 .game-card:hover { transform: translateY(-3px); box-shadow: 0 8px 24px #31412f0c; }
-.game-card > .cover-frame { min-height: 190px; height: 190px; background: #e5e9df; }
+.game-card > .cover-frame { min-height: 0; aspect-ratio: 16 / 9; background: #e5e9df; }
 .game-card:nth-child(3n+2) > .cover-frame { background: #eee3d6; }
 .game-card:nth-child(3n+3) > .cover-frame { background: #dfe6e8; }
 .game-card > .cover-frame img { height: 100%; min-height: 0; object-fit: contain; }
@@ -118,7 +118,6 @@ a { -webkit-tap-highlight-color: transparent; }
   .filter-form .search-field { flex-basis: 100%; }
   .filter-form .form-actions { flex-basis: 100%; }
   .game-grid { grid-template-columns: 1fr; gap: 20px; }
-  .game-card > .cover-frame { height: 180px; min-height: 180px; }
   .site-footer { flex-wrap: wrap; gap: 22px; padding: 25px 0; }
   .footer-brand { flex-basis: 100%; }
   .page-heading { padding-top: 10px; }

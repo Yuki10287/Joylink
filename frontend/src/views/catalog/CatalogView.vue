@@ -20,6 +20,7 @@ import { computed, ref } from 'vue'
 import { storeToRefs } from 'pinia'
 import { useRouter } from 'vue-router'
 import { useCatalog } from './useCatalog'
+import GameCover from '../../components/GameCover.vue'
 import { useCartStore } from '../../stores/cart'
 import { useSessionStore } from '../../stores/session'
 import { SiteView, UserRole } from '../../domain/enums'
@@ -190,7 +191,7 @@ async function addToCart(game: Game) {
     >
     <div v-else-if="items.length" class="game-grid">
       <article v-for="game in items" :key="game.id" class="game-card">
-        <div class="cover-frame"><span class="cover-placeholder">暂未上传封面</span></div>
+        <GameCover :src="game.coverUrl" :name="game.name" />
         <div class="game-content">
           <div class="game-title-row">
             <div>
@@ -201,7 +202,7 @@ async function addToCart(game: Game) {
               game.availableStock > 0 ? '可租' : '无库存'
             }}</ElTag>
           </div>
-          <p class="game-description">暂无简介</p>
+          <p class="game-description">{{ game.description || '暂无简介' }}</p>
           <dl class="game-meta">
             <div>
               <dt>人数</dt>
@@ -216,7 +217,7 @@ async function addToCart(game: Game) {
               <dd>{{ game.availableStock }}</dd>
             </div>
           </dl>
-          <p class="language-line">语言：{{ formatLanguages(game.languages) }}</p>
+          <p class="language-line">语言：{{ formatLanguages(game.languages, 3) }}</p>
           <div class="card-actions">
             <ElButton @click="openDetail(game)">查看详情</ElButton
             ><ElButton
@@ -253,11 +254,11 @@ async function addToCart(game: Game) {
     @close="closeDetail"
   >
     <div v-if="selectedGame" class="detail-body">
-      <div class="detail-cover cover-frame"><span class="cover-placeholder">暂未上传封面</span></div>
+      <GameCover class="detail-cover" :src="selectedGame.coverUrl" :name="selectedGame.name" />
       <div>
         <p class="category-label">{{ selectedGame.categoryName || '未分类' }}</p>
         <h2>{{ selectedGame.name }}</h2>
-        <p class="detail-description">暂无简介</p>
+        <p class="detail-description">{{ selectedGame.description || '暂无简介' }}</p>
         <ElSkeleton v-if="detailLoading" :rows="2" animated aria-label="正在读取最新详情" />
         <ElAlert v-if="detailError" :title="detailError" type="error" :closable="false" show-icon />
         <dl class="detail-list">

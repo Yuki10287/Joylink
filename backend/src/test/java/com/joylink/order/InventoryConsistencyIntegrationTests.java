@@ -313,6 +313,8 @@ class InventoryConsistencyIntegrationTests {
             var request = new CreateGameRequest();
             request.setCategoryId(category.id());
             request.setName("库存一致性游戏");
+            request.setCoverUrl("/media/covers/zelda-tears-of-the-kingdom.jpg");
+            request.setDescription("用于库存一致性测试的游戏简介。");
             request.setLanguages(List.of("中文"));
             request.setPlayerCounts(List.of(1));
             request.setDailyRent(new BigDecimal("2.00"));

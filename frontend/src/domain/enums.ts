@@ -10,7 +10,7 @@ export enum ReceiptSource { CUSTOMER = 'CUSTOMER', SYSTEM = 'SYSTEM' }
 export enum CancelReason { CUSTOMER = 'CUSTOMER', PAYMENT_TIMEOUT = 'PAYMENT_TIMEOUT' }
 export enum MailAttemptState { PENDING = 'PENDING', QUEUED = 'QUEUED', SUBMITTED = 'SUBMITTED', FAILED = 'FAILED', CANCELLED = 'CANCELLED', UNKNOWN = 'UNKNOWN' }
 export enum AuthMode { LOGIN = 'login', REGISTER = 'register' }
-export enum SiteView { CATALOG = 'catalog', CART = 'cart', ORDERS = 'orders', ACCOUNT = 'account', ADMIN = 'admin' }
+export enum SiteView { CATALOG = 'catalog', CART = 'cart', ORDERS = 'orders', ACCOUNT = 'account', ADMIN = 'admin', ADMIN_CATALOG = 'admin-catalog' }
 export enum ErrorCode {
  INVALID_REQUEST = 'INVALID_REQUEST', VALIDATION_FAILED = 'VALIDATION_FAILED',
  AUTHENTICATION_REQUIRED = 'AUTHENTICATION_REQUIRED', INVALID_CREDENTIALS = 'INVALID_CREDENTIALS',
@@ -34,7 +34,7 @@ export const emailStatusLabels: Record<MailAttemptState, string> = {
 export const roleLabels: Record<UserRole, string> = { [UserRole.ADMIN]: '管理员', [UserRole.CUSTOMER]: '顾客' }
 export const viewTitles: Record<SiteView, string> = {
  [SiteView.CATALOG]: '卡带库', [SiteView.CART]: '我的租赁车', [SiteView.ORDERS]: '我的订单',
- [SiteView.ACCOUNT]: '账户与地址', [SiteView.ADMIN]: '管理后台',
+ [SiteView.ACCOUNT]: '账户与地址', [SiteView.ADMIN]: '管理后台', [SiteView.ADMIN_CATALOG]: '游戏资料',
 }
 export const paymentResultLabels: Record<PaymentResult, string> = { [PaymentResult.SUCCESS]: '支付成功' }
 export const refundResultLabels: Record<RefundResult, string> = { [RefundResult.SUCCESS]: '退款成功' }

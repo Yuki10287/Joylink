@@ -658,10 +658,71 @@ class CatalogIntegrationTests {
         return catalog.createGame(actorId, input(category, stock, published));
     }
 
+    @Test
+    void uploadedCoverIsPublicAndGameDetailsRequireStoredCoverAndDescription() throws Exception {
+        var bytes = new java.io.ByteArrayOutputStream();
+        javax.imageio.ImageIO.write(new java.awt.image.BufferedImage(2, 2, java.awt.image.BufferedImage.TYPE_INT_RGB), "png", bytes);
+        var csrf = mvc.perform(get("/api/auth/csrf")).andReturn().getResponse().getCookie("XSRF-TOKEN");
+        var file = new org.springframework.mock.web.MockMultipartFile("file", "../cover.jpg", "image/jpeg", bytes.toByteArray());
+        var uploaded = mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart("/api/admin/game-covers")
+                .file(file).session(admin).cookie(csrf).header("X-XSRF-TOKEN", csrf.getValue()))
+                .andExpect(status().isCreated()).andReturn();
+        String coverUrl = json.readTree(uploaded.getResponse().getContentAsByteArray()).at("/data/coverUrl").asText();
+        assertThat(coverUrl).matches("/media/covers/[a-f0-9-]+\\.png");
+        mvc.perform(get(coverUrl)).andExpect(status().isOk())
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.content().contentType("image/png"));
+        useAdmin();
+        var request = input(category(true), 2, true);
+        request.setCoverUrl(coverUrl);
+        request.setDescription("第一行简介\n第二行简介");
+        var saved = catalog.createGame(actorId, request);
+        mvc.perform(get("/api/games/" + saved.id())).andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.coverUrl").value(coverUrl))
+                .andExpect(jsonPath("$.data.description").value(request.getDescription()));
+        mvc.perform(get("/api/games").param("categoryId", saved.categoryId().toString())).andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.list[0].coverUrl").value(coverUrl));
+        for (String invalid : List.of("", " ", "/media/covers/missing.png", "https://example.test/image.png", "/media/covers/../secrets.png")) {
+            request.setCoverUrl(invalid);
+            write(put("/api/admin/games/" + saved.id()).session(admin), request).andExpect(status().isBadRequest());
+        }
+        request.setCoverUrl(coverUrl);
+        for (String invalid : List.of("", " ", "文".repeat(2001))) {
+            request.setDescription(invalid);
+            write(post("/api/admin/games").session(admin), request).andExpect(status().isBadRequest());
+        }
+        request.setDescription("更新后的完整简介");
+        request.setCoverUrl("/media/covers/mario-party-superstars.jpg");
+        write(put("/api/admin/games/" + saved.id()).session(admin), request).andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.coverUrl").value(request.getCoverUrl()));
+        assertThat(games.selectById(saved.id()).getDescription()).isEqualTo(request.getDescription());
+        // 上传新文件不替换旧文件，保存失败或其他游戏引用原封面时仍可访问。
+        mvc.perform(get(coverUrl)).andExpect(status().isOk());
+    }
+
+    @Test
+    void coverUploadRejectsInvalidImagesAndRequiresAdminAndCsrf() throws Exception {
+        var csrf = mvc.perform(get("/api/auth/csrf")).andReturn().getResponse().getCookie("XSRF-TOKEN");
+        var file = new org.springframework.mock.web.MockMultipartFile("file", "fake.png", "image/png", "not an image".getBytes());
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart("/api/admin/game-covers")
+                .file(file).session(admin).cookie(csrf).header("X-XSRF-TOKEN", csrf.getValue()))
+                .andExpect(status().isBadRequest());
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart("/api/admin/game-covers")
+                .file(file).session(admin)).andExpect(status().isForbidden());
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart("/api/admin/game-covers")
+                .file(file).cookie(csrf).header("X-XSRF-TOKEN", csrf.getValue())).andExpect(status().isUnauthorized());
+        accounts.update(Wrappers.<Account>lambdaUpdate().eq(Account::getId, actorId).set(Account::getRole, AccountRole.CUSTOMER));
+        administrator.setRole(AccountRole.CUSTOMER);
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart("/api/admin/game-covers")
+                .file(file).session(session(administrator)).cookie(csrf).header("X-XSRF-TOKEN", csrf.getValue()))
+                .andExpect(status().isForbidden());
+    }
+
     private CreateGameRequest input(long category, int stock, boolean published) {
         var input = new CreateGameRequest();
         input.setCategoryId(category);
         input.setName("测试游戏");
+        input.setCoverUrl("/media/covers/zelda-tears-of-the-kingdom.jpg");
+        input.setDescription("用于目录接口测试的游戏简介。");
         input.setLanguages(List.of("中文", "English"));
         input.setPlayerCounts(List.of(1, 2));
         input.setDailyRent(new BigDecimal("2.50"));

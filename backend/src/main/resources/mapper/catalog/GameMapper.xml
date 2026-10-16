@@ -4,7 +4,7 @@
 <mapper namespace="com.joylink.catalog.mapper.GameMapper">
     <!-- 租赁车批量读取价格和可租资格；联表检查分类，避免逐条查询。 -->
     <select id="selectRentalGames" resultType="com.joylink.catalog.dto.RentalGameView">
-        SELECT g.id, g.name, g.daily_rent, g.deposit,
+        SELECT g.id, g.name, g.cover_url, g.daily_rent, g.deposit,
                g.total_stock - g.occupied_stock AS available_stock,
                (g.published AND c.enabled AND g.total_stock > g.occupied_stock) AS rentable
         FROM game g JOIN category c ON c.id = g.category_id
@@ -25,7 +25,7 @@
 
     <!-- 联表取得分类名称，并集中处理 JSON 成员筛选和库存列间比较；分页由插件追加。 -->
     <select id="selectCatalogPage" resultMap="gameWithCategory">
-        SELECT g.id, g.category_id, g.name, g.languages, g.player_counts,
+        SELECT g.id, g.category_id, g.name, g.cover_url, g.description, g.languages, g.player_counts,
                g.daily_rent, g.deposit, g.total_stock, g.occupied_stock, g.published,
                c.name AS category_name
         FROM game g JOIN category c ON c.id = g.category_id
