@@ -1,9 +1,11 @@
 package com.joylink.shared.web.response;
 
 import com.baomidou.mybatisplus.core.metadata.IPage;
+import io.swagger.v3.oas.annotations.media.Schema;
 import java.util.List;
 import java.util.function.Function;
 
+@Schema(requiredProperties = {"list", "total", "page", "pageSize"})
 public record PageResult<T>(List<T> list, long total, long page, long pageSize) {
     private static final long MAX_SAFE_INTEGER = 9_007_199_254_740_991L;
 

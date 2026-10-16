@@ -8,6 +8,8 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import java.math.BigDecimal;
 import java.util.List;
 
+@Schema(requiredProperties = {"id", "categoryId", "categoryName", "name", "languages", "playerCounts",
+        "dailyRent", "deposit", "totalStock", "occupiedStock", "availableStock", "published"})
 public record GameView(
         @Schema(type = "string", pattern = "^[0-9]+$")
         @JsonSerialize(using = ToStringSerializer.class) Long id,

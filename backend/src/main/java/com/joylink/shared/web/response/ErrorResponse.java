@@ -2,15 +2,18 @@ package com.joylink.shared.web.response;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.joylink.shared.error.ErrorCode;
+import io.swagger.v3.oas.annotations.media.Schema;
 import java.util.List;
 import java.util.Objects;
 import lombok.Getter;
 
+@Schema(requiredProperties = {"code", "message", "data", "errors", "requestId"})
 @Getter
 @JsonInclude(JsonInclude.Include.ALWAYS)
 public final class ErrorResponse {
     private final ErrorCode code;
     private final String message;
+    @Schema(types = {"null"}, description = "错误响应的 data 固定为 null。")
     private final Object data = null;
     private final List<ValidationError> errors;
     private final String requestId;

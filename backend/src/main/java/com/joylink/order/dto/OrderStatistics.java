@@ -6,6 +6,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import java.math.BigDecimal;
 import java.util.List;
 
+@Schema(requiredProperties = {"orderCount", "simulatedRentIncome", "games"})
 public record OrderStatistics(
         long orderCount,
         @Schema(description = "模拟租金收入：已支付且未取消订单的原租金之和", type = "string", example = "36.00")

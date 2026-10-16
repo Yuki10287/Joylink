@@ -8,6 +8,7 @@ import com.joylink.order.entity.RentalOrder;
 import io.swagger.v3.oas.annotations.media.Schema;
 import java.util.List;
 
+@Schema(requiredProperties = {"customerId", "recipientName", "phone", "addressText", "items"})
 public record OrderView(@JsonUnwrapped OrderSummary order,
         @Schema(type = "string", pattern = "^[0-9]+$")
         @JsonSerialize(using = ToStringSerializer.class) Long customerId,

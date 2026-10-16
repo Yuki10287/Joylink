@@ -10,7 +10,7 @@ import lombok.Setter;
 @Setter
 public class UpdateProfileRequest {
     @NotBlank(message = "昵称不能为空")
-    @Size(max = 30, message = "昵称不能超过 30 个字符")
+    @Size(min = 1, max = 30, message = "昵称长度须为 1～30 个字符")
     private String nickname;
 
     @NotBlank(message = "邮箱不能为空")

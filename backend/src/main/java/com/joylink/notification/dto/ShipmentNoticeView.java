@@ -6,6 +6,7 @@ import com.joylink.shared.web.json.UtcDateTimeSerializer;
 import io.swagger.v3.oas.annotations.media.Schema;
 import java.time.LocalDateTime;
 
+@Schema(requiredProperties = {"orderId", "recipientEmail", "createdAt", "latestAttempt"})
 public record ShipmentNoticeView(
         @Schema(type = "string", pattern = "^[0-9]+$")
         @JsonSerialize(using = ToStringSerializer.class) long orderId,

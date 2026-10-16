@@ -1,11 +1,13 @@
 package com.joylink.order.dto;
 
 import com.fasterxml.jackson.annotation.JsonAnySetter;
+import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 
+@Schema(type = "object", additionalProperties = Schema.AdditionalPropertiesValue.FALSE)
 public record TrackingRequest(
-        @NotBlank(message = "请填写物流单号") @Size(max = 255, message = "物流单号最多 255 个字符") String tracking) {
+        @NotBlank(message = "请填写物流单号") @Size(min = 1, max = 255, message = "物流单号长度须为 1～255 个字符") String tracking) {
     public TrackingRequest {
         if (tracking != null) tracking = tracking.strip();
     }

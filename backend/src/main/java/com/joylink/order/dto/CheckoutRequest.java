@@ -15,7 +15,7 @@ import jakarta.validation.constraints.Positive;
 import java.util.List;
 
 public record CheckoutRequest(
-        @ArraySchema(schema = @Schema(implementation = String.class, pattern = "^[0-9]+$"))
+        @ArraySchema(uniqueItems = true, schema = @Schema(implementation = String.class, pattern = "^[0-9]+$"))
         @JsonSerialize(contentUsing = ToStringSerializer.class)
         @NotEmpty(message = "请选择游戏")
         List<@NotNull(message = "游戏编号不能为空") @Positive(message = "游戏编号必须为正整数") Long> gameIds,

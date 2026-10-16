@@ -139,7 +139,10 @@ class CatalogIntegrationTests {
                 .andExpect(jsonPath("$.data.list[0].languages").value(org.hamcrest.Matchers.contains("中文", "English")))
                 .andExpect(jsonPath("$.data.list[0].playerCounts").value(org.hamcrest.Matchers.contains(1, 2)))
                 .andExpect(jsonPath("$.data.list[0].dailyRent").value("2.50"))
-                .andExpect(jsonPath("$.data.list[0].deposit").value("80.00"));
+                .andExpect(jsonPath("$.data.list[0].deposit").value("80.00"))
+                .andExpect(jsonPath("$.data.list[0].availableStock").value(2))
+                .andExpect(jsonPath("$.data.list[0].totalStock").doesNotExist())
+                .andExpect(jsonPath("$.data.list[0].occupiedStock").doesNotExist());
         mvc.perform(get("/api/games").param("categoryId", Long.toString(category)).param("available", "false"))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.data.total").value(1))
                 .andExpect(jsonPath("$.data.list[0].id").value(second.id().toString()));
@@ -151,7 +154,13 @@ class CatalogIntegrationTests {
                 .andExpect(status().isOk()).andExpect(jsonPath("$.data.total").value(0));
         mvc.perform(get("/api/games/" + hidden.id())).andExpect(status().isNotFound());
         mvc.perform(get("/api/admin/games/" + hidden.id()).session(admin)).andExpect(status().isOk());
-        mvc.perform(get("/api/games/" + first.id())).andExpect(status().isOk());
+        mvc.perform(get("/api/games/" + first.id())).andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.availableStock").value(2))
+                .andExpect(jsonPath("$.data.totalStock").doesNotExist())
+                .andExpect(jsonPath("$.data.occupiedStock").doesNotExist());
+        mvc.perform(get("/api/admin/games/" + first.id()).session(admin)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.totalStock").value(2))
+                .andExpect(jsonPath("$.data.occupiedStock").value(0));
         assertThat(catalog.listCategories(true)).noneMatch(item -> item.id() == disabled);
         useAdmin();
         assertThat(catalog.listCategories(false)).anyMatch(item -> item.id() == disabled);

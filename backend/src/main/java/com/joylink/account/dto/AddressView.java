@@ -7,6 +7,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 
+@Schema(requiredProperties = {"id", "recipientName", "phone", "addressText"})
 @Getter
 @RequiredArgsConstructor
 public class AddressView {

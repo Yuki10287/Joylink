@@ -7,6 +7,7 @@ import com.joylink.shared.web.json.MoneySerializer;
 import io.swagger.v3.oas.annotations.media.Schema;
 import java.math.BigDecimal;
 
+@Schema(requiredProperties = {"gameId", "gameName", "dailyRent", "deposit"})
 public record OrderItemView(
         @Schema(type = "string", pattern = "^[0-9]+$")
         @JsonSerialize(using = ToStringSerializer.class) Long gameId,

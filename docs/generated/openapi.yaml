@@ -1,0 +1,3406 @@
+openapi: 3.1.0
+info:
+  title: JoyLink API
+  description: 'Switch 游戏卡带租赁平台业务接口。
+
+    使用 Session Cookie 认证；公开接口无需登录，顾客和管理员接口按各操作说明授权。
+
+    POST、PUT、DELETE 等写操作均校验 CSRF，包括注册和登录。
+
+    成功响应固定包含 code、message、data、requestId；无业务数据时 data 为 null。
+
+    错误响应另含 errors，非字段校验错误时为空数组；requestId 与 X-Request-Id 响应头一致。
+
+    BIGINT 业务编号按十进制字符串传递，前端不要转换为 Number；服务端内部仍使用 Long。
+
+    响应金额为固定两位小数的元字符串，时间为带 Z 的 UTC 字符串。
+
+    406 无法满足 Accept 时允许空响应体；不使用 204。
+
+    '
+  version: '1.0'
+servers:
+- url: http://localhost:8080
+  description: Generated server url
+tags:
+- name: 收货地址
+  description: 仅顾客（CUSTOMER）可访问；具体操作范围见接口说明。
+- name: 目录管理
+  description: 仅管理员（ADMIN）可访问；具体操作范围见接口说明。
+- name: 公开目录
+  description: 访客可访问；具体操作范围见接口说明。
+- name: 运营查询
+  description: 仅管理员（ADMIN）可访问；具体操作范围见接口说明。
+- name: 订单管理
+  description: 仅管理员（ADMIN）可访问；具体操作范围见接口说明。
+- name: 租赁车
+  description: 仅顾客（CUSTOMER）可访问；具体操作范围见接口说明。
+- name: 发货通知
+  description: 仅管理员（ADMIN）可访问；具体操作范围见接口说明。
+- name: 顾客订单
+  description: 仅顾客（CUSTOMER）可访问；具体操作范围见接口说明。
+- name: 账户资料
+  description: 登录用户可访问；具体操作范围见接口说明。
+- name: 认证
+  description: 访客可访问；具体操作范围见接口说明。
+paths:
+  /api/checkout-confirmations/{key}:
+    get:
+      tags:
+      - 顾客订单
+      summary: 读取本人下单确认内容
+      description: 仅顾客。
+      operationId: getCheckoutConfirmation
+      parameters:
+      - name: key
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: 请求成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponseConfirmationView'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+      security:
+      - sessionCookie: []
+    put:
+      tags:
+      - 顾客订单
+      summary: 保存下单确认内容
+      description: 仅顾客，UUID 由客户端生成；同一标识内容不同返回 CONFIRMATION_CONTENT_MISMATCH。
+      operationId: saveCheckoutConfirmation
+      parameters:
+      - name: key
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - $ref: '#/components/parameters/CsrfToken'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CheckoutRequest'
+        required: true
+      responses:
+        '200':
+          description: 请求成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponseConfirmationView'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '415':
+          $ref: '#/components/responses/Error415'
+        '401':
+          $ref: '#/components/responses/Error401'
+      security:
+      - sessionCookie: []
+  /api/cart/rental-days:
+    put:
+      tags:
+      - 租赁车
+      summary: 修改租赁天数
+      description: 仅顾客，整单租期为 3～30 天。
+      operationId: updateCartRentalDays
+      parameters:
+      - $ref: '#/components/parameters/CsrfToken'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RentalDaysRequest'
+        required: true
+      responses:
+        '200':
+          description: 请求成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponseCartView'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '415':
+          $ref: '#/components/responses/Error415'
+        '401':
+          $ref: '#/components/responses/Error401'
+      security:
+      - sessionCookie: []
+  /api/cart/items/{gameId}:
+    put:
+      tags:
+      - 租赁车
+      summary: 将游戏加入租赁车
+      description: 仅顾客，同款重复添加不增加数量；不可租时返回 GAME_NOT_RENTABLE。
+      operationId: addCartGame
+      parameters:
+      - name: gameId
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: ^[0-9]+$
+      - $ref: '#/components/parameters/CsrfToken'
+      responses:
+        '200':
+          description: 请求成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponseCartView'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+      security:
+      - sessionCookie: []
+    delete:
+      tags:
+      - 租赁车
+      summary: 移出租赁车游戏
+      description: 仅顾客，重复移除保持成功。
+      operationId: removeCartGame
+      parameters:
+      - name: gameId
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: ^[0-9]+$
+      - $ref: '#/components/parameters/CsrfToken'
+      responses:
+        '200':
+          description: 请求成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponseCartView'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+      security:
+      - sessionCookie: []
+  /api/admin/games/{id}:
+    get:
+      tags:
+      - 目录管理
+      summary: 查看游戏及内部库存
+      description: 仅管理员。
+      operationId: getAdminGame
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: ^[0-9]+$
+      responses:
+        '200':
+          description: 请求成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponseGameView'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+      security:
+      - sessionCookie: []
+    put:
+      tags:
+      - 目录管理
+      summary: 修改游戏资料
+      description: 仅管理员，游戏及目标分类必须存在。
+      operationId: updateGame
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: ^[0-9]+$
+      - $ref: '#/components/parameters/CsrfToken'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GameRequest'
+        required: true
+      responses:
+        '200':
+          description: 请求成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponseGameView'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '503':
+          $ref: '#/components/responses/Error503'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '415':
+          $ref: '#/components/responses/Error415'
+        '401':
+          $ref: '#/components/responses/Error401'
+      security:
+      - sessionCookie: []
+  /api/admin/games/{id}/stock:
+    put:
+      tags:
+      - 目录管理
+      summary: 调整总库存
+      description: 仅管理员，总库存低于占用量时返回 STOCK_BELOW_OCCUPIED。
+      operationId: changeGameStock
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: ^[0-9]+$
+      - $ref: '#/components/parameters/CsrfToken'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StockRequest'
+        required: true
+      responses:
+        '200':
+          description: 请求成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponseGameView'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '415':
+          $ref: '#/components/responses/Error415'
+        '401':
+          $ref: '#/components/responses/Error401'
+      security:
+      - sessionCookie: []
+  /api/admin/categories/{id}:
+    put:
+      tags:
+      - 目录管理
+      summary: 修改分类
+      description: 仅管理员。
+      operationId: updateCategory
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: ^[0-9]+$
+      - $ref: '#/components/parameters/CsrfToken'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CategoryRequest'
+        required: true
+      responses:
+        '200':
+          description: 请求成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponseCategoryView'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '415':
+          $ref: '#/components/responses/Error415'
+        '401':
+          $ref: '#/components/responses/Error401'
+      security:
+      - sessionCookie: []
+    delete:
+      tags:
+      - 目录管理
+      summary: 删除空分类
+      description: 仅管理员，分类中仍有游戏时返回 CATEGORY_NOT_EMPTY。
+      operationId: deleteCategory
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: ^[0-9]+$
+      - $ref: '#/components/parameters/CsrfToken'
+      responses:
+        '200':
+          description: 请求成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponseVoid'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+      security:
+      - sessionCookie: []
+  /api/account/profile:
+    put:
+      tags:
+      - 账户资料
+      summary: 修改本人资料
+      description: 顾客或管理员修改自己的昵称和邮箱。
+      operationId: updateAccountProfile
+      parameters:
+      - $ref: '#/components/parameters/CsrfToken'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateProfileRequest'
+        required: true
+      responses:
+        '200':
+          description: 请求成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponseAccountProfile'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '415':
+          $ref: '#/components/responses/Error415'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+      security:
+      - sessionCookie: []
+  /api/account/password:
+    put:
+      tags:
+      - 账户资料
+      summary: 修改密码
+      description: 顾客或管理员修改自己的密码；成功后全部旧会话失效。原密码错误返回 CURRENT_PASSWORD_INCORRECT。
+      operationId: changeAccountPassword
+      parameters:
+      - $ref: '#/components/parameters/CsrfToken'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChangePasswordRequest'
+        required: true
+      responses:
+        '200':
+          description: 请求成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponseVoid'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '415':
+          $ref: '#/components/responses/Error415'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+      security:
+      - sessionCookie: []
+  /api/account/addresses/{addressId}:
+    get:
+      tags:
+      - 收货地址
+      summary: 查看本人地址
+      description: 仅顾客，不存在或不属于本人的地址返回 404。
+      operationId: getAccountAddress
+      parameters:
+      - name: addressId
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: ^[0-9]+$
+      responses:
+        '200':
+          description: 请求成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponseAddressView'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+      security:
+      - sessionCookie: []
+    put:
+      tags:
+      - 收货地址
+      summary: 修改地址
+      description: 仅顾客，修改本人地址。
+      operationId: updateAccountAddress
+      parameters:
+      - name: addressId
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: ^[0-9]+$
+      - $ref: '#/components/parameters/CsrfToken'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AddressRequest'
+        required: true
+      responses:
+        '200':
+          description: 请求成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponseAddressView'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '415':
+          $ref: '#/components/responses/Error415'
+        '401':
+          $ref: '#/components/responses/Error401'
+      security:
+      - sessionCookie: []
+    delete:
+      tags:
+      - 收货地址
+      summary: 删除地址
+      description: 仅顾客，删除本人地址，不改变历史订单快照。
+      operationId: deleteAccountAddress
+      parameters:
+      - name: addressId
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: ^[0-9]+$
+      - $ref: '#/components/parameters/CsrfToken'
+      responses:
+        '200':
+          description: 请求成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponseVoid'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+      security:
+      - sessionCookie: []
+  /api/orders:
+    get:
+      tags:
+      - 顾客订单
+      summary: 分页查询本人订单
+      description: 仅顾客，始终限定本人订单。
+      operationId: listCustomerOrders
+      parameters:
+      - name: status
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - PENDING_PAYMENT
+          - PENDING_SHIPMENT
+          - SHIPPED
+          - RENTING
+          - RETURNING
+          - COMPLETED
+          - CANCELLED
+      - name: overdue
+        in: query
+        required: false
+        schema:
+          type: boolean
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int64
+          default: 1
+          maximum: 9007199254740991
+          minimum: 1
+      - name: pageSize
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int64
+          default: 20
+          maximum: 100
+          minimum: 1
+      responses:
+        '200':
+          description: 请求成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponsePageResultOrderSummary'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+      security:
+      - sessionCookie: []
+    post:
+      tags:
+      - 顾客订单
+      summary: 创建租赁订单
+      description: 仅顾客，按确认标识幂等建单并占用库存；可能返回 CONFIRMATION_CONTENT_MISMATCH、GAME_NOT_RENTABLE、INSUFFICIENT_STOCK。
+      operationId: createOrder
+      parameters:
+      - $ref: '#/components/parameters/CsrfToken'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateOrderRequest'
+        required: true
+      responses:
+        '200':
+          description: 请求成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponseOrderView'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '503':
+          $ref: '#/components/responses/Error503'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '415':
+          $ref: '#/components/responses/Error415'
+        '401':
+          $ref: '#/components/responses/Error401'
+      security:
+      - sessionCookie: []
+  /api/orders/{orderId}/return:
+    post:
+      tags:
+      - 顾客订单
+      summary: 提交归还物流单号
+      description: 仅顾客，整单归还；状态或重复提交内容冲突时返回 ORDER_STATE_CONFLICT。
+      operationId: submitOrderReturn
+      parameters:
+      - name: orderId
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: ^[0-9]+$
+      - $ref: '#/components/parameters/CsrfToken'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TrackingRequest'
+        required: true
+      responses:
+        '200':
+          description: 请求成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponseOrderView'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '503':
+          $ref: '#/components/responses/Error503'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '415':
+          $ref: '#/components/responses/Error415'
+        '401':
+          $ref: '#/components/responses/Error401'
+      security:
+      - sessionCookie: []
+  /api/orders/{orderId}/receipt:
+    post:
+      tags:
+      - 顾客订单
+      summary: 确认收货
+      description: 仅顾客，状态不允许时返回 ORDER_STATE_CONFLICT；重复操作保留首次结果。
+      operationId: confirmOrderReceipt
+      parameters:
+      - name: orderId
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: ^[0-9]+$
+      - $ref: '#/components/parameters/CsrfToken'
+      responses:
+        '200':
+          description: 请求成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponseOrderView'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '503':
+          $ref: '#/components/responses/Error503'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+      security:
+      - sessionCookie: []
+  /api/orders/{orderId}/payment:
+    post:
+      tags:
+      - 顾客订单
+      summary: 模拟支付订单
+      description: 仅顾客；状态不允许时返回 ORDER_STATE_CONFLICT，到期取消后返回 PAYMENT_DEADLINE_PASSED。
+      operationId: payOrder
+      parameters:
+      - name: orderId
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: ^[0-9]+$
+      - $ref: '#/components/parameters/CsrfToken'
+      responses:
+        '200':
+          description: 请求成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponseOrderView'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '503':
+          $ref: '#/components/responses/Error503'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+      security:
+      - sessionCookie: []
+  /api/orders/{orderId}/cancellation:
+    post:
+      tags:
+      - 顾客订单
+      summary: 取消订单
+      description: 仅顾客，状态不允许时返回 ORDER_STATE_CONFLICT；重复取消保留首次结果。
+      operationId: cancelOrder
+      parameters:
+      - name: orderId
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: ^[0-9]+$
+      - $ref: '#/components/parameters/CsrfToken'
+      responses:
+        '200':
+          description: 请求成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponseOrderView'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '503':
+          $ref: '#/components/responses/Error503'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+      security:
+      - sessionCookie: []
+  /api/auth/register:
+    post:
+      tags:
+      - 认证
+      summary: 注册顾客账户
+      description: 公开接口，但仍需 CSRF 凭据；成功后不会自动登录。用户名重复返回 USERNAME_ALREADY_EXISTS。
+      operationId: registerAccount
+      parameters:
+      - $ref: '#/components/parameters/CsrfToken'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterRequest'
+        required: true
+      responses:
+        '201':
+          description: 请求成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponseAccountProfile'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '415':
+          $ref: '#/components/responses/Error415'
+        '403':
+          $ref: '#/components/responses/Error403'
+  /api/auth/logout:
+    post:
+      tags:
+      - 认证
+      summary: 退出登录
+      description: 顾客或管理员退出当前会话。
+      operationId: logoutAccount
+      parameters:
+      - $ref: '#/components/parameters/CsrfToken'
+      responses:
+        '200':
+          description: 请求成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponseVoid'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+      security:
+      - sessionCookie: []
+  /api/auth/login:
+    post:
+      tags:
+      - 认证
+      summary: 登录
+      description: 公开接口，但仍需 CSRF 凭据；成功后设置 JSESSIONID，随后重新获取 CSRF Cookie。凭据错误返回 INVALID_CREDENTIALS。
+      operationId: loginAccount
+      parameters:
+      - $ref: '#/components/parameters/CsrfToken'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+        required: true
+      responses:
+        '200':
+          description: 请求成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponseAccountProfile'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '415':
+          $ref: '#/components/responses/Error415'
+        '403':
+          $ref: '#/components/responses/Error403'
+  /api/admin/orders/{orderId}/shipment:
+    post:
+      tags:
+      - 订单管理
+      summary: 登记发货并提交一次邮件通知
+      description: 仅管理员，状态或重复发货内容冲突返回 ORDER_STATE_CONFLICT。503 可能发生在发货事务成功提交之后；收到后先查询订单状态及发货单号，再核实发货通知，不能直接判定发货失败或自动重放发货请求。
+      operationId: shipOrder
+      parameters:
+      - name: orderId
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: ^[0-9]+$
+      - $ref: '#/components/parameters/CsrfToken'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TrackingRequest'
+        required: true
+      responses:
+        '200':
+          description: 请求成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponseOrderView'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '503':
+          description: 服务暂不可用，不代表发货一定失败。邮件 API 未配置时，发货事务已提交且不会回滚。调用方须先 GET /api/admin/orders/{orderId}
+            核实订单状态及发货单号；若已发货，再 GET /api/admin/orders/{orderId}/shipment-notice 核实通知，不能直接判定发货失败或自动重放发货请求。
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '415':
+          $ref: '#/components/responses/Error415'
+        '401':
+          $ref: '#/components/responses/Error401'
+      security:
+      - sessionCookie: []
+  /api/admin/orders/{orderId}/shipment-notice/attempts/{attemptId}/verification:
+    post:
+      tags:
+      - 发货通知
+      summary: 查询或核实原邮件请求
+      description: 仅管理员；已有平台标识时查询，否则使用原标识和内容核实，不新建发送请求。核实失败返回 MAIL_VERIFICATION_FAILED。
+      operationId: verifyShipmentMailAttempt
+      parameters:
+      - name: orderId
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: ^[0-9]+$
+      - name: attemptId
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: ^[0-9]+$
+      - $ref: '#/components/parameters/CsrfToken'
+      responses:
+        '200':
+          description: 请求成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponseMailAttemptView'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '503':
+          $ref: '#/components/responses/Error503'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+      security:
+      - sessionCookie: []
+  /api/admin/orders/{orderId}/shipment-notice/attempts/{attemptId}/retry:
+    post:
+      tags:
+      - 发货通知
+      summary: 重试明确失败或取消的邮件
+      description: 仅管理员；携带所针对的失败请求编号，重复操作返回首次创建的后续请求。状态不允许时返回 MAIL_STATE_CONFLICT。
+      operationId: retryShipmentMailAttempt
+      parameters:
+      - name: orderId
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: ^[0-9]+$
+      - name: attemptId
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: ^[0-9]+$
+      - $ref: '#/components/parameters/CsrfToken'
+      responses:
+        '200':
+          description: 请求成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponseMailAttemptView'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '503':
+          $ref: '#/components/responses/Error503'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+      security:
+      - sessionCookie: []
+  /api/admin/orders/{orderId}/return-completion:
+    post:
+      tags:
+      - 订单管理
+      summary: 确认整单归还
+      description: 仅管理员，状态不允许时返回 ORDER_STATE_CONFLICT；无需请求体，提供时只接受空对象。
+      operationId: completeOrderReturn
+      parameters:
+      - name: orderId
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: ^[0-9]+$
+      - $ref: '#/components/parameters/CsrfToken'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReturnCompletionRequest'
+      responses:
+        '200':
+          description: 请求成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponseOrderView'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '503':
+          $ref: '#/components/responses/Error503'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '415':
+          $ref: '#/components/responses/Error415'
+        '401':
+          $ref: '#/components/responses/Error401'
+      security:
+      - sessionCookie: []
+  /api/admin/games:
+    get:
+      tags:
+      - 目录管理
+      summary: 分页查询全部游戏
+      description: 仅管理员，包含下架游戏和内部库存。
+      operationId: listAdminGames
+      parameters:
+      - name: name
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: categoryId
+        in: query
+        required: false
+        schema:
+          type: string
+          pattern: ^[1-9][0-9]*$
+      - name: language
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: playerCount
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+          exclusiveMinimum: 0
+      - name: available
+        in: query
+        required: false
+        schema:
+          type: boolean
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int64
+          default: 1
+          maximum: 9007199254740991
+          minimum: 1
+      - name: pageSize
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int64
+          default: 20
+          maximum: 100
+          minimum: 1
+      responses:
+        '200':
+          description: 请求成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponsePageResultGameView'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+      security:
+      - sessionCookie: []
+    post:
+      tags:
+      - 目录管理
+      summary: 新增游戏
+      description: 仅管理员，分类必须存在。
+      operationId: createGame
+      parameters:
+      - $ref: '#/components/parameters/CsrfToken'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateGameRequest'
+        required: true
+      responses:
+        '201':
+          description: 请求成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponseGameView'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '415':
+          $ref: '#/components/responses/Error415'
+        '401':
+          $ref: '#/components/responses/Error401'
+      security:
+      - sessionCookie: []
+  /api/admin/categories:
+    get:
+      tags:
+      - 目录管理
+      summary: 查看全部分类
+      description: 仅管理员，包含停用的分类。
+      operationId: listAdminCategories
+      responses:
+        '200':
+          description: 请求成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponseListCategoryView'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '401':
+          $ref: '#/components/responses/Error401'
+      security:
+      - sessionCookie: []
+    post:
+      tags:
+      - 目录管理
+      summary: 新增分类
+      description: 仅管理员。
+      operationId: createCategory
+      parameters:
+      - $ref: '#/components/parameters/CsrfToken'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CategoryRequest'
+        required: true
+      responses:
+        '201':
+          description: 请求成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponseCategoryView'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '415':
+          $ref: '#/components/responses/Error415'
+        '401':
+          $ref: '#/components/responses/Error401'
+      security:
+      - sessionCookie: []
+  /api/account/addresses:
+    get:
+      tags:
+      - 收货地址
+      summary: 查看本人地址簿
+      description: 仅顾客，返回本人地址。
+      operationId: listAccountAddresses
+      responses:
+        '200':
+          description: 请求成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponseListAddressView'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '401':
+          $ref: '#/components/responses/Error401'
+      security:
+      - sessionCookie: []
+    post:
+      tags:
+      - 收货地址
+      summary: 新增地址
+      description: 仅顾客，为本人新增地址。
+      operationId: createAccountAddress
+      parameters:
+      - $ref: '#/components/parameters/CsrfToken'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AddressRequest'
+        required: true
+      responses:
+        '201':
+          description: 请求成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponseAddressView'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '415':
+          $ref: '#/components/responses/Error415'
+        '401':
+          $ref: '#/components/responses/Error401'
+      security:
+      - sessionCookie: []
+  /api/orders/{orderId}:
+    get:
+      tags:
+      - 顾客订单
+      summary: 查看本人订单
+      description: 仅顾客，不存在或不属于本人的订单返回 404。
+      operationId: getCustomerOrder
+      parameters:
+      - name: orderId
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: ^[0-9]+$
+      responses:
+        '200':
+          description: 请求成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponseOrderView'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+      security:
+      - sessionCookie: []
+  /api/games:
+    get:
+      tags:
+      - 公开目录
+      summary: 分页查询公开游戏
+      description: 公开接口，仅返回已上架且分类启用的游戏。
+      operationId: listPublicGames
+      parameters:
+      - name: name
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: categoryId
+        in: query
+        required: false
+        schema:
+          type: string
+          pattern: ^[1-9][0-9]*$
+      - name: language
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: playerCount
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+          exclusiveMinimum: 0
+      - name: available
+        in: query
+        required: false
+        schema:
+          type: boolean
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int64
+          default: 1
+          maximum: 9007199254740991
+          minimum: 1
+      - name: pageSize
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int64
+          default: 20
+          maximum: 100
+          minimum: 1
+      responses:
+        '200':
+          description: 请求成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponsePageResultPublicGameView'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '400':
+          $ref: '#/components/responses/Error400'
+  /api/games/{id}:
+    get:
+      tags:
+      - 公开目录
+      summary: 查看公开游戏
+      description: 公开接口，游戏未公开或不存在时返回 404。
+      operationId: getPublicGame
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: ^[0-9]+$
+      responses:
+        '200':
+          description: 请求成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponsePublicGameView'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '400':
+          $ref: '#/components/responses/Error400'
+  /api/categories:
+    get:
+      tags:
+      - 公开目录
+      summary: 查看启用的分类
+      description: 公开接口。
+      operationId: listPublicCategories
+      responses:
+        '200':
+          description: 请求成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponseListCategoryView'
+        '500':
+          $ref: '#/components/responses/Error500'
+  /api/cart:
+    get:
+      tags:
+      - 租赁车
+      summary: 查看本人租赁车
+      description: 仅顾客。
+      operationId: getCart
+      responses:
+        '200':
+          description: 请求成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponseCartView'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '401':
+          $ref: '#/components/responses/Error401'
+      security:
+      - sessionCookie: []
+  /api/auth/csrf:
+    get:
+      tags:
+      - 认证
+      summary: 获取 CSRF Cookie
+      description: 公开接口；响应设置 XSRF-TOKEN Cookie，data 为 null。
+      operationId: getCsrfToken
+      responses:
+        '200':
+          description: 请求成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponseVoid'
+        '500':
+          $ref: '#/components/responses/Error500'
+  /api/admin/statistics:
+    get:
+      tags:
+      - 运营查询
+      summary: 查看全部历史订单的三项统计
+      description: 仅管理员。
+      operationId: getOrderStatistics
+      responses:
+        '200':
+          description: 请求成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponseOrderStatistics'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '401':
+          $ref: '#/components/responses/Error401'
+      security:
+      - sessionCookie: []
+  /api/admin/orders:
+    get:
+      tags:
+      - 订单管理
+      summary: 分页查询全部订单
+      description: 仅管理员。
+      operationId: listAdminOrders
+      parameters:
+      - name: status
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - PENDING_PAYMENT
+          - PENDING_SHIPMENT
+          - SHIPPED
+          - RENTING
+          - RETURNING
+          - COMPLETED
+          - CANCELLED
+      - name: overdue
+        in: query
+        required: false
+        schema:
+          type: boolean
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int64
+          default: 1
+          maximum: 9007199254740991
+          minimum: 1
+      - name: pageSize
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int64
+          default: 20
+          maximum: 100
+          minimum: 1
+      responses:
+        '200':
+          description: 请求成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponsePageResultOrderSummary'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+      security:
+      - sessionCookie: []
+  /api/admin/orders/{orderId}:
+    get:
+      tags:
+      - 订单管理
+      summary: 查看订单详情
+      description: 仅管理员。
+      operationId: getAdminOrder
+      parameters:
+      - name: orderId
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: ^[0-9]+$
+      responses:
+        '200':
+          description: 请求成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponseOrderView'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+      security:
+      - sessionCookie: []
+  /api/admin/orders/{orderId}/shipment-notice:
+    get:
+      tags:
+      - 发货通知
+      summary: 查看发货通知及最新邮件结果
+      description: 仅管理员。
+      operationId: getShipmentNotice
+      parameters:
+      - name: orderId
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: ^[0-9]+$
+      responses:
+        '200':
+          description: 请求成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponseShipmentNoticeView'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+      security:
+      - sessionCookie: []
+  /api/admin/orders/{orderId}/shipment-notice/attempts:
+    get:
+      tags:
+      - 发货通知
+      summary: 分页查看发送请求历史
+      description: 仅管理员。
+      operationId: listShipmentMailAttempts
+      parameters:
+      - name: orderId
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: ^[0-9]+$
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int64
+          default: 1
+          maximum: 9007199254740991
+          minimum: 1
+      - name: pageSize
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int64
+          default: 20
+          maximum: 100
+          minimum: 1
+      responses:
+        '200':
+          description: 请求成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponsePageResultMailAttemptView'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+      security:
+      - sessionCookie: []
+  /api/admin/operation-logs:
+    get:
+      tags:
+      - 运营查询
+      summary: 分页查看关键操作记录
+      description: 仅管理员，按记录编号倒序。
+      operationId: listOperationLogs
+      parameters:
+      - name: action
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - ORDER_STATE_CHANGED
+          - ORDER_CREATE
+          - ORDER_PAY
+          - ORDER_CANCEL
+          - ORDER_SHIP
+          - ORDER_RECEIVE
+          - ORDER_RETURN
+          - ORDER_COMPLETE
+          - SHIPMENT_MAIL_ATTEMPT
+          - SHIPMENT_MAIL_QUERY
+          - SHIPMENT_MAIL_RETRY
+          - ADDRESS_CREATED
+          - ADDRESS_UPDATED
+          - ADDRESS_DELETED
+          - CATEGORY_CREATED
+          - CATEGORY_UPDATED
+          - CATEGORY_DELETED
+          - GAME_CREATED
+          - GAME_UPDATED
+          - GAME_STOCK_CHANGED
+      - name: entityType
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - ORDER
+          - SHIPMENT_NOTICE
+          - ADDRESS
+          - CATEGORY
+          - GAME
+      - name: entityId
+        in: query
+        required: false
+        schema:
+          type: string
+          pattern: ^[1-9][0-9]*$
+      - name: result
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - SUCCESS
+          - REJECTED
+          - FAILED
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int64
+          default: 1
+          maximum: 9007199254740991
+          minimum: 1
+      - name: pageSize
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int64
+          default: 20
+          maximum: 100
+          minimum: 1
+      responses:
+        '200':
+          description: 请求成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponsePageResultOperationLogView'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+      security:
+      - sessionCookie: []
+  /api/account:
+    get:
+      tags:
+      - 账户资料
+      summary: 查看本人资料
+      description: 顾客或管理员读取自己的账户资料。
+      operationId: getAccountProfile
+      responses:
+        '200':
+          description: 请求成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponseAccountProfile'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '401':
+          $ref: '#/components/responses/Error401'
+      security:
+      - sessionCookie: []
+components:
+  schemas:
+    ErrorResponse:
+      type: object
+      properties:
+        code:
+          type: string
+          enum:
+          - INVALID_REQUEST
+          - VALIDATION_FAILED
+          - AUTHENTICATION_REQUIRED
+          - INVALID_CREDENTIALS
+          - ACCESS_DENIED
+          - CSRF_TOKEN_INVALID
+          - RESOURCE_NOT_FOUND
+          - METHOD_NOT_ALLOWED
+          - NOT_ACCEPTABLE
+          - REQUEST_TOO_LARGE
+          - UNSUPPORTED_MEDIA_TYPE
+          - INTERNAL_ERROR
+          - SERVICE_UNAVAILABLE
+          - USERNAME_ALREADY_EXISTS
+          - CURRENT_PASSWORD_INCORRECT
+          - GAME_NOT_RENTABLE
+          - INSUFFICIENT_STOCK
+          - STOCK_BELOW_OCCUPIED
+          - CATEGORY_NOT_EMPTY
+          - CONFIRMATION_CONTENT_MISMATCH
+          - ORDER_STATE_CONFLICT
+          - PAYMENT_DEADLINE_PASSED
+          - MAIL_STATE_CONFLICT
+          - MAIL_VERIFICATION_FAILED
+        message:
+          type: string
+        data:
+          type: 'null'
+          description: 错误响应的 data 固定为 null。
+        errors:
+          type: array
+          items:
+            $ref: '#/components/schemas/ValidationError'
+        requestId:
+          type: string
+      required:
+      - code
+      - data
+      - errors
+      - message
+      - requestId
+    ValidationError:
+      type: object
+      properties:
+        field:
+          type:
+          - string
+          - 'null'
+        message:
+          type: string
+      required:
+      - field
+      - message
+    CheckoutRequest:
+      type: object
+      properties:
+        gameIds:
+          type: array
+          items:
+            type: string
+            pattern: ^[0-9]+$
+          minItems: 1
+          uniqueItems: true
+        rentalDays:
+          type: integer
+          format: int32
+          maximum: 30
+          minimum: 3
+        addressId:
+          type: string
+          pattern: ^[0-9]+$
+      required:
+      - addressId
+      - gameIds
+      - rentalDays
+    ApiResponseConfirmationView:
+      type: object
+      properties:
+        code:
+          type: string
+          enum:
+          - SUCCESS
+        message:
+          type: string
+        data:
+          $ref: '#/components/schemas/ConfirmationView'
+          description: 业务数据；字段始终存在。
+        requestId:
+          type: string
+      required:
+      - code
+      - data
+      - message
+      - requestId
+    ConfirmationView:
+      type: object
+      properties:
+        confirmationKey:
+          type: string
+          format: uuid
+        content:
+          $ref: '#/components/schemas/CheckoutRequest'
+        orderId:
+          type:
+          - string
+          - 'null'
+          pattern: ^[0-9]+$
+      required:
+      - confirmationKey
+      - content
+      - orderId
+    RentalDaysRequest:
+      type: object
+      properties:
+        rentalDays:
+          type: integer
+          format: int32
+          maximum: 30
+          minimum: 3
+      required:
+      - rentalDays
+    ApiResponseCartView:
+      type: object
+      properties:
+        code:
+          type: string
+          enum:
+          - SUCCESS
+        message:
+          type: string
+        data:
+          $ref: '#/components/schemas/CartView'
+          description: 业务数据；字段始终存在。
+        requestId:
+          type: string
+      required:
+      - code
+      - data
+      - message
+      - requestId
+    CartView:
+      type: object
+      properties:
+        rentalDays:
+          type:
+          - integer
+          - 'null'
+          format: int32
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/RentalGameView'
+        rentAmount:
+          type:
+          - string
+          - 'null'
+          example: '36.00'
+        depositAmount:
+          type: string
+          example: '36.00'
+        totalAmount:
+          type:
+          - string
+          - 'null'
+          example: '36.00'
+      required:
+      - depositAmount
+      - items
+      - rentAmount
+      - rentalDays
+      - totalAmount
+    RentalGameView:
+      type: object
+      properties:
+        id:
+          type: string
+          pattern: ^[0-9]+$
+        name:
+          type: string
+        dailyRent:
+          type: string
+          example: '36.00'
+        deposit:
+          type: string
+          example: '36.00'
+        availableStock:
+          type: integer
+          format: int32
+        rentable:
+          type: boolean
+      required:
+      - availableStock
+      - dailyRent
+      - deposit
+      - id
+      - name
+      - rentable
+    GameRequest:
+      type: object
+      properties:
+        categoryId:
+          type: string
+          pattern: ^[0-9]+$
+        name:
+          type: string
+          minLength: 1
+        languages:
+          type: array
+          items:
+            type: string
+            minLength: 1
+          minItems: 1
+        playerCounts:
+          type: array
+          items:
+            type: integer
+            format: int32
+          minItems: 1
+        dailyRent:
+          type: number
+          minimum: 0
+        deposit:
+          type: number
+          minimum: 0
+        published:
+          type: boolean
+      required:
+      - categoryId
+      - dailyRent
+      - deposit
+      - languages
+      - name
+      - playerCounts
+      - published
+    ApiResponseGameView:
+      type: object
+      properties:
+        code:
+          type: string
+          enum:
+          - SUCCESS
+        message:
+          type: string
+        data:
+          $ref: '#/components/schemas/GameView'
+          description: 业务数据；字段始终存在。
+        requestId:
+          type: string
+      required:
+      - code
+      - data
+      - message
+      - requestId
+    GameView:
+      type: object
+      properties:
+        id:
+          type: string
+          pattern: ^[0-9]+$
+        categoryId:
+          type: string
+          pattern: ^[0-9]+$
+        categoryName:
+          type: string
+        name:
+          type: string
+        languages:
+          type: array
+          items:
+            type: string
+        playerCounts:
+          type: array
+          items:
+            type: integer
+            format: int32
+        dailyRent:
+          type: string
+          example: '2.50'
+        deposit:
+          type: string
+          example: '80.00'
+        totalStock:
+          type: integer
+          format: int32
+        occupiedStock:
+          type: integer
+          format: int32
+        availableStock:
+          type: integer
+          format: int32
+        published:
+          type: boolean
+      required:
+      - availableStock
+      - categoryId
+      - categoryName
+      - dailyRent
+      - deposit
+      - id
+      - languages
+      - name
+      - occupiedStock
+      - playerCounts
+      - published
+      - totalStock
+    StockRequest:
+      type: object
+      properties:
+        totalStock:
+          type: integer
+          format: int32
+          minimum: 0
+      required:
+      - totalStock
+    CategoryRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+        enabled:
+          type: boolean
+      required:
+      - enabled
+      - name
+    ApiResponseCategoryView:
+      type: object
+      properties:
+        code:
+          type: string
+          enum:
+          - SUCCESS
+        message:
+          type: string
+        data:
+          $ref: '#/components/schemas/CategoryView'
+          description: 业务数据；字段始终存在。
+        requestId:
+          type: string
+      required:
+      - code
+      - data
+      - message
+      - requestId
+    CategoryView:
+      type: object
+      properties:
+        id:
+          type: string
+          pattern: ^[0-9]+$
+        name:
+          type: string
+        enabled:
+          type: boolean
+      required:
+      - enabled
+      - id
+      - name
+    UpdateProfileRequest:
+      type: object
+      properties:
+        nickname:
+          type: string
+          maxLength: 30
+          minLength: 1
+        email:
+          type: string
+          format: email
+          minLength: 1
+      required:
+      - email
+      - nickname
+    AccountProfile:
+      type: object
+      properties:
+        id:
+          type: string
+          pattern: ^[0-9]+$
+        username:
+          type: string
+        nickname:
+          type: string
+        email:
+          type: string
+        role:
+          type: string
+          enum:
+          - CUSTOMER
+          - ADMIN
+        createdAt:
+          type: string
+          format: date-time
+      required:
+      - createdAt
+      - email
+      - id
+      - nickname
+      - role
+      - username
+    ApiResponseAccountProfile:
+      type: object
+      properties:
+        code:
+          type: string
+          enum:
+          - SUCCESS
+        message:
+          type: string
+        data:
+          $ref: '#/components/schemas/AccountProfile'
+          description: 业务数据；字段始终存在。
+        requestId:
+          type: string
+      required:
+      - code
+      - data
+      - message
+      - requestId
+    ChangePasswordRequest:
+      type: object
+      properties:
+        currentPassword:
+          type: string
+          minLength: 1
+        newPassword:
+          type: string
+          pattern: ^[\x21-\x7E]{8,32}$
+      required:
+      - currentPassword
+      - newPassword
+    ApiResponseVoid:
+      type: object
+      properties:
+        code:
+          type: string
+          enum:
+          - SUCCESS
+        message:
+          type: string
+        data:
+          type: 'null'
+          description: 该操作无业务数据，固定返回 null。
+        requestId:
+          type: string
+      required:
+      - code
+      - data
+      - message
+      - requestId
+    AddressRequest:
+      type: object
+      properties:
+        recipientName:
+          type: string
+          maxLength: 30
+          minLength: 1
+        phone:
+          type: string
+          minLength: 1
+          pattern: ^[0-9]{11}$
+        addressText:
+          type: string
+          maxLength: 200
+          minLength: 1
+      required:
+      - addressText
+      - phone
+      - recipientName
+    AddressView:
+      type: object
+      properties:
+        id:
+          type: string
+          pattern: ^[0-9]+$
+        recipientName:
+          type: string
+        phone:
+          type: string
+        addressText:
+          type: string
+      required:
+      - addressText
+      - id
+      - phone
+      - recipientName
+    ApiResponseAddressView:
+      type: object
+      properties:
+        code:
+          type: string
+          enum:
+          - SUCCESS
+        message:
+          type: string
+        data:
+          $ref: '#/components/schemas/AddressView'
+          description: 业务数据；字段始终存在。
+        requestId:
+          type: string
+      required:
+      - code
+      - data
+      - message
+      - requestId
+    CreateOrderRequest:
+      type: object
+      properties:
+        confirmationKey:
+          type: string
+          format: uuid
+        content:
+          $ref: '#/components/schemas/CheckoutRequest'
+      required:
+      - confirmationKey
+      - content
+    ApiResponseOrderView:
+      type: object
+      properties:
+        code:
+          type: string
+          enum:
+          - SUCCESS
+        message:
+          type: string
+        data:
+          $ref: '#/components/schemas/OrderView'
+          description: 业务数据；字段始终存在。
+        requestId:
+          type: string
+      required:
+      - code
+      - data
+      - message
+      - requestId
+    OrderItemView:
+      type: object
+      properties:
+        gameId:
+          type: string
+          pattern: ^[0-9]+$
+        gameName:
+          type: string
+        dailyRent:
+          type: string
+          example: '36.00'
+        deposit:
+          type: string
+          example: '36.00'
+      required:
+      - dailyRent
+      - deposit
+      - gameId
+      - gameName
+    OrderSummary:
+      type: object
+      properties:
+        id:
+          type: string
+          pattern: ^[0-9]+$
+        status:
+          type: string
+          enum:
+          - PENDING_PAYMENT
+          - PENDING_SHIPMENT
+          - SHIPPED
+          - RENTING
+          - RETURNING
+          - COMPLETED
+          - CANCELLED
+        rentalDays:
+          type: integer
+          format: int32
+        rentAmount:
+          type: string
+          example: '36.00'
+        depositAmount:
+          type: string
+          example: '36.00'
+        totalAmount:
+          type: string
+          example: '36.00'
+        createdAt:
+          type: string
+          format: date-time
+        paymentDueAt:
+          type: string
+          format: date-time
+        paymentResult:
+          type:
+          - string
+          - 'null'
+          enum:
+          - SUCCESS
+          - null
+        paidAt:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        cancelledAt:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        cancelReason:
+          type:
+          - string
+          - 'null'
+          enum:
+          - CUSTOMER
+          - PAYMENT_TIMEOUT
+          - null
+        refundResult:
+          type:
+          - string
+          - 'null'
+          enum:
+          - SUCCESS
+          - null
+        refundAmount:
+          type:
+          - string
+          - 'null'
+          example: '36.00'
+        refundedAt:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        shippingTracking:
+          type:
+          - string
+          - 'null'
+        shippedAt:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        autoReceiveAt:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        receivedAt:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        receiptSource:
+          type:
+          - string
+          - 'null'
+          enum:
+          - CUSTOMER
+          - SYSTEM
+          - null
+        returnDueAt:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        returnTracking:
+          type:
+          - string
+          - 'null'
+        returnSubmittedAt:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        completedAt:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        overdueDays:
+          type: integer
+          format: int64
+      required:
+      - autoReceiveAt
+      - cancelReason
+      - cancelledAt
+      - completedAt
+      - createdAt
+      - depositAmount
+      - id
+      - overdueDays
+      - paidAt
+      - paymentDueAt
+      - paymentResult
+      - receiptSource
+      - receivedAt
+      - refundAmount
+      - refundResult
+      - refundedAt
+      - rentAmount
+      - rentalDays
+      - returnDueAt
+      - returnSubmittedAt
+      - returnTracking
+      - shippedAt
+      - shippingTracking
+      - status
+      - totalAmount
+    OrderView:
+      type: object
+      properties:
+        id:
+          type: string
+          pattern: ^[0-9]+$
+        status:
+          type: string
+          enum:
+          - PENDING_PAYMENT
+          - PENDING_SHIPMENT
+          - SHIPPED
+          - RENTING
+          - RETURNING
+          - COMPLETED
+          - CANCELLED
+        rentalDays:
+          type: integer
+          format: int32
+        rentAmount:
+          type: string
+          example: '36.00'
+        depositAmount:
+          type: string
+          example: '36.00'
+        totalAmount:
+          type: string
+          example: '36.00'
+        createdAt:
+          type: string
+          format: date-time
+        paymentDueAt:
+          type: string
+          format: date-time
+        paymentResult:
+          type:
+          - string
+          - 'null'
+          enum:
+          - SUCCESS
+          - null
+        paidAt:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        cancelledAt:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        cancelReason:
+          type:
+          - string
+          - 'null'
+          enum:
+          - CUSTOMER
+          - PAYMENT_TIMEOUT
+          - null
+        refundResult:
+          type:
+          - string
+          - 'null'
+          enum:
+          - SUCCESS
+          - null
+        refundAmount:
+          type:
+          - string
+          - 'null'
+          example: '36.00'
+        refundedAt:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        shippingTracking:
+          type:
+          - string
+          - 'null'
+        shippedAt:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        autoReceiveAt:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        receivedAt:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        receiptSource:
+          type:
+          - string
+          - 'null'
+          enum:
+          - CUSTOMER
+          - SYSTEM
+          - null
+        returnDueAt:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        returnTracking:
+          type:
+          - string
+          - 'null'
+        returnSubmittedAt:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        completedAt:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        overdueDays:
+          type: integer
+          format: int64
+        customerId:
+          type: string
+          pattern: ^[0-9]+$
+        recipientName:
+          type: string
+        phone:
+          type: string
+        addressText:
+          type: string
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/OrderItemView'
+      required:
+      - addressText
+      - autoReceiveAt
+      - cancelReason
+      - cancelledAt
+      - completedAt
+      - createdAt
+      - customerId
+      - depositAmount
+      - id
+      - items
+      - overdueDays
+      - paidAt
+      - paymentDueAt
+      - paymentResult
+      - phone
+      - receiptSource
+      - receivedAt
+      - recipientName
+      - refundAmount
+      - refundResult
+      - refundedAt
+      - rentAmount
+      - rentalDays
+      - returnDueAt
+      - returnSubmittedAt
+      - returnTracking
+      - shippedAt
+      - shippingTracking
+      - status
+      - totalAmount
+    TrackingRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        tracking:
+          type: string
+          maxLength: 255
+          minLength: 1
+      required:
+      - tracking
+    RegisterRequest:
+      type: object
+      properties:
+        username:
+          type: string
+          minLength: 1
+          pattern: ^[A-Za-z0-9_]{3,30}$
+        password:
+          type: string
+          pattern: ^[\x21-\x7E]{8,32}$
+        nickname:
+          type: string
+          maxLength: 30
+          minLength: 0
+        email:
+          type: string
+          format: email
+          minLength: 1
+      required:
+      - email
+      - password
+      - username
+    LoginRequest:
+      type: object
+      properties:
+        username:
+          type: string
+          minLength: 1
+          pattern: ^[A-Za-z0-9_]{3,30}$
+        password:
+          type: string
+          minLength: 1
+      required:
+      - password
+      - username
+    ApiResponseMailAttemptView:
+      type: object
+      properties:
+        code:
+          type: string
+          enum:
+          - SUCCESS
+        message:
+          type: string
+        data:
+          $ref: '#/components/schemas/MailAttemptView'
+          description: 业务数据；字段始终存在。
+        requestId:
+          type: string
+      required:
+      - code
+      - data
+      - message
+      - requestId
+    MailAttemptView:
+      type: object
+      properties:
+        id:
+          type: string
+          pattern: ^[0-9]+$
+        platformMessageId:
+          type:
+          - string
+          - 'null'
+        state:
+          type: string
+          enum:
+          - PENDING
+          - QUEUED
+          - SUBMITTED
+          - FAILED
+          - CANCELLED
+          - UNKNOWN
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+        failureReason:
+          type:
+          - string
+          - 'null'
+      required:
+      - createdAt
+      - failureReason
+      - id
+      - platformMessageId
+      - state
+      - updatedAt
+    ReturnCompletionRequest:
+      type: object
+      additionalProperties: false
+    CreateGameRequest:
+      type: object
+      properties:
+        categoryId:
+          type: string
+          pattern: ^[0-9]+$
+        name:
+          type: string
+          minLength: 1
+        languages:
+          type: array
+          items:
+            type: string
+            minLength: 1
+          minItems: 1
+        playerCounts:
+          type: array
+          items:
+            type: integer
+            format: int32
+          minItems: 1
+        dailyRent:
+          type: number
+          minimum: 0
+        deposit:
+          type: number
+          minimum: 0
+        published:
+          type: boolean
+        totalStock:
+          type: integer
+          format: int32
+          minimum: 0
+      required:
+      - categoryId
+      - dailyRent
+      - deposit
+      - languages
+      - name
+      - playerCounts
+      - published
+      - totalStock
+    ApiResponsePageResultOrderSummary:
+      type: object
+      properties:
+        code:
+          type: string
+          enum:
+          - SUCCESS
+        message:
+          type: string
+        data:
+          $ref: '#/components/schemas/PageResultOrderSummary'
+          description: 业务数据；字段始终存在。
+        requestId:
+          type: string
+      required:
+      - code
+      - data
+      - message
+      - requestId
+    PageResultOrderSummary:
+      type: object
+      properties:
+        list:
+          type: array
+          items:
+            $ref: '#/components/schemas/OrderSummary'
+        total:
+          type: integer
+          format: int64
+        page:
+          type: integer
+          format: int64
+        pageSize:
+          type: integer
+          format: int64
+      required:
+      - list
+      - page
+      - pageSize
+      - total
+    ApiResponsePageResultPublicGameView:
+      type: object
+      properties:
+        code:
+          type: string
+          enum:
+          - SUCCESS
+        message:
+          type: string
+        data:
+          $ref: '#/components/schemas/PageResultPublicGameView'
+          description: 业务数据；字段始终存在。
+        requestId:
+          type: string
+      required:
+      - code
+      - data
+      - message
+      - requestId
+    PageResultPublicGameView:
+      type: object
+      properties:
+        list:
+          type: array
+          items:
+            $ref: '#/components/schemas/PublicGameView'
+        total:
+          type: integer
+          format: int64
+        page:
+          type: integer
+          format: int64
+        pageSize:
+          type: integer
+          format: int64
+      required:
+      - list
+      - page
+      - pageSize
+      - total
+    PublicGameView:
+      type: object
+      properties:
+        id:
+          type: string
+          pattern: ^[0-9]+$
+        categoryId:
+          type: string
+          pattern: ^[0-9]+$
+        categoryName:
+          type: string
+        name:
+          type: string
+        languages:
+          type: array
+          items:
+            type: string
+        playerCounts:
+          type: array
+          items:
+            type: integer
+            format: int32
+        dailyRent:
+          type: string
+          example: '2.50'
+        deposit:
+          type: string
+          example: '80.00'
+        availableStock:
+          type: integer
+          format: int32
+        published:
+          type: boolean
+      required:
+      - availableStock
+      - categoryId
+      - categoryName
+      - dailyRent
+      - deposit
+      - id
+      - languages
+      - name
+      - playerCounts
+      - published
+    ApiResponsePublicGameView:
+      type: object
+      properties:
+        code:
+          type: string
+          enum:
+          - SUCCESS
+        message:
+          type: string
+        data:
+          $ref: '#/components/schemas/PublicGameView'
+          description: 业务数据；字段始终存在。
+        requestId:
+          type: string
+      required:
+      - code
+      - data
+      - message
+      - requestId
+    ApiResponseListCategoryView:
+      type: object
+      properties:
+        code:
+          type: string
+          enum:
+          - SUCCESS
+        message:
+          type: string
+        data:
+          type: array
+          description: 业务数据；字段始终存在。
+          items:
+            $ref: '#/components/schemas/CategoryView'
+        requestId:
+          type: string
+      required:
+      - code
+      - data
+      - message
+      - requestId
+    ApiResponseOrderStatistics:
+      type: object
+      properties:
+        code:
+          type: string
+          enum:
+          - SUCCESS
+        message:
+          type: string
+        data:
+          $ref: '#/components/schemas/OrderStatistics'
+          description: 业务数据；字段始终存在。
+        requestId:
+          type: string
+      required:
+      - code
+      - data
+      - message
+      - requestId
+    GameRentalCount:
+      type: object
+      properties:
+        gameId:
+          type: string
+          pattern: ^[0-9]+$
+        gameName:
+          type: string
+          description: 计入统计的订单中，最新订单编号对应的游戏名称快照
+        rentalCount:
+          type: integer
+          format: int64
+      required:
+      - gameId
+      - gameName
+      - rentalCount
+    OrderStatistics:
+      type: object
+      properties:
+        orderCount:
+          type: integer
+          format: int64
+        simulatedRentIncome:
+          type: string
+          description: 模拟租金收入：已支付且未取消订单的原租金之和
+          example: '36.00'
+        games:
+          type: array
+          description: 有有效租赁记录的游戏，按游戏编号升序；未出现的游戏租赁次数为 0
+          items:
+            $ref: '#/components/schemas/GameRentalCount'
+      required:
+      - games
+      - orderCount
+      - simulatedRentIncome
+    ApiResponseShipmentNoticeView:
+      type: object
+      properties:
+        code:
+          type: string
+          enum:
+          - SUCCESS
+        message:
+          type: string
+        data:
+          $ref: '#/components/schemas/ShipmentNoticeView'
+          description: 业务数据；字段始终存在。
+        requestId:
+          type: string
+      required:
+      - code
+      - data
+      - message
+      - requestId
+    ShipmentNoticeView:
+      type: object
+      properties:
+        orderId:
+          type: string
+          pattern: ^[0-9]+$
+        recipientEmail:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        latestAttempt:
+          $ref: '#/components/schemas/MailAttemptView'
+      required:
+      - createdAt
+      - latestAttempt
+      - orderId
+      - recipientEmail
+    ApiResponsePageResultMailAttemptView:
+      type: object
+      properties:
+        code:
+          type: string
+          enum:
+          - SUCCESS
+        message:
+          type: string
+        data:
+          $ref: '#/components/schemas/PageResultMailAttemptView'
+          description: 业务数据；字段始终存在。
+        requestId:
+          type: string
+      required:
+      - code
+      - data
+      - message
+      - requestId
+    PageResultMailAttemptView:
+      type: object
+      properties:
+        list:
+          type: array
+          items:
+            $ref: '#/components/schemas/MailAttemptView'
+        total:
+          type: integer
+          format: int64
+        page:
+          type: integer
+          format: int64
+        pageSize:
+          type: integer
+          format: int64
+      required:
+      - list
+      - page
+      - pageSize
+      - total
+    ApiResponsePageResultOperationLogView:
+      type: object
+      properties:
+        code:
+          type: string
+          enum:
+          - SUCCESS
+        message:
+          type: string
+        data:
+          $ref: '#/components/schemas/PageResultOperationLogView'
+          description: 业务数据；字段始终存在。
+        requestId:
+          type: string
+      required:
+      - code
+      - data
+      - message
+      - requestId
+    OperationLogView:
+      type: object
+      properties:
+        id:
+          type: string
+          pattern: ^[0-9]+$
+        actorKind:
+          type: string
+          enum:
+          - CUSTOMER
+          - ADMIN
+          - SYSTEM
+          - ANONYMOUS
+        actorId:
+          type:
+          - string
+          - 'null'
+          pattern: ^[0-9]+$
+        source:
+          type: string
+          enum:
+          - REQUEST
+          - SCHEDULER
+        action:
+          type: string
+          enum:
+          - ORDER_STATE_CHANGED
+          - ORDER_CREATE
+          - ORDER_PAY
+          - ORDER_CANCEL
+          - ORDER_SHIP
+          - ORDER_RECEIVE
+          - ORDER_RETURN
+          - ORDER_COMPLETE
+          - SHIPMENT_MAIL_ATTEMPT
+          - SHIPMENT_MAIL_QUERY
+          - SHIPMENT_MAIL_RETRY
+          - ADDRESS_CREATED
+          - ADDRESS_UPDATED
+          - ADDRESS_DELETED
+          - CATEGORY_CREATED
+          - CATEGORY_UPDATED
+          - CATEGORY_DELETED
+          - GAME_CREATED
+          - GAME_UPDATED
+          - GAME_STOCK_CHANGED
+        entityType:
+          type: string
+          enum:
+          - ORDER
+          - SHIPMENT_NOTICE
+          - ADDRESS
+          - CATEGORY
+          - GAME
+        entityId:
+          type:
+          - string
+          - 'null'
+          pattern: ^[0-9]+$
+        result:
+          type: string
+          enum:
+          - SUCCESS
+          - REJECTED
+          - FAILED
+        detail:
+          type:
+          - object
+          - 'null'
+          additionalProperties: {}
+        occurredAt:
+          type: string
+          format: date-time
+        recordedAt:
+          type: string
+          format: date-time
+      required:
+      - action
+      - actorId
+      - actorKind
+      - detail
+      - entityId
+      - entityType
+      - id
+      - occurredAt
+      - recordedAt
+      - result
+      - source
+    PageResultOperationLogView:
+      type: object
+      properties:
+        list:
+          type: array
+          items:
+            $ref: '#/components/schemas/OperationLogView'
+        total:
+          type: integer
+          format: int64
+        page:
+          type: integer
+          format: int64
+        pageSize:
+          type: integer
+          format: int64
+      required:
+      - list
+      - page
+      - pageSize
+      - total
+    ApiResponsePageResultGameView:
+      type: object
+      properties:
+        code:
+          type: string
+          enum:
+          - SUCCESS
+        message:
+          type: string
+        data:
+          $ref: '#/components/schemas/PageResultGameView'
+          description: 业务数据；字段始终存在。
+        requestId:
+          type: string
+      required:
+      - code
+      - data
+      - message
+      - requestId
+    PageResultGameView:
+      type: object
+      properties:
+        list:
+          type: array
+          items:
+            $ref: '#/components/schemas/GameView'
+        total:
+          type: integer
+          format: int64
+        page:
+          type: integer
+          format: int64
+        pageSize:
+          type: integer
+          format: int64
+      required:
+      - list
+      - page
+      - pageSize
+      - total
+    ApiResponseListAddressView:
+      type: object
+      properties:
+        code:
+          type: string
+          enum:
+          - SUCCESS
+        message:
+          type: string
+        data:
+          type: array
+          description: 业务数据；字段始终存在。
+          items:
+            $ref: '#/components/schemas/AddressView'
+        requestId:
+          type: string
+      required:
+      - code
+      - data
+      - message
+      - requestId
+  responses:
+    Error400:
+      description: 参数格式或字段校验失败；具体原因见 code，字段问题见 errors。
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    Error401:
+      description: 会话未登录、已失效，或登录凭据错误。
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    Error500:
+      description: 未预期的服务端错误。
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    Error403:
+      description: 角色无权操作，或 CSRF 凭据缺失、无效。
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    Error404:
+      description: 资源不存在，或不属于当前用户可访问的范围。
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    Error415:
+      description: 请求体媒体类型不受支持，请使用 application/json。
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    Error503:
+      description: 服务暂不可用或邮件结果核实失败。
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    Error409:
+      description: 业务条件冲突；具体原因见 code 和接口说明。
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+  parameters:
+    CsrfToken:
+      name: X-XSRF-TOKEN
+      in: header
+      description: 先 GET /api/auth/csrf，再将 XSRF-TOKEN Cookie 的值放入此请求头；登录后需重新获取。
+      required: true
+      schema:
+        type: string
+  securitySchemes:
+    sessionCookie:
+      type: apiKey
+      description: 登录成功后由服务器设置，浏览器随同源请求自动携带；角色和对象归属由服务端校验。
+      name: JSESSIONID
+      in: cookie

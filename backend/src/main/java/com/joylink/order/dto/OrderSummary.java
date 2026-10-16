@@ -14,6 +14,10 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
+@Schema(requiredProperties = {"id", "status", "rentalDays", "rentAmount", "depositAmount", "totalAmount",
+        "createdAt", "paymentDueAt", "paymentResult", "paidAt", "cancelledAt", "cancelReason", "refundResult",
+        "refundAmount", "refundedAt", "shippingTracking", "shippedAt", "autoReceiveAt", "receivedAt",
+        "receiptSource", "returnDueAt", "returnTracking", "returnSubmittedAt", "completedAt", "overdueDays"})
 public record OrderSummary(
         @Schema(type = "string", pattern = "^[0-9]+$")
         @JsonSerialize(using = ToStringSerializer.class) Long id,
@@ -29,31 +33,31 @@ public record OrderSummary(
         @JsonSerialize(using = UtcDateTimeSerializer.class) LocalDateTime createdAt,
         @Schema(type = "string", format = "date-time")
         @JsonSerialize(using = UtcDateTimeSerializer.class) LocalDateTime paymentDueAt,
-        PaymentResult paymentResult,
-        @Schema(type = "string", format = "date-time")
+        @Schema(nullable = true) PaymentResult paymentResult,
+        @Schema(nullable = true, type = "string", format = "date-time")
         @JsonSerialize(using = UtcDateTimeSerializer.class) LocalDateTime paidAt,
-        @Schema(type = "string", format = "date-time")
+        @Schema(nullable = true, type = "string", format = "date-time")
         @JsonSerialize(using = UtcDateTimeSerializer.class) LocalDateTime cancelledAt,
-        CancelReason cancelReason,
-        RefundResult refundResult,
-        @Schema(type = "string", example = "36.00")
+        @Schema(nullable = true) CancelReason cancelReason,
+        @Schema(nullable = true) RefundResult refundResult,
+        @Schema(nullable = true, type = "string", example = "36.00")
         @JsonSerialize(using = MoneySerializer.class) BigDecimal refundAmount,
-        @Schema(type = "string", format = "date-time")
+        @Schema(nullable = true, type = "string", format = "date-time")
         @JsonSerialize(using = UtcDateTimeSerializer.class) LocalDateTime refundedAt,
-        String shippingTracking,
-        @Schema(type = "string", format = "date-time")
+        @Schema(types = {"string", "null"}) String shippingTracking,
+        @Schema(nullable = true, type = "string", format = "date-time")
         @JsonSerialize(using = UtcDateTimeSerializer.class) LocalDateTime shippedAt,
-        @Schema(type = "string", format = "date-time")
+        @Schema(nullable = true, type = "string", format = "date-time")
         @JsonSerialize(using = UtcDateTimeSerializer.class) LocalDateTime autoReceiveAt,
-        @Schema(type = "string", format = "date-time")
+        @Schema(nullable = true, type = "string", format = "date-time")
         @JsonSerialize(using = UtcDateTimeSerializer.class) LocalDateTime receivedAt,
-        ReceiptSource receiptSource,
-        @Schema(type = "string", format = "date-time")
+        @Schema(nullable = true) ReceiptSource receiptSource,
+        @Schema(nullable = true, type = "string", format = "date-time")
         @JsonSerialize(using = UtcDateTimeSerializer.class) LocalDateTime returnDueAt,
-        String returnTracking,
-        @Schema(type = "string", format = "date-time")
+        @Schema(types = {"string", "null"}) String returnTracking,
+        @Schema(nullable = true, type = "string", format = "date-time")
         @JsonSerialize(using = UtcDateTimeSerializer.class) LocalDateTime returnSubmittedAt,
-        @Schema(type = "string", format = "date-time")
+        @Schema(nullable = true, type = "string", format = "date-time")
         @JsonSerialize(using = UtcDateTimeSerializer.class) LocalDateTime completedAt,
         long overdueDays) {
     public static OrderSummary from(RentalOrder order, long overdueDays) {

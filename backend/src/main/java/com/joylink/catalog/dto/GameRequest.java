@@ -1,5 +1,6 @@
 package com.joylink.catalog.dto;
 
+import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.NotBlank;
@@ -17,6 +18,7 @@ import org.hibernate.validator.constraints.UniqueElements;
 public class GameRequest {
     @NotNull(message = "请选择分类")
     @Positive(message = "分类编号必须为正整数")
+    @Schema(type = "string", pattern = "^[0-9]+$")
     private Long categoryId;
 
     @NotBlank(message = "游戏名称不能为空")
