@@ -33,8 +33,33 @@
   position: relative;
   min-width: 0;
   height: 304px;
-  border-radius: 88px 16px 88px 16px;
-  background: var(--jl-primary);
+  border-radius: 40px;
+  background: var(--jl-primary-soft);
+}
+.showcase-controllers {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.showcase-controllers::before,
+.showcase-controllers::after {
+  content: '';
+  position: absolute;
+  top: 72px;
+  width: 44px;
+  height: 160px;
+}
+.showcase-controllers::before {
+  left: 18px;
+  border-radius: 28px 8px 8px 28px;
+  background: radial-gradient(circle at 50% 30%, var(--jl-surface) 0 7px, transparent 8px), var(--jl-blue);
+  transform: rotate(-8deg);
+}
+.showcase-controllers::after {
+  right: 18px;
+  border-radius: 8px 28px 28px 8px;
+  background: radial-gradient(circle at 50% 65%, var(--jl-surface) 0 7px, transparent 8px), var(--jl-red);
+  transform: rotate(8deg);
 }
 .showcase-stack {
   width: min(66%, 310px);
@@ -42,10 +67,10 @@
 }
 .showcase-game,
 .showcase-back {
-  border: 5px solid white;
+  border: 5px solid var(--jl-surface);
   border-radius: 9px;
-  background: white;
-  box-shadow: 0 12px 24px #5c211d29;
+  background: var(--jl-surface);
+  box-shadow: 0 12px 24px #2927241c;
 }
 .showcase-back {
   position: absolute;
@@ -56,12 +81,10 @@
 .showcase-back-1 {
   left: -24%;
   transform: rotate(-15deg);
-  border-top: 6px solid var(--jl-blue);
 }
 .showcase-back-2 {
   right: -24%;
   transform: rotate(15deg);
-  border-top: 6px solid var(--jl-red);
 }
 .showcase-game {
   display: block;

@@ -41,7 +41,9 @@ async function signOut() {
         <span class="logo-mark" aria-hidden="true">J<span>•</span></span
         >JoyLink
       </RouterLink>
-      <p class="admin-sidebar-label">店铺管理</p>
+      <p class="admin-sidebar-label">
+        <span class="console-accent" aria-hidden="true"></span>店铺管理
+      </p>
       <nav aria-label="管理端导航">
         <ElMenu router :default-active="route.path" class="admin-menu">
           <ElMenuItem index="/admin/orders" :route="{ name: SiteView.ADMIN }"
@@ -100,13 +102,16 @@ async function signOut() {
   margin: 0 12px 40px;
 }
 .admin-sidebar-label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
   margin: 0 16px 14px;
   color: var(--el-text-color-secondary);
   font-size: 13px;
 }
 .admin-menu {
   --el-menu-bg-color: transparent;
-  --el-menu-hover-bg-color: var(--jl-subtle);
+  --el-menu-hover-bg-color: var(--jl-primary-soft);
   border: 0;
 }
 .admin-menu .el-menu-item {
@@ -115,9 +120,11 @@ async function signOut() {
   border-radius: 8px;
   font-weight: 600;
 }
-.admin-menu .el-menu-item.is-active {
+.admin-menu .el-menu-item.is-active,
+.admin-menu .el-menu-item.is-active:hover {
   color: var(--jl-primary-strong);
   background: var(--jl-primary-soft);
+  box-shadow: inset 3px 0 var(--jl-primary);
 }
 .admin-content {
   min-width: 0;

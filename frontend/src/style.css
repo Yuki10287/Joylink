@@ -70,8 +70,8 @@ h1 {
 .readonly-badge {
   flex: none;
   padding: 8px 12px;
-  color: #68665f;
-  background: #ebe9e2;
+  color: var(--jl-muted);
+  background: var(--jl-subtle);
   border-radius: 999px;
   font-size: 0.8rem;
   font-weight: 700;
@@ -82,7 +82,7 @@ h1 {
 .results-section {
   padding: 28px;
   background: var(--jl-surface);
-  border: 1px solid #e8e5dd;
+  border: 1px solid var(--jl-border);
   border-radius: 20px;
   box-shadow: 0 16px 42px rgb(53 51 44 / 6%);
 }
@@ -99,7 +99,7 @@ h1 {
   margin-top: 20px;
   padding: 28px;
   background: var(--jl-surface);
-  border: 1px solid #e8e5dd;
+  border: 1px solid var(--jl-border);
   border-radius: 20px;
   box-shadow: 0 16px 42px rgb(53 51 44 / 6%);
 }
@@ -145,7 +145,7 @@ h1 {
   display: inline-flex;
   gap: 4px;
   padding: 4px;
-  background: #f0ede6;
+  background: var(--jl-subtle);
   border-radius: 9px;
 }
 
@@ -242,7 +242,7 @@ h1 {
   margin-top: 7px;
   padding-top: 12px;
   color: var(--jl-ink);
-  border-top: 1px solid #e4e0d7;
+  border-top: 1px solid var(--jl-border);
   font-weight: 800;
 }
 
@@ -259,7 +259,7 @@ h1 {
   margin-top: 20px;
   padding: 28px;
   background: var(--jl-surface);
-  border: 1px solid #e8e5dd;
+  border: 1px solid var(--jl-border);
   border-radius: 20px;
   box-shadow: 0 16px 42px rgb(53 51 44 / 6%);
 }
@@ -301,7 +301,7 @@ h1 {
   padding: 18px;
   margin-bottom: 16px;
   background: var(--jl-subtle);
-  border: 1px solid #ebe7de;
+  border: 1px solid var(--jl-border);
   border-radius: 13px;
 }
 
@@ -386,7 +386,7 @@ h1 {
   flex: none;
   padding: 4px 7px;
   color: #a94d42;
-  background: #f7ded8;
+  background: var(--jl-primary-soft);
   border-radius: 6px;
   font-size: 0.67rem;
   font-weight: 800;
@@ -416,7 +416,7 @@ h1 {
   margin-top: 20px;
   padding: 28px;
   background: var(--jl-surface);
-  border: 1px solid #e8e5dd;
+  border: 1px solid var(--jl-border);
   border-radius: 20px;
   box-shadow: 0 16px 42px rgb(53 51 44 / 6%);
 }
@@ -518,7 +518,7 @@ h1 {
   margin-top: 7px;
   padding-top: 12px;
   color: var(--jl-ink);
-  border-top: 1px solid #e4e0d7;
+  border-top: 1px solid var(--jl-border);
   font-weight: 800;
 }
 
@@ -557,7 +557,7 @@ h1 {
   justify-content: space-between;
   gap: 14px;
   padding-bottom: 11px;
-  border-bottom: 1px solid #e6e1d8;
+  border-bottom: 1px solid var(--jl-border);
 }
 
 .order-card-heading > div {
@@ -608,7 +608,7 @@ h1 {
   gap: 10px;
   margin-top: 14px;
   padding-top: 12px;
-  border-top: 1px solid #e6e1d8;
+  border-top: 1px solid var(--jl-border);
 }
 
 .order-pay-button {
@@ -786,7 +786,7 @@ dd {
   grid-template-columns: repeat(2, 1fr);
   margin-top: 18px;
   padding-top: 16px;
-  border-top: 1px solid #eeeae3;
+  border-top: 1px solid var(--jl-border);
 }
 
 @media (max-width: 960px) {

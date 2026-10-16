@@ -81,7 +81,7 @@ onMounted(load)
   padding: 24px;
   border: 1px solid var(--el-border-color-light);
   border-radius: 12px;
-  background: #f5f5ed;
+  background: var(--jl-surface);
 }
 .stat-card h3 {
   font-size: 14px;
@@ -89,7 +89,7 @@ onMounted(load)
 }
 .stat-card strong {
   font-size: 32px;
-  color: var(--el-color-primary);
+  color: var(--jl-primary-strong);
 }
 .stat-card p {
   color: var(--el-text-color-secondary);

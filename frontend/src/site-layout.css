@@ -1,26 +1,27 @@
 /* 顾客端框架与响应式布局；共用控件由 element-theme.css 维护。 */
 :root {
-  --jl-primary: #d44d3d;
-  --jl-primary-strong: #bc4232;
-  --jl-primary-hover: #a9382a;
-  --jl-primary-soft: #fbeee9;
+  --jl-primary: #e56b3f;
+  --jl-primary-strong: #bd4823;
+  --jl-primary-hover: #a53d1c;
+  --jl-primary-soft: #fff0e7;
   --jl-blue: #00a7cf;
   --jl-red: #ff4b4b;
-  --jl-focus: #087e9c;
-  --jl-ink: #252a31;
-  --jl-muted: #626975;
-  --jl-background: #f4f6f8;
-  --jl-surface: #ffffff;
-  --jl-subtle: #edf0f3;
-  --jl-border: #dce1e7;
+  --jl-focus: var(--jl-primary-strong);
+  --jl-ink: #292724;
+  --jl-muted: #716b63;
+  --jl-background: #faf8f4;
+  --jl-surface: #fffefa;
+  --jl-subtle: #f2eee7;
+  --jl-border: #e5ded4;
+  --jl-control-border: #989087;
   background: var(--jl-background);
   color: var(--jl-ink);
   line-height: 1.6;
-  scrollbar-color: #a4adb8 var(--jl-background);
+  scrollbar-color: #b9b0a5 var(--jl-background);
   caret-color: var(--jl-primary-strong);
 }
 ::selection {
-  background: #f3c9bd;
+  background: #fbd4be;
   color: var(--jl-ink);
 }
 a {
@@ -101,6 +102,9 @@ h3 {
   padding-bottom: 9px;
 }
 .logo-caption {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
   font-size: 12px;
   letter-spacing: 0;
   color: var(--jl-muted);
@@ -108,6 +112,26 @@ h3 {
   padding-left: 16px;
   border-left: 1px solid var(--jl-border);
   font-weight: 500;
+}
+.console-accent {
+  display: inline-flex;
+  flex: none;
+  gap: 3px;
+  width: 21px;
+  height: 18px;
+}
+.console-accent::before,
+.console-accent::after {
+  content: '';
+  width: 9px;
+}
+.console-accent::before {
+  border-radius: 7px 2px 2px 7px;
+  background: var(--jl-blue);
+}
+.console-accent::after {
+  border-radius: 2px 7px 7px 2px;
+  background: var(--jl-red);
 }
 .site-nav {
   display: flex;

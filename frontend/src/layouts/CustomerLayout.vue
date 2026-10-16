@@ -24,7 +24,9 @@ const isAdmin = computed(() => currentUser.value?.role === UserRole.ADMIN)
         <RouterLink class="site-logo" :to="{ name: SiteView.CATALOG }" aria-label="JoyLink 首页">
           <span class="logo-mark" aria-hidden="true">J<span>•</span></span
           >JoyLink
-          <span class="logo-caption">卡带租赁</span>
+          <span class="logo-caption"
+            ><span class="console-accent" aria-hidden="true"></span>卡带租赁</span
+          >
         </RouterLink>
         <nav class="site-nav" aria-label="顾客端导航">
           <RouterLink :to="{ name: SiteView.CATALOG }">卡带库</RouterLink>
