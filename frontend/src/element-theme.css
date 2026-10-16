@@ -193,10 +193,6 @@
 .order-card-actions .el-alert {
   margin: 0;
 }
-.card-actions .el-button {
-  flex: 1;
-  min-width: 0;
-}
 .admin-orders {
   margin-top: 24px;
 }

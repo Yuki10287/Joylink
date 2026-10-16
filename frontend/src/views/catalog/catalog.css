@@ -1,191 +1,54 @@
-/* 目录页面的陈列、筛选与卡带样式集中在此，避免共享布局重复覆盖。 */
-.catalog-hero {
-  display: grid;
-  grid-template-columns: 1fr 1.1fr;
-  align-items: center;
-  gap: 40px;
-  min-height: 328px;
-  padding: 8px 0 28px;
-}
-.hero-copy h1 {
-  margin: 0 0 18px;
-  font-size: clamp(36px, 4.1vw, 56px);
-  font-weight: 800;
-  line-height: 1.22;
-  letter-spacing: -0.045em;
-  color: var(--jl-ink);
-}
-.hero-description {
-  margin: 0 0 24px;
-  color: var(--jl-muted);
-  font-size: 16px;
-  line-height: 1.8;
-}
-.hero-note {
-  display: inline-block;
-  margin: 0 0 0 16px;
-  color: var(--jl-muted);
-  font-size: 13px;
-}
-.catalog-showcase {
-  display: grid;
-  place-items: center;
-  position: relative;
-  min-width: 0;
-  height: 304px;
-  border-radius: 40px;
-  background: var(--jl-primary-soft);
-}
-.showcase-controllers {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-}
-.showcase-controllers::before,
-.showcase-controllers::after {
-  content: '';
-  position: absolute;
-  top: 72px;
-  width: 44px;
-  height: 160px;
-}
-.showcase-controllers::before {
-  left: 18px;
-  border-radius: 28px 8px 8px 28px;
-  background: radial-gradient(circle at 50% 30%, var(--jl-surface) 0 7px, transparent 8px), var(--jl-blue);
-  transform: rotate(-8deg);
-}
-.showcase-controllers::after {
-  right: 18px;
-  border-radius: 8px 28px 28px 8px;
-  background: radial-gradient(circle at 50% 65%, var(--jl-surface) 0 7px, transparent 8px), var(--jl-red);
-  transform: rotate(8deg);
-}
-.showcase-stack {
-  width: min(66%, 310px);
-  position: relative;
-}
-.showcase-game,
-.showcase-back {
-  border: 5px solid var(--jl-surface);
-  border-radius: 9px;
-  background: var(--jl-surface);
-  box-shadow: 0 12px 24px #2927241c;
-}
-.showcase-back {
-  position: absolute;
-  width: 78%;
-  top: -20px;
-  pointer-events: none;
-}
-.showcase-back-1 {
-  left: -24%;
-  transform: rotate(-15deg);
-}
-.showcase-back-2 {
-  right: -24%;
-  transform: rotate(15deg);
-}
-.showcase-game {
-  display: block;
-  position: relative;
-  width: 100%;
-  padding: 0;
-  margin-top: 22px;
-  color: var(--jl-ink);
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-  transform: rotate(-3deg);
-  transition: transform 180ms ease;
-}
-.showcase-game:hover,
-.showcase-game:focus-visible {
-  transform: rotate(0);
-}
-.catalog-showcase .cover-frame {
-  min-height: 0;
-  aspect-ratio: 16 / 10;
-  background: var(--jl-subtle);
-  border-radius: 4px;
-}
-.catalog-showcase .cover-frame img {
-  min-height: 0;
-}
-.showcase-caption {
+/* 目录以封面和名称为主，完整资料在卡带详情中展示。 */
+.catalog-heading {
   display: flex;
-  align-items: center;
+  align-items: baseline;
   justify-content: space-between;
-  gap: 12px;
-  min-height: 44px;
-  padding: 10px 8px 5px;
-  font-size: 13px;
-  font-weight: 600;
+  gap: 16px;
+  margin-bottom: 24px;
 }
-.showcase-caption > span {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+.catalog-heading h1 {
+  margin: 0;
+  font-size: 32px;
+  line-height: 1.3;
+  letter-spacing: -0.025em;
 }
-.showcase-caption svg {
-  flex: none;
-  width: 17px;
-  height: 17px;
-  fill: none;
-  stroke: var(--jl-primary-strong);
-  stroke-width: 2;
-}
-.showcase-cartridge {
-  width: 130px;
-  transform: rotate(-12deg);
-}
-.rental-steps {
-  display: flex;
-  align-items: center;
-  gap: 32px;
-  padding: 18px 0;
-  border-top: 1px solid var(--jl-border);
-  border-bottom: 1px solid var(--jl-border);
+.catalog-heading p {
+  margin: 0;
   color: var(--jl-muted);
-  font-size: 13px;
+  font-size: 14px;
 }
-.rental-steps span {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-.rental-steps b {
-  display: grid;
-  place-items: center;
-  width: 22px;
-  height: 22px;
-  flex: none;
-  border: 1px solid var(--jl-border);
-  border-radius: 50%;
-  color: var(--jl-primary-strong);
-  font-size: 12px;
-}
-.filter-panel .section-heading {
-  margin-bottom: 16px;
+.catalog-shell > .filter-panel {
+  padding: 0 0 24px;
 }
 .filter-form {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: minmax(180px, 1fr) 150px 140px 110px auto;
+  align-items: end;
   gap: 12px;
 }
-.filter-form .search-field {
-  flex: 1 1 240px;
+.filter-form .el-form-item {
   min-width: 0;
 }
-.filter-form .category-field {
-  width: 170px;
+.filter-form .el-form-item__label {
+  margin-bottom: 6px;
+  color: var(--jl-muted);
+  font-size: 13px;
+  line-height: 1.5;
+}
+.filter-form .el-input-number {
+  width: 100%;
+}
+.filter-form .el-input__wrapper,
+.filter-form .el-select__wrapper,
+.filter-form .el-input-number,
+.filter-form .el-checkbox,
+.filter-form .el-button {
+  min-height: 44px;
 }
 .filter-form .form-actions {
   gap: 8px;
 }
-.search-icon,
-.filter-toggle svg {
+.search-icon {
   width: 18px;
   height: 18px;
   fill: none;
@@ -194,23 +57,8 @@
   stroke-linecap: round;
   stroke-linejoin: round;
 }
-.filter-toggle svg {
-  margin-right: 7px;
-}
-.advanced-filters {
-  flex-basis: 100%;
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 220px));
-  gap: 16px;
-  padding: 16px;
-  background: var(--jl-subtle);
-  border-radius: 8px;
-}
-.advanced-filters .el-input-number {
-  width: 100%;
-}
 .filter-form > .el-alert {
-  flex-basis: 100%;
+  grid-column: 1 / -1;
   margin: 0;
 }
 .results-heading {
@@ -226,16 +74,13 @@
 }
 .game-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 28px 24px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 28px 20px;
 }
 .game-card {
   display: flex;
   flex-direction: column;
   min-width: 0;
-  background: var(--jl-surface);
-  border: 1px solid var(--jl-border);
-  border-radius: 12px;
 }
 .game-cover-button {
   position: relative;
@@ -243,14 +88,14 @@
   width: 100%;
   padding: 0;
   border: 0;
-  border-radius: 11px 11px 0 0;
+  border-radius: 8px;
   background: var(--jl-subtle);
   cursor: pointer;
   font: inherit;
 }
 .game-cover-button .cover-frame {
   min-height: 0;
-  aspect-ratio: 16 / 10;
+  aspect-ratio: 16 / 9;
   border-radius: inherit;
   background: var(--jl-subtle);
 }
@@ -259,22 +104,25 @@
 }
 .stock-label {
   position: absolute;
-  right: 12px;
-  bottom: 12px;
+  right: 8px;
+  bottom: 8px;
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 4px 9px;
-  border-radius: 5px;
+  padding: 3px 7px;
+  border-radius: 4px;
   background: var(--jl-surface);
-  color: #326347;
+  color: var(--el-color-success);
   font-size: 12px;
   font-weight: 600;
+  line-height: 1.5;
+  white-space: nowrap;
 }
 .stock-label::before {
   content: '';
   width: 5px;
   height: 5px;
+  flex-shrink: 0;
   border-radius: 50%;
   background: currentColor;
 }
@@ -285,99 +133,134 @@
   display: flex;
   flex-direction: column;
   flex: 1;
-  padding: 20px;
+  padding-top: 8px;
+}
+.game-content h3 {
+  margin: 0 0 2px;
+  font-size: 16px;
+  line-height: 1.5;
+  text-wrap: initial;
+}
+.game-title-button {
+  display: -webkit-box;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--jl-ink);
+  font: inherit;
+  text-align: left;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  cursor: pointer;
+}
+.game-title-button:hover {
+  color: var(--jl-primary-strong);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.game-facts {
+  display: flex;
+  flex-wrap: wrap;
+  min-width: 0;
+  gap: 0 12px;
+  margin: 0 0 2px;
+  color: var(--jl-muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+.game-facts span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.card-pricing {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  min-width: 0;
+  gap: 0 12px;
+}
+.card-deposit {
+  margin: 0;
+  color: var(--jl-muted);
+  font-size: 12px;
+  line-height: 1.5;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.daily-rent {
+  display: flex;
+  align-items: baseline;
+  flex-shrink: 0;
+  gap: 5px;
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+.daily-rent strong {
+  color: var(--jl-primary-strong);
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+.daily-rent span {
+  color: var(--jl-muted);
+  font-size: 12px;
+}
+.card-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: auto;
+}
+.cart-icon-button.el-button {
+  --el-button-text-color: var(--jl-primary-strong);
+  --el-button-bg-color: var(--jl-primary-soft);
+  --el-button-hover-text-color: var(--jl-surface);
+  --el-button-hover-bg-color: var(--jl-primary-strong);
+  --el-button-active-text-color: var(--jl-surface);
+  --el-button-active-bg-color: var(--jl-primary-hover);
+  flex: 0 0 44px;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  transition: color 120ms ease, background-color 120ms ease;
+}
+.cart-icon-button.el-button.is-disabled,
+.cart-icon-button.el-button.is-disabled:hover,
+.cart-icon-button.el-button.is-disabled:focus,
+.cart-icon-button.el-button.is-disabled:active {
+  color: var(--el-text-color-disabled);
+  background: var(--jl-subtle);
+}
+.cart-icon-button.el-button:focus-visible {
+  outline: 2px solid var(--jl-focus);
+  outline-offset: 3px;
+}
+.cart-icon-button.is-loading > span {
+  display: none;
+}
+.cart-glyph {
+  display: block;
+  width: 24px;
+  height: 24px;
+  fill: currentColor;
+}
+.cover-loading {
+  aspect-ratio: 16 / 9;
+  background: var(--jl-subtle);
+  border-radius: 8px;
+  margin-bottom: 16px;
 }
 .category-label {
   margin: 0 0 5px;
   color: var(--jl-muted);
   font-size: 12px;
   font-weight: 500;
-}
-.game-title-row h3 {
-  min-height: 54px;
-  margin: 0;
-  font-size: 18px;
-  line-height: 1.5;
-  text-wrap: initial;
-  overflow-wrap: anywhere;
-}
-.game-description {
-  display: -webkit-box;
-  min-height: 44px;
-  margin: 10px 0 16px;
-  overflow: hidden;
-  color: var(--jl-muted);
-  font-size: 13px;
-  line-height: 1.7;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-}
-.game-facts {
-  margin-bottom: 18px;
-  color: var(--jl-ink);
-  font-size: 12px;
-  line-height: 1.8;
-}
-.game-facts p {
-  margin: 0;
-  overflow-wrap: anywhere;
-}
-.game-facts span {
-  margin-right: 6px;
-  color: var(--jl-muted);
-}
-.game-pricing {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 4px 12px;
-  margin-top: auto;
-  padding-top: 16px;
-  border-top: 1px solid var(--jl-border);
-  font-variant-numeric: tabular-nums;
-}
-.daily-rent {
-  margin: 0;
-  white-space: nowrap;
-}
-.daily-rent span,
-.deposit-line {
-  color: var(--jl-muted);
-  font-size: 12px;
-}
-.daily-rent strong {
-  margin-left: 6px;
-  color: var(--jl-primary-strong);
-  font-size: 26px;
-  font-weight: 700;
-  letter-spacing: -0.035em;
-}
-.deposit-line {
-  margin: 0;
-}
-.card-actions {
-  display: grid;
-  grid-template-columns: 1fr 1.3fr;
-  gap: 10px;
-  margin-top: 14px;
-}
-.card-actions .el-button.is-text {
-  border: 1px solid var(--jl-border);
-}
-.game-loading-card {
-  padding-bottom: 24px;
-  overflow: hidden;
-  border-radius: 12px;
-  background: var(--jl-surface);
-}
-.cover-loading {
-  aspect-ratio: 16 / 10;
-  background: var(--jl-subtle);
-  margin-bottom: 24px;
-}
-.game-loading-card .el-skeleton {
-  padding: 0 20px;
 }
 .game-detail-dialog .detail-cover {
   aspect-ratio: 16 / 11;
@@ -395,116 +278,63 @@
   font-size: 24px;
 }
 @media (max-width: 1100px) {
-  .catalog-hero {
-    gap: 28px;
-  }
-  .hero-note {
-    display: block;
-    margin: 12px 0 0;
-  }
-  .catalog-showcase {
-    height: 278px;
-  }
-  .filter-form .search-field {
-    flex-basis: calc(100% - 210px);
+  .filter-form {
+    grid-template-columns: minmax(180px, 1fr) repeat(3, minmax(0, 1fr));
   }
   .filter-form .form-actions {
-    margin-left: auto;
+    grid-column: 1 / -1;
+    justify-content: flex-end;
   }
+  .game-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (max-width: 760px) {
   .game-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 @media (max-width: 640px) {
-  .catalog-hero {
-    grid-template-columns: 1fr;
-    min-height: 0;
-    gap: 24px;
-    padding: 8px 0 24px;
+  .catalog-heading {
+    margin-bottom: 20px;
   }
-  .hero-copy h1 {
-    font-size: 36px;
-    margin-bottom: 14px;
+  .catalog-heading h1 {
+    font-size: 28px;
   }
-  .hero-description {
-    font-size: 14px;
-    margin-bottom: 18px;
+  .catalog-heading p {
+    font-size: 13px;
   }
-  .hero-description br {
-    display: none;
+  .catalog-shell > .filter-panel {
+    padding-bottom: 20px;
   }
-  .hero-note {
-    display: inline-block;
-    margin: 0 0 0 10px;
-    font-size: 12px;
-  }
-  .hero-copy .hero-cta {
-    gap: 10px;
-    padding: 10px 14px;
-    font-size: 14px;
-  }
-  .catalog-showcase {
-    display: none;
-  }
-  .rental-steps {
-    justify-content: space-between;
-    gap: 12px;
-    font-size: 12px;
-  }
-  .rental-steps span {
-    flex: 1;
-    align-items: flex-start;
-    gap: 6px;
-  }
-  .rental-steps b {
-    width: 18px;
-    height: 18px;
-    font-size: 11px;
+  .filter-form {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px 8px;
   }
   .filter-form .search-field {
-    flex-basis: 100%;
+    grid-column: 1 / -1;
   }
-  .filter-form .category-field {
-    flex: 1;
-    min-width: 0;
+  .filter-form .el-select__wrapper {
+    padding-inline: 6px;
+    gap: 4px;
+    font-size: 13px;
   }
   .filter-form .form-actions {
-    flex-basis: 100%;
     justify-content: space-between;
-    margin-left: 0;
-  }
-  .advanced-filters {
-    grid-template-columns: 1fr 1fr;
-    gap: 12px;
-    padding: 12px;
   }
   .game-grid {
-    grid-template-columns: 1fr;
-    gap: 20px;
+    gap: 24px 12px;
   }
-  .game-title-row h3,
-  .game-description {
-    min-height: 0;
+  .game-content h3 {
+    font-size: 15px;
   }
-  .game-content {
-    padding: 18px;
+  .daily-rent strong {
+    font-size: 18px;
+  }
+  .stock-label {
+    padding: 2px 4px;
   }
   .game-detail-dialog .detail-body h2 {
     font-size: 22px;
-  }
-}
-@media (max-width: 380px) {
-  .hero-note {
-    display: block;
-    margin: 12px 0 0;
-  }
-  .filter-form .form-actions {
-    flex-wrap: wrap;
-  }
-  .filter-form .form-actions .el-checkbox {
-    flex-basis: 100%;
-  }
-  .filter-form .form-actions .el-button--primary {
-    flex: 1;
   }
 }

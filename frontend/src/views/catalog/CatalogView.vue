@@ -14,26 +14,17 @@ import {
   ElSelect,
   ElSkeleton,
 } from 'element-plus'
-import { computed, ref } from 'vue'
+import { computed } from 'vue'
 import { storeToRefs } from 'pinia'
 import { useRoute, useRouter } from 'vue-router'
 import { useCatalog } from './useCatalog'
 import GameCover from '../../components/GameCover.vue'
-import CatalogShowcase from './CatalogShowcase.vue'
 import { useCartStore } from '../../stores/cart'
 import { useSessionStore } from '../../stores/session'
 import { SiteView, UserRole } from '../../domain/enums'
 import type { Game } from '../../domain/types'
 import { formatMoney, formatPlayers, formatLanguages, languageNames } from '../../shared/format'
 import './catalog.css'
-const catalogBrowse = ref<HTMLElement | null>(null)
-const advancedFiltersOpen = ref(false)
-function browseCatalog() {
-  catalogBrowse.value?.focus({ preventScroll: true })
-  catalogBrowse.value?.scrollIntoView({
-    behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
-  })
-}
 const {
   categories,
   categoriesLoading,
@@ -66,6 +57,18 @@ const { cartNotice, cartError, cartAction } = storeToRefs(cartStore)
 const { isInCart, cartButtonLabel } = cartStore
 const router = useRouter()
 const route = useRoute()
+function cardLanguage(languages: string[]) {
+  const chinese = ['zh-CN', 'zh-TW'].find(code => languages.includes(code))
+  return chinese ? formatLanguages([chinese]) : formatLanguages(languages, 1)
+}
+function cardPlayers(game: Game) {
+  const counts = [...game.playerCounts].sort((a, b) => a - b)
+  if (!counts.length) return '人数待补充'
+  const consecutive = counts.length > 1 && counts.every(
+    (count, index) => index === 0 || count === counts[index - 1]! + 1,
+  )
+  return `${consecutive ? `${counts[0]}–${counts.at(-1)}` : counts.join('、')} 人`
+}
 async function addToCart(game: Game) {
   await session.ensureLoaded()
   if (!session.currentUser) {
@@ -77,22 +80,10 @@ async function addToCart(game: Game) {
 }
 </script>
 <template>
-  <section class="catalog-hero" aria-labelledby="page-title">
-    <div class="hero-copy">
-      <h1 id="page-title">下一段冒险，<br />不必买下。</h1>
-      <p class="hero-description">Switch 实体卡带租赁。<br />选好游戏，按自己的节奏玩。</p>
-      <a class="hero-cta" href="#catalog-browse" @click.prevent="browseCatalog"
-        >发现想玩的游戏
-        <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6" /></svg>
-      </a>
-      <p class="hero-note">租期自选，3～30 天</p>
-    </div>
-    <CatalogShowcase :games="items" @select="openDetail" />
+  <section class="catalog-heading" aria-labelledby="page-title">
+    <h1 id="page-title">卡带库</h1>
+    <p>租期 3～30 天</p>
   </section>
-  <div class="rental-steps" aria-label="租赁流程">
-    <span><b>1</b> 挑选卡带</span><span><b>2</b> 选择租期并下单</span>
-    <span><b>3</b> 确认收货</span>
-  </div>
 
   <ElAlert
     v-if="cartNotice || cartError"
@@ -104,18 +95,11 @@ async function addToCart(game: Game) {
   >
   <section
     id="catalog-browse"
-    ref="catalogBrowse"
-    tabindex="-1"
     class="filter-panel"
-    aria-labelledby="filter-title"
+    aria-label="筛选卡带"
   >
-    <div class="section-heading">
-      <div>
-        <h2 id="filter-title">找到你的下一款游戏</h2>
-      </div>
-    </div>
     <ElForm class="filter-form" label-position="top" @submit.prevent="applyFilters">
-      <ElFormItem class="search-field"
+      <ElFormItem class="search-field" label="搜索游戏"
         ><ElInput
           v-model="filters.keyword"
           type="search"
@@ -132,11 +116,11 @@ async function addToCart(game: Game) {
           </template>
         </ElInput>
       </ElFormItem>
-      <ElFormItem class="category-field">
+      <ElFormItem class="category-field" label="游戏分类">
         <ElSelect
           v-model="filters.categoryId"
           aria-label="游戏分类"
-          placeholder="全部分类"
+          placeholder="全部"
           clearable
           filterable
           :loading="categoriesLoading"
@@ -149,52 +133,39 @@ async function addToCart(game: Game) {
           />
         </ElSelect>
       </ElFormItem>
-      <ElButton
-        class="filter-toggle"
-        :aria-expanded="advancedFiltersOpen"
-        aria-controls="catalog-advanced-filters"
-        @click="advancedFiltersOpen = !advancedFiltersOpen"
-      >
-        <svg aria-hidden="true" viewBox="0 0 24 24">
-          <path d="M4 7h9m4 0h3M4 17h3m4 0h9" />
-          <circle cx="15" cy="7" r="2" />
-          <circle cx="9" cy="17" r="2" />
-        </svg>
-        {{ advancedFiltersOpen ? '收起筛选' : '更多筛选' }}
-      </ElButton>
+      <ElFormItem class="language-field" label="游戏语言">
+        <ElSelect
+          v-model="filters.languageCode"
+          aria-label="游戏语言"
+          placeholder="全部"
+          filterable
+          clearable
+          allow-create
+          default-first-option
+        >
+          <ElOption
+            v-for="(name, code) in languageNames"
+            :key="code"
+            :label="name"
+            :value="code"
+          />
+        </ElSelect>
+      </ElFormItem>
+      <ElFormItem class="players-field" label="支持人数"
+        ><ElInputNumber
+          :model-value="filters.players === '' ? undefined : filters.players"
+          aria-label="支持人数"
+          :min="1"
+          :step="1"
+          step-strictly
+          :controls="false"
+          placeholder="不限"
+          @update:model-value="filters.players = $event ?? ''"
+      /></ElFormItem>
       <div class="form-actions">
         <ElCheckbox v-model="filters.availableOnly">只看有库存</ElCheckbox>
         <ElButton type="primary" native-type="submit" :loading="loading">查询目录</ElButton
         ><ElButton text :disabled="loading" @click="resetFilters">重置</ElButton>
-      </div>
-      <div v-show="advancedFiltersOpen" id="catalog-advanced-filters" class="advanced-filters">
-        <ElFormItem label="游戏语言">
-          <ElSelect
-            v-model="filters.languageCode"
-            aria-label="游戏语言"
-            placeholder="全部语言"
-            filterable
-            clearable
-            allow-create
-            default-first-option
-          >
-            <ElOption
-              v-for="(name, code) in languageNames"
-              :key="code"
-              :label="name"
-              :value="code"
-            />
-          </ElSelect>
-        </ElFormItem>
-        <ElFormItem label="支持人数"
-          ><ElInputNumber
-            :model-value="filters.players === '' ? undefined : filters.players"
-            :min="1"
-            :step="1"
-            step-strictly
-            placeholder="可选"
-            @update:model-value="filters.players = $event ?? ''"
-        /></ElFormItem>
       </div>
       <ElAlert v-if="categoriesError" :title="categoriesError" type="error" :closable="false">
         <ElButton text @click="loadCategories">重新读取分类</ElButton>
@@ -214,9 +185,9 @@ async function addToCart(game: Game) {
       aria-label="正在读取目录"
       aria-busy="true"
     >
-      <div v-for="placeholder in 3" :key="placeholder" class="game-loading-card">
+      <div v-for="placeholder in 12" :key="placeholder" class="game-loading-card">
         <div class="cover-loading"></div>
-        <ElSkeleton :rows="3" animated />
+        <ElSkeleton :rows="2" animated />
       </div>
     </div>
     <ElAlert v-else-if="errorMessage" :title="errorMessage" type="error" :closable="false" show-icon
@@ -235,32 +206,49 @@ async function addToCart(game: Game) {
           </span>
         </button>
         <div class="game-content">
-          <div class="game-title-row">
-            <p class="category-label">{{ game.categoryName || '未分类' }}</p>
-            <h3>{{ game.name }}</h3>
-          </div>
-          <p class="game-description">{{ game.description || '暂无简介' }}</p>
-          <div class="game-facts">
-            <p><span>人数</span> {{ formatPlayers(game) }}</p>
-            <p><span>语言</span> {{ formatLanguages(game.languages, 2) }}</p>
-          </div>
-          <div class="game-pricing">
-            <p class="daily-rent">
-              <span>日租</span> <strong>{{ formatMoney(game.dailyRent) }}</strong>
-            </p>
-            <p class="deposit-line">押金 {{ formatMoney(game.deposit) }}</p>
-          </div>
+          <h3>
+            <button class="game-title-button" :title="game.name" @click="openDetail(game)">{{ game.name }}</button>
+          </h3>
+          <p class="game-facts">
+            <span :title="formatLanguages(game.languages)">{{ cardLanguage(game.languages) }}</span>
+            <span :title="formatPlayers(game)">{{ cardPlayers(game) }}</span>
+          </p>
           <div class="card-actions">
-            <ElButton text @click="openDetail(game)">查看详情</ElButton
-            ><ElButton
+            <div class="card-pricing">
+              <p class="daily-rent">
+                <strong>{{ formatMoney(game.dailyRent) }}</strong><span>/ 天</span>
+              </p>
+              <p class="card-deposit">押金 {{ formatMoney(game.deposit) }}</p>
+            </div>
+            <ElButton
+              class="cart-icon-button"
               type="primary"
+              plain
+              :title="game.availableStock <= 0 ? '暂无库存' : cartButtonLabel(game)"
+              :aria-label="game.availableStock <= 0 ? '暂无库存' : cartButtonLabel(game)"
               :loading="cartAction === `add:${game.id}`"
               :disabled="
                 isAdmin || isInCart(game) || Boolean(cartAction) || game.availableStock <= 0
               "
               @click="addToCart(game)"
-              >{{ game.availableStock <= 0 ? '暂无库存' : cartButtonLabel(game) }}</ElButton
             >
+              <!-- Phosphor Icons，MIT 许可见 public/licenses/phosphor-icons.txt。 -->
+              <svg
+                v-if="cartAction !== `add:${game.id}`"
+                class="cart-glyph"
+                aria-hidden="true"
+                viewBox="0 0 256 256"
+              >
+                <path
+                  v-if="isInCart(game)"
+                  d="M229.66,77.66l-128,128a8,8,0,0,1-11.32,0l-56-56a8,8,0,0,1,11.32-11.32L96,188.69,218.34,66.34a8,8,0,0,1,11.32,11.32Z"
+                />
+                <path
+                  v-else
+                  d="M104,216a16,16,0,1,1-16-16A16,16,0,0,1,104,216Zm88-16a16,16,0,1,0,16,16A16,16,0,0,0,192,200ZM239.71,74.14l-25.64,92.28A24.06,24.06,0,0,1,191,184H92.16A24.06,24.06,0,0,1,69,166.42L33.92,40H16a8,8,0,0,1,0-16H40a8,8,0,0,1,7.71,5.86L57.19,64H232a8,8,0,0,1,7.71,10.14ZM221.47,80H61.64l22.81,82.14A8,8,0,0,0,92.16,168H191a8,8,0,0,0,7.71-5.86Z"
+                />
+              </svg>
+            </ElButton>
           </div>
         </div>
       </article>

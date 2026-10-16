@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import GameCover from '../../components/GameCover.vue'
+import { SiteView } from '../../domain/enums'
 import type { Game } from '../../domain/types'
 
 defineProps<{ games: Game[] }>()
-defineEmits<{ select: [game: Game] }>()
 </script>
 
 <template>
@@ -19,19 +19,19 @@ defineEmits<{ select: [game: Game] }>()
       >
         <GameCover :src="game.coverUrl" :name="game.name" />
       </div>
-      <button
+      <RouterLink
         v-for="game in games.slice(0, 1)"
         :key="game.id"
         class="showcase-game"
-        :aria-label="`查看《${game.name}》详情`"
-        @click="$emit('select', game)"
+        aria-label="浏览卡带库"
+        :to="{ name: SiteView.CATALOG }"
       >
         <GameCover :src="game.coverUrl" :name="game.name" />
         <span class="showcase-caption">
           <span>{{ game.name }}</span>
           <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7" /></svg>
         </span>
-      </button>
+      </RouterLink>
     </div>
     <svg v-else class="showcase-cartridge" viewBox="0 0 180 210" aria-hidden="true">
       <path

@@ -5,7 +5,7 @@ defineProps<{ title: string }>()
 <template>
   <div class="auth-page">
     <header class="auth-header">
-      <RouterLink class="site-logo" :to="{ name: SiteView.CATALOG }" aria-label="JoyLink 首页">
+      <RouterLink class="site-logo" :to="{ name: SiteView.HOME }" aria-label="JoyLink 首页">
         <span class="logo-mark" aria-hidden="true">J<span>•</span></span>JoyLink
       </RouterLink>
       <RouterLink class="auth-back" :to="{ name: SiteView.CATALOG }">

@@ -153,8 +153,6 @@ it('分类和语言显示名称并按接口编码查询，无库存卡带保持�
     { attachTo: document.body, global: { plugins: [pinia, router] } },
   )
   await flushPromises()
-  button('更多筛选').click()
-  await flushPromises()
   const select = wrapper.getComponent(CatalogView).findComponent({ name: 'ElSelect' })
   await select.find('[role="combobox"]').trigger('click')
   await flushPromises()
@@ -172,12 +170,14 @@ it('分类和语言显示名称并按接口编码查询，无库存卡带保持�
   expect(languageOption).toBeDefined()
   languageOption!.click()
   await flushPromises()
+  await wrapper.get('input[aria-label="支持人数"]').setValue('2')
   expect(wrapper.get('#results-title').text()).toBe('在架卡带')
   await wrapper.get('.filter-form').trigger('submit')
   await flushPromises()
   expect(wrapper.get('#results-title').text()).toBe('筛选结果')
   expect(paths.at(-1)).toContain('categoryId=42')
   expect(paths.at(-1)).toContain('language=zh-CN')
+  expect(paths.at(-1)).toContain('playerCount=2')
   expect(wrapper.get('.card-actions .el-button--primary').element).toHaveProperty('disabled', true)
 })
 
@@ -208,6 +208,68 @@ it('目录空结果可清除筛选，结果标题只反映已完成的查询', a
   expect(paths.at(-1)).not.toContain('name=missing')
   expect(wrapper.get('#results-title').text()).toBe('在架卡带')
   expect(wrapper.findAll('.game-card')).toHaveLength(1)
+})
+
+it.each(['.game-cover-button', '.game-title-button'])('精简列表通过 %s 打开完整卡带详情并读取最新资料', async entry => {
+  const paths: string[] = []
+  const latestGame = { ...game, description: '最新游戏简介。', availableStock: 5 }
+  http.defaults.adapter = async config => {
+    paths.push(config.url ?? '')
+    if (config.url === '/api/categories') return response(config, [])
+    if (config.url === '/api/cart') return response(config, cart)
+    return response(config, config.url === '/api/games/' + game.id ? latestGame : page([game]))
+  }
+  const router = createAppRouter(pinia, createMemoryHistory())
+  await router.push('/catalog')
+  wrapper = mount(
+    defineComponent({ setup: () => () => h(KeepAlive, null, { default: () => h(CatalogView) }) }),
+    { attachTo: document.body, global: { plugins: [pinia, router] } },
+  )
+  await flushPromises()
+  const card = wrapper.get('.game-card')
+  expect(card.text()).toContain(game.name)
+  expect(card.text()).toContain('¥3.00')
+  expect(card.text()).not.toContain(game.description)
+  expect(card.get('.card-deposit').text()).toBe('押金 ¥100.00')
+  expect(card.get('.game-facts').text()).toContain('简体中文')
+  expect(card.get('.game-facts').text()).toContain('1、2、4 人')
+  await card.get(entry).trigger('click')
+  await flushPromises()
+  expect(paths).toContain('/api/games/' + game.id)
+  const detail = document.querySelector('.game-detail-dialog')!
+  expect(detail.textContent).toContain(latestGame.description)
+  expect(detail.textContent).toContain('支持人数')
+  expect(detail.textContent).toContain('可租库存5')
+  expect(detail.textContent).toContain('押金¥100.00')
+  expect(detail.textContent).toContain('简体中文')
+})
+
+it('目录优先显示已有中文语言，人数摘要不补出缺失人数或未知资料', async () => {
+  const games = [
+    { ...game, id: '1', languages: ['en-US', 'zh-CN'], playerCounts: [4, 1, 3, 2] },
+    { ...game, id: '2', languages: ['zh-TW'], playerCounts: [1, 4] },
+    { ...game, id: '3', languages: ['en-US'], playerCounts: [2] },
+    { ...game, id: '4', languages: [], playerCounts: [] },
+    { ...game, id: '5', languages: ['zh-CN'], playerCounts: [2, 1] },
+  ]
+  http.defaults.adapter = async config => response(
+    config,
+    config.url === '/api/categories' ? [] : config.url === '/api/cart' ? cart : page(games),
+  )
+  const router = createAppRouter(pinia, createMemoryHistory())
+  await router.push('/catalog')
+  wrapper = mount(
+    defineComponent({ setup: () => () => h(KeepAlive, null, { default: () => h(CatalogView) }) }),
+    { global: { plugins: [pinia, router] } },
+  )
+  await flushPromises()
+  expect(wrapper.findAll('.game-facts').map(facts => facts.text())).toEqual([
+    '简体中文1–4 人',
+    '繁体中文1、4 人',
+    '英语2 人',
+    '语言信息待补充人数待补充',
+    '简体中文1–2 人',
+  ])
 })
 
 it('支付倒计时使用保存期限，重开继续减少，到期显示零且禁用支付', async () => {

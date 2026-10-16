@@ -223,8 +223,7 @@ h3 {
   flex: 1;
   min-width: 0;
 }
-.catalog-shell:focus,
-#catalog-browse:focus {
+.catalog-shell:focus {
   outline: none;
 }
 .catalog-shell.customer-workspace {
@@ -275,10 +274,6 @@ h3 {
 .catalog-shell > .order-panel {
   border-top: 1px solid var(--jl-border);
   margin-top: 16px;
-}
-.catalog-shell > .filter-panel {
-  padding: 36px 0 24px;
-  scroll-margin-top: 88px;
 }
 .catalog-shell > .results-section {
   padding-top: 0;
@@ -593,10 +588,6 @@ h3 {
   }
   .section-hint {
     font-size: 13px;
-  }
-  .catalog-shell > .filter-panel {
-    padding-top: 28px;
-    scroll-margin-top: 16px;
   }
   .page-heading {
     align-items: flex-start;

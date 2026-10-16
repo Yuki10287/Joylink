@@ -14,6 +14,7 @@ const activeView = computed(
   () => Object.values(SiteView).find((view) => view === route.name) ?? SiteView.CATALOG,
 )
 const isAdmin = computed(() => currentUser.value?.role === UserRole.ADMIN)
+const isWorkspace = computed(() => activeView.value !== SiteView.HOME && activeView.value !== SiteView.CATALOG)
 </script>
 
 <template>
@@ -21,7 +22,7 @@ const isAdmin = computed(() => currentUser.value?.role === UserRole.ADMIN)
     <a class="skip-link" href="#main-content" @click.prevent="mainContent?.focus()">跳到主要内容</a>
     <header class="site-header">
       <div class="site-header-inner">
-        <RouterLink class="site-logo" :to="{ name: SiteView.CATALOG }" aria-label="JoyLink 首页">
+        <RouterLink class="site-logo" :to="{ name: SiteView.HOME }" aria-label="JoyLink 首页">
           <span class="logo-mark" aria-hidden="true">J<span>•</span></span
           >JoyLink
           <span class="logo-caption"
@@ -29,6 +30,7 @@ const isAdmin = computed(() => currentUser.value?.role === UserRole.ADMIN)
           >
         </RouterLink>
         <nav class="site-nav" aria-label="顾客端导航">
+          <RouterLink :to="{ name: SiteView.HOME }">首页</RouterLink>
           <RouterLink :to="{ name: SiteView.CATALOG }">卡带库</RouterLink>
           <template v-if="!isAdmin">
             <RouterLink :to="{ name: SiteView.CART }"
@@ -54,9 +56,9 @@ const isAdmin = computed(() => currentUser.value?.role === UserRole.ADMIN)
       ref="mainContent"
       tabindex="-1"
       class="catalog-shell"
-      :class="{ 'customer-workspace': activeView !== SiteView.CATALOG }"
+      :class="{ 'customer-workspace': isWorkspace }"
     >
-      <header v-if="activeView !== SiteView.CATALOG" class="page-heading">
+      <header v-if="isWorkspace" class="page-heading">
         <h1>{{ viewTitles[activeView] }}</h1>
         <RouterLink :to="{ name: SiteView.CATALOG }">← 继续挑选卡带</RouterLink>
       </header>
@@ -65,7 +67,7 @@ const isAdmin = computed(() => currentUser.value?.role === UserRole.ADMIN)
       </RouterView>
     </main>
     <footer class="site-footer">
-      <RouterLink class="footer-brand" :to="{ name: SiteView.CATALOG }"
+      <RouterLink class="footer-brand" :to="{ name: SiteView.HOME }"
         >JoyLink<span>让好游戏，连接下一份快乐。</span></RouterLink
       >
       <p>Switch 卡带租赁平台 · 课程项目</p>

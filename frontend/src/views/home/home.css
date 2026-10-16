@@ -1,0 +1,193 @@
+.home-hero {
+  display: grid;
+  grid-template-columns: 1fr 1.1fr;
+  align-items: center;
+  gap: 40px;
+  min-height: 328px;
+  padding: 8px 0 28px;
+}
+.hero-copy h1 {
+  margin: 0 0 18px;
+  font-size: clamp(36px, 4.1vw, 56px);
+  font-weight: 800;
+  line-height: 1.22;
+  letter-spacing: -0.045em;
+  color: var(--jl-ink);
+}
+.hero-description {
+  margin: 0 0 24px;
+  color: var(--jl-muted);
+  font-size: 16px;
+  line-height: 1.8;
+}
+.hero-note {
+  display: inline-block;
+  margin: 0 0 0 16px;
+  color: var(--jl-muted);
+  font-size: 13px;
+}
+.catalog-showcase {
+  display: grid;
+  place-items: center;
+  position: relative;
+  min-width: 0;
+  height: 304px;
+  border-radius: 40px;
+  background: var(--jl-primary-soft);
+}
+.showcase-controllers {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.showcase-controllers::before,
+.showcase-controllers::after {
+  content: '';
+  position: absolute;
+  top: 72px;
+  width: 44px;
+  height: 160px;
+}
+.showcase-controllers::before {
+  left: 18px;
+  border-radius: 28px 8px 8px 28px;
+  background: radial-gradient(circle at 50% 30%, var(--jl-surface) 0 7px, transparent 8px), var(--jl-blue);
+  transform: rotate(-8deg);
+}
+.showcase-controllers::after {
+  right: 18px;
+  border-radius: 8px 28px 28px 8px;
+  background: radial-gradient(circle at 50% 65%, var(--jl-surface) 0 7px, transparent 8px), var(--jl-red);
+  transform: rotate(8deg);
+}
+.showcase-stack {
+  width: min(66%, 310px);
+  position: relative;
+}
+.showcase-game,
+.showcase-back {
+  border: 5px solid var(--jl-surface);
+  border-radius: 9px;
+  background: var(--jl-surface);
+  box-shadow: 0 12px 24px #2927241c;
+}
+.showcase-back {
+  position: absolute;
+  width: 78%;
+  top: -20px;
+  pointer-events: none;
+}
+.showcase-back-1 {
+  left: -24%;
+  transform: rotate(-15deg);
+}
+.showcase-back-2 {
+  right: -24%;
+  transform: rotate(15deg);
+}
+.showcase-game {
+  text-decoration: none;
+  display: block;
+  position: relative;
+  width: 100%;
+  padding: 0;
+  margin-top: 22px;
+  color: var(--jl-ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transform: rotate(-3deg);
+  transition: transform 180ms ease;
+}
+.showcase-game:hover,
+.showcase-game:focus-visible {
+  transform: rotate(0);
+}
+.catalog-showcase .cover-frame {
+  min-height: 0;
+  aspect-ratio: 16 / 10;
+  background: var(--jl-subtle);
+  border-radius: 4px;
+}
+.catalog-showcase .cover-frame img {
+  min-height: 0;
+}
+.showcase-caption {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 44px;
+  padding: 10px 8px 5px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.showcase-caption > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.showcase-caption svg {
+  flex: none;
+  width: 17px;
+  height: 17px;
+  fill: none;
+  stroke: var(--jl-primary-strong);
+  stroke-width: 2;
+}
+.showcase-cartridge {
+  width: 130px;
+  transform: rotate(-12deg);
+}
+.rental-steps {
+  display: flex;
+  align-items: center;
+  gap: 32px;
+  padding: 18px 0;
+  border-top: 1px solid var(--jl-border);
+  border-bottom: 1px solid var(--jl-border);
+  color: var(--jl-muted);
+  font-size: 13px;
+}
+.rental-steps span {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.rental-steps b {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  flex: none;
+  border: 1px solid var(--jl-border);
+  border-radius: 50%;
+  color: var(--jl-primary-strong);
+  font-size: 12px;
+}
+
+@media (max-width: 1100px) {
+  .home-hero { gap: 28px; }
+  .hero-note { display: block; margin: 12px 0 0; }
+  .catalog-showcase { height: 278px; }
+}
+@media (max-width: 640px) {
+  .home-hero {
+    grid-template-columns: 1fr;
+    min-height: 0;
+    gap: 24px;
+    padding: 8px 0 24px;
+  }
+  .hero-copy h1 { font-size: 36px; margin-bottom: 14px; }
+  .hero-description { font-size: 14px; margin-bottom: 18px; }
+  .hero-description br { display: none; }
+  .hero-cta { gap: 10px; padding: 10px 14px; font-size: 14px; }
+  .catalog-showcase { height: 250px; }
+  .rental-steps {
+    justify-content: space-between;
+    gap: 12px;
+    font-size: 13px;
+  }
+  .rental-steps span { flex: 1; align-items: flex-start; gap: 6px; }
+  .rental-steps b { width: 18px; height: 18px; flex-shrink: 0; }
+}

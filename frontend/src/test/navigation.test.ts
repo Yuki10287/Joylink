@@ -27,6 +27,47 @@ beforeEach(() => {
 afterEach(() => { wrapper?.unmount(); wrapper = undefined; disposePinia(pinia); http.defaults.adapter = original })
 describe('独立布局、角色入口与顾客页面缓存', () => {
 
+ it('访客可从首页进入卡带库，并通过导航和品牌返回首页', async () => {
+  const router = createAppRouter(pinia, createMemoryHistory())
+  await router.push('/')
+  wrapper = mount(App, { global: { plugins: [pinia, router] } }); await flushPromises()
+  expect(router.currentRoute.value.name).toBe(SiteView.HOME)
+  expect(wrapper.get('h1').text()).toBe('下一段冒险，不必买下。')
+  expect(wrapper.get('.site-nav a[aria-current="page"]').text()).toBe('首页')
+  expect(wrapper.find('.rental-steps').exists()).toBe(true)
+  expect(wrapper.find('.filter-form').exists()).toBe(false)
+  expect(wrapper.get('.showcase-game').attributes('href')).toBe('/catalog')
+  await wrapper.get('.hero-cta').trigger('click'); await flushPromises()
+  expect(router.currentRoute.value.name).toBe(SiteView.CATALOG)
+  expect(wrapper.get('.site-nav a[aria-current="page"]').text()).toBe('卡带库')
+  expect(wrapper.find('.home-hero').exists()).toBe(false)
+  await wrapper.get('input[type="search"]').setValue('冒险')
+  await wrapper.get('.site-nav a[href="/"]').trigger('click'); await flushPromises()
+  expect(router.currentRoute.value.name).toBe(SiteView.HOME)
+  await wrapper.get('.showcase-game').trigger('click'); await flushPromises()
+  expect(router.currentRoute.value.name).toBe(SiteView.CATALOG)
+  expect((wrapper.get('input[type="search"]').element as HTMLInputElement).value).toBe('冒险')
+  await wrapper.get('.site-logo').trigger('click'); await flushPromises()
+  expect(router.currentRoute.value.name).toBe(SiteView.HOME)
+ })
+ it('首页封面读取失败时显示错误，并允许重新读取', async () => {
+  let fail = true
+  http.defaults.adapter = async config => {
+   if (config.url === '/api/account') return rejectResponse(config, 401, { code: ErrorCode.AUTHENTICATION_REQUIRED })
+   return fail
+    ? rejectResponse(config, 503, { code: ErrorCode.SERVICE_UNAVAILABLE, message: '展示卡带暂时无法读取' })
+    : response(config, page([game]))
+  }
+  const router = createAppRouter(pinia, createMemoryHistory())
+  await router.push('/')
+  wrapper = mount(App, { global: { plugins: [pinia, router] } }); await flushPromises()
+  expect(wrapper.get('[role="alert"]').text()).toContain('展示卡带暂时无法读取')
+  expect(wrapper.get('.hero-cta').attributes('href')).toBe('/catalog')
+  fail = false
+  await wrapper.get('[role="alert"] button').trigger('click'); await flushPromises()
+  expect(wrapper.find('[role="alert"]').exists()).toBe(false)
+  expect(wrapper.get('.showcase-caption').text()).toContain(game.name)
+ })
  it.each(['/cart?confirmation=checkout-1', '/orders', '/account', '/admin/catalog'])('访客直接访问 %s 时进入登录，不加载受限页面或业务数据', async target => {
   const paths: string[] = []
   http.defaults.adapter = async config => {
@@ -107,7 +148,7 @@ describe('独立布局、角色入口与顾客页面缓存', () => {
   const router = createAppRouter(pinia, createMemoryHistory())
   await router.push('/catalog')
   wrapper = mount(App, { global: { plugins: [pinia, router] } }); await flushPromises()
-  const addButton = wrapper.findAll('button').find(button => button.text() === '加入租赁车')!
+  const addButton = wrapper.get('button[aria-label="加入租赁车"]')
   await addButton.trigger('click'); await flushPromises()
   expect(router.currentRoute.value.name).toBe(SiteView.LOGIN)
   expect(router.currentRoute.value.query.redirect).toBe('/catalog')
@@ -323,8 +364,8 @@ describe('独立布局、角色入口与顾客页面缓存', () => {
   expect(wrapper.get('.account-link').text()).toContain('进入管理后台')
   expect(wrapper.get('.site-nav').text()).not.toContain('租赁车')
   expect(wrapper.get('.site-nav').text()).not.toContain('我的订单')
-  const rentalButton = wrapper.findAll('button').find(button => button.text() === '仅顾客可租赁')
-  expect(rentalButton?.attributes('disabled')).toBeDefined()
+  const rentalButton = wrapper.get('button[aria-label="仅顾客可租赁"]')
+  expect(rentalButton.attributes('disabled')).toBeDefined()
   await router.push('/orders')
   expect(router.currentRoute.value.name).toBe(SiteView.ADMIN)
  })
