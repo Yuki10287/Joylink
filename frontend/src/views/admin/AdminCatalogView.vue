@@ -56,7 +56,8 @@ function emptyForm() {
     coverUrl: '',
     description: '',
     languages: [] as string[],
-    playerCounts: [] as number[],
+    minPlayers: 1,
+    maxPlayers: 1,
     dailyRent: '0.00',
     deposit: '0.00',
     published: false,
@@ -97,8 +98,10 @@ const rules: FormRules = {
     },
   ],
   languages: [{ required: true, type: 'array', min: 1, message: '至少选择一种语言', trigger: 'change' }],
-  playerCounts: [
-    { required: true, type: 'array', min: 1, message: '至少选择一种游玩人数', trigger: 'change' },
+  minPlayers: [{ required: true, type: 'integer', min: 1, message: '请填写正整数人数', trigger: 'change' }],
+  maxPlayers: [
+    { required: true, type: 'integer', min: 1, message: '请填写正整数人数', trigger: 'change' },
+    { validator: (_rule, value, callback) => callback(value < draft.minPlayers ? new Error('最多人数不能小于最少人数') : undefined), trigger: 'change' },
   ],
   dailyRent: [
     {
@@ -144,7 +147,7 @@ function edit(game?: AdminGame) {
   editingId.value = game?.id ?? null
   Object.assign(
     draft,
-    game ? { ...game, languages: [...game.languages], playerCounts: [...game.playerCounts] } : emptyForm(),
+    game ? { ...game, languages: [...game.languages] } : emptyForm(),
   )
   error.value = ''
   notice.value = ''
@@ -180,7 +183,8 @@ async function save() {
       coverUrl: draft.coverUrl,
       description: draft.description.trim(),
       languages: draft.languages,
-      playerCounts: draft.playerCounts,
+      minPlayers: draft.minPlayers,
+      maxPlayers: draft.maxPlayers,
       dailyRent: draft.dailyRent,
       deposit: draft.deposit,
       published: draft.published,
@@ -345,16 +349,12 @@ onMounted(load)
                 label="日语"
                 value="ja-JP" /></ElSelect
           ></ElFormItem>
-          <ElFormItem label="游玩人数" prop="playerCounts"
-            ><ElSelect v-model="draft.playerCounts" multiple
-              ><ElOption
-                v-for="count in [
-                  ...new Set([...Array.from({ length: 8 }, (_, i) => i + 1), ...draft.playerCounts]),
-                ]"
-                :key="count"
-                :label="`${count} 人`"
-                :value="count" /></ElSelect
-          ></ElFormItem>
+          <ElFormItem label="最少同机人数" prop="minPlayers">
+            <ElInputNumber v-model="draft.minPlayers" :min="1" :max="2147483647" :precision="0" />
+          </ElFormItem>
+          <ElFormItem label="最多同机人数" prop="maxPlayers">
+            <ElInputNumber v-model="draft.maxPlayers" :min="1" :max="2147483647" :precision="0" />
+          </ElFormItem>
           <ElFormItem label="日租金（元）" prop="dailyRent"
             ><ElInput v-model="draft.dailyRent" inputmode="decimal"
           /></ElFormItem>

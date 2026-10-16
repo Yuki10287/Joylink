@@ -18,7 +18,7 @@ info:
     406 无法满足 Accept 时允许空响应体；不使用 204。
 
     '
-  version: '1.1'
+  version: '1.2'
 servers:
 - url: http://localhost:8080
   description: Generated server url
@@ -1188,19 +1188,21 @@ paths:
             description: 可重复传入语言代码，匹配任一语言；省略或空数组表示不限。
       - name: playerRanges
         in: query
-        description: 按完整人数规格匹配任一选项，忽略存储顺序；省略或空数组表示不限。SINGLE=1人，ONE_TO_TWO=1至2人，ONE_TO_FOUR=1至4人，ONE_TO_EIGHT=1至8人。
+        description: 按最少和最多同机游玩人数同时匹配任一规格；省略或空数组表示不限。SINGLE=1人，ONE_TO_TWO=1至2人，ONE_TO_FOUR=1至4人，ONE_TO_EIGHT=1至8人，TWO=2人，TWO_TO_EIGHT=2至8人。
         required: false
         schema:
           type: array
-          description: 按完整人数规格匹配任一选项，忽略存储顺序；省略或空数组表示不限。SINGLE=1人，ONE_TO_TWO=1至2人，ONE_TO_FOUR=1至4人，ONE_TO_EIGHT=1至8人。
+          description: 按最少和最多同机游玩人数同时匹配任一规格；省略或空数组表示不限。SINGLE=1人，ONE_TO_TWO=1至2人，ONE_TO_FOUR=1至4人，ONE_TO_EIGHT=1至8人，TWO=2人，TWO_TO_EIGHT=2至8人。
           items:
             type: string
-            description: 按完整人数规格匹配任一选项，忽略存储顺序；省略或空数组表示不限。SINGLE=1人，ONE_TO_TWO=1至2人，ONE_TO_FOUR=1至4人，ONE_TO_EIGHT=1至8人。
+            description: 按最少和最多同机游玩人数同时匹配任一规格；省略或空数组表示不限。SINGLE=1人，ONE_TO_TWO=1至2人，ONE_TO_FOUR=1至4人，ONE_TO_EIGHT=1至8人，TWO=2人，TWO_TO_EIGHT=2至8人。
             enum:
             - SINGLE
             - ONE_TO_TWO
             - ONE_TO_FOUR
             - ONE_TO_EIGHT
+            - TWO
+            - TWO_TO_EIGHT
       - name: available
         in: query
         required: false
@@ -1507,19 +1509,21 @@ paths:
             description: 可重复传入语言代码，匹配任一语言；省略或空数组表示不限。
       - name: playerRanges
         in: query
-        description: 按完整人数规格匹配任一选项，忽略存储顺序；省略或空数组表示不限。SINGLE=1人，ONE_TO_TWO=1至2人，ONE_TO_FOUR=1至4人，ONE_TO_EIGHT=1至8人。
+        description: 按最少和最多同机游玩人数同时匹配任一规格；省略或空数组表示不限。SINGLE=1人，ONE_TO_TWO=1至2人，ONE_TO_FOUR=1至4人，ONE_TO_EIGHT=1至8人，TWO=2人，TWO_TO_EIGHT=2至8人。
         required: false
         schema:
           type: array
-          description: 按完整人数规格匹配任一选项，忽略存储顺序；省略或空数组表示不限。SINGLE=1人，ONE_TO_TWO=1至2人，ONE_TO_FOUR=1至4人，ONE_TO_EIGHT=1至8人。
+          description: 按最少和最多同机游玩人数同时匹配任一规格；省略或空数组表示不限。SINGLE=1人，ONE_TO_TWO=1至2人，ONE_TO_FOUR=1至4人，ONE_TO_EIGHT=1至8人，TWO=2人，TWO_TO_EIGHT=2至8人。
           items:
             type: string
-            description: 按完整人数规格匹配任一选项，忽略存储顺序；省略或空数组表示不限。SINGLE=1人，ONE_TO_TWO=1至2人，ONE_TO_FOUR=1至4人，ONE_TO_EIGHT=1至8人。
+            description: 按最少和最多同机游玩人数同时匹配任一规格；省略或空数组表示不限。SINGLE=1人，ONE_TO_TWO=1至2人，ONE_TO_FOUR=1至4人，ONE_TO_EIGHT=1至8人，TWO=2人，TWO_TO_EIGHT=2至8人。
             enum:
             - SINGLE
             - ONE_TO_TWO
             - ONE_TO_FOUR
             - ONE_TO_EIGHT
+            - TWO
+            - TWO_TO_EIGHT
       - name: available
         in: query
         required: false
@@ -2198,12 +2202,14 @@ components:
             type: string
             minLength: 1
           minItems: 1
-        playerCounts:
-          type: array
-          items:
-            type: integer
-            format: int32
-          minItems: 1
+        minPlayers:
+          type: integer
+          format: int32
+          description: 同机游玩的最少人数，不能大于最多人数。
+        maxPlayers:
+          type: integer
+          format: int32
+          description: 同机游玩的最多人数；与最少人数相同时表示固定人数。
         dailyRent:
           type: number
           minimum: 0
@@ -2219,8 +2225,9 @@ components:
       - deposit
       - description
       - languages
+      - maxPlayers
+      - minPlayers
       - name
-      - playerCounts
       - published
     ApiResponseGameView:
       type: object
@@ -2262,11 +2269,12 @@ components:
           type: array
           items:
             type: string
-        playerCounts:
-          type: array
-          items:
-            type: integer
-            format: int32
+        minPlayers:
+          type: integer
+          format: int32
+        maxPlayers:
+          type: integer
+          format: int32
         dailyRent:
           type: string
           example: '2.50'
@@ -2294,9 +2302,10 @@ components:
       - description
       - id
       - languages
+      - maxPlayers
+      - minPlayers
       - name
       - occupiedStock
-      - playerCounts
       - published
       - totalStock
     StockRequest:
@@ -3001,12 +3010,14 @@ components:
             type: string
             minLength: 1
           minItems: 1
-        playerCounts:
-          type: array
-          items:
-            type: integer
-            format: int32
-          minItems: 1
+        minPlayers:
+          type: integer
+          format: int32
+          description: 同机游玩的最少人数，不能大于最多人数。
+        maxPlayers:
+          type: integer
+          format: int32
+          description: 同机游玩的最多人数；与最少人数相同时表示固定人数。
         dailyRent:
           type: number
           minimum: 0
@@ -3026,8 +3037,9 @@ components:
       - deposit
       - description
       - languages
+      - maxPlayers
+      - minPlayers
       - name
-      - playerCounts
       - published
       - totalStock
     ApiResponseCoverView:
@@ -3157,11 +3169,12 @@ components:
           type: array
           items:
             type: string
-        playerCounts:
-          type: array
-          items:
-            type: integer
-            format: int32
+        minPlayers:
+          type: integer
+          format: int32
+        maxPlayers:
+          type: integer
+          format: int32
         dailyRent:
           type: string
           example: '2.50'
@@ -3183,8 +3196,9 @@ components:
       - description
       - id
       - languages
+      - maxPlayers
+      - minPlayers
       - name
-      - playerCounts
       - published
     ApiResponsePublicGameView:
       type: object

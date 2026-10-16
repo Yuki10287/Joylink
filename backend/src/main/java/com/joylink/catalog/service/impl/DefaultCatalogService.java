@@ -207,7 +207,8 @@ public class DefaultCatalogService implements CatalogService {
         game.setCoverUrl(request.getCoverUrl());
         game.setDescription(request.getDescription().strip());
         game.setLanguages(List.copyOf(request.getLanguages()));
-        game.setPlayerCounts(List.copyOf(request.getPlayerCounts()));
+        game.setMinPlayers(request.getMinPlayers());
+        game.setMaxPlayers(request.getMaxPlayers());
         game.setDailyRent(request.getDailyRent());
         game.setDeposit(request.getDeposit());
         game.setPublished(request.getPublished());

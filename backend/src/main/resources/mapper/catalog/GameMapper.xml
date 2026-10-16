@@ -25,7 +25,7 @@
 
     <!-- 联表取得分类名称，并集中处理 JSON 成员筛选和库存列间比较；分页由插件追加。 -->
     <select id="selectCatalogPage" resultMap="gameWithCategory">
-        SELECT g.id, g.category_id, g.name, g.cover_url, g.description, g.languages, g.player_counts,
+        SELECT g.id, g.category_id, g.name, g.cover_url, g.description, g.languages, g.min_players, g.max_players,
                g.daily_rent, g.deposit, g.total_stock, g.occupied_stock, g.published,
                c.name AS category_name
         FROM game g JOIN category c ON c.id = g.category_id
@@ -49,8 +49,7 @@
             <if test="!query.playerRanges.isEmpty()">
                 AND
                 <foreach collection="query.playerRanges" item="range" open="(" close=")" separator=" OR ">
-                    (JSON_LENGTH(g.player_counts) = JSON_LENGTH(#{range.playerCountsJson})
-                    AND JSON_CONTAINS(g.player_counts, #{range.playerCountsJson}))
+                    (g.min_players = #{range.minPlayers} AND g.max_players = #{range.maxPlayers})
                 </foreach>
             </if>
             <if test="query.available != null">

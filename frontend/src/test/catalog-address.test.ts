@@ -2,7 +2,7 @@ import { afterEach, beforeEach, expect, it } from 'vitest'
 import { createPinia, disposePinia, setActivePinia, type Pinia } from 'pinia'
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import { defineComponent } from 'vue'
-import { ElUpload } from 'element-plus'
+import { ElInputNumber, ElUpload } from 'element-plus'
 import { http } from '../api/http'
 import { uploadCover } from '../api/admin-catalog'
 import { useSessionStore } from '../stores/session'
@@ -137,6 +137,16 @@ it('管理员编辑游戏使用上传后的封面，简介为空不提交，保�
   textarea.dispatchEvent(new Event('input', { bubbles: true }))
   const upload = wrapper.getComponent(ElUpload).props('httpRequest')!
   await upload({ file: new File(['image'], 'cover.png') } as Parameters<typeof upload>[0])
+  const playerFields = wrapper.findAllComponents(ElInputNumber).slice(0, 2)
+  playerFields[0]!.vm.$emit('update:modelValue', 2)
+  playerFields[1]!.vm.$emit('update:modelValue', 1)
+  await flushPromises()
+  save().click()
+  await flushPromises()
+  expect(writes).toHaveLength(0)
+  await expect.poll(() => document.body.textContent).toContain('最多人数不能小于最少人数')
+  playerFields[1]!.vm.$emit('update:modelValue', 8)
+  await flushPromises()
   save().click()
   await flushPromises()
   expect(writes).toEqual([
@@ -146,7 +156,8 @@ it('管理员编辑游戏使用上传后的封面，简介为空不提交，保�
       coverUrl: '/media/covers/new.png',
       description: '更新后的简介',
       languages: game.languages,
-      playerCounts: game.playerCounts,
+      minPlayers: 2,
+      maxPlayers: 8,
       dailyRent: game.dailyRent,
       deposit: game.deposit,
       published: game.published,

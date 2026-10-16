@@ -1,6 +1,8 @@
 package com.joylink.catalog.dto;
 
 import io.swagger.v3.oas.annotations.media.Schema;
+import com.fasterxml.jackson.annotation.JsonIgnore;
+import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.NotBlank;
@@ -41,9 +43,21 @@ public class GameRequest {
     @UniqueElements(message = "语言不能重复")
     private List<@NotBlank(message = "语言不能为空") String> languages;
 
-    @NotEmpty(message = "至少填写一种游玩人数")
-    @UniqueElements(message = "游玩人数不能重复")
-    private List<@NotNull(message = "游玩人数不能为空") @Positive(message = "游玩人数必须为正整数") Integer> playerCounts;
+    @NotNull(message = "请填写最少游玩人数")
+    @Positive(message = "最少游玩人数必须为正整数")
+    @Schema(description = "同机游玩的最少人数，不能大于最多人数。")
+    private Integer minPlayers;
+
+    @NotNull(message = "请填写最多游玩人数")
+    @Positive(message = "最多游玩人数必须为正整数")
+    @Schema(description = "同机游玩的最多人数；与最少人数相同时表示固定人数。")
+    private Integer maxPlayers;
+
+    @JsonIgnore
+    @AssertTrue(message = "最多游玩人数不能小于最少游玩人数")
+    public boolean isPlayerRangeValid() {
+        return minPlayers == null || maxPlayers == null || minPlayers <= maxPlayers;
+    }
 
     @NotNull(message = "请填写日租金")
     @DecimalMin(value = "0", message = "日租金不能为负数")

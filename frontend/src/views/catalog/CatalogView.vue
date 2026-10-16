@@ -102,14 +102,7 @@ function cardLanguage(languages: string[]) {
   const chinese = ['zh-CN', 'zh-TW'].find(code => languages.includes(code))
   return chinese ? formatLanguages([chinese]) : formatLanguages(languages, 1)
 }
-function cardPlayers(game: Game) {
-  const counts = [...game.playerCounts].sort((a, b) => a - b)
-  if (!counts.length) return '人数待补充'
-  const consecutive = counts.length > 1 && counts.every(
-    (count, index) => index === 0 || count === counts[index - 1]! + 1,
-  )
-  return `${consecutive ? `${counts[0]}–${counts.at(-1)}` : counts.join('、')} 人`
-}
+
 async function addToCart(game: Game) {
   await session.ensureLoaded()
   if (!session.currentUser) {
@@ -287,7 +280,7 @@ async function addToCart(game: Game) {
           </h3>
           <p class="game-facts">
             <span :title="formatLanguages(game.languages)">{{ cardLanguage(game.languages) }}</span>
-            <span :title="formatPlayers(game)">{{ cardPlayers(game) }}</span>
+            <span>{{ formatPlayers(game) }}</span>
           </p>
           <div class="card-actions">
             <div class="card-pricing">

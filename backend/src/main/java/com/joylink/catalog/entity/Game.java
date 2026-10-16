@@ -29,8 +29,9 @@ public class Game {
     @TableField(typeHandler = JacksonTypeHandler.class)
     private List<String> languages;
 
-    @TableField(typeHandler = JacksonTypeHandler.class)
-    private List<Integer> playerCounts;
+    private Integer minPlayers;
+
+    private Integer maxPlayers;
 
     private BigDecimal dailyRent;
 

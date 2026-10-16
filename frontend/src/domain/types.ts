@@ -11,7 +11,7 @@ export interface ProfileInput { nickname: string; email: string }
 export interface PasswordInput { currentPassword: string; newPassword: string }
 export interface Category { id: Id; name: string; enabled: boolean }
 export interface Game {
- id: Id; categoryId: Id; categoryName: string; name: string; languages: string[]; playerCounts: number[];
+ id: Id; categoryId: Id; categoryName: string; name: string; languages: string[]; minPlayers: number; maxPlayers: number;
  coverUrl: string; description: string;
  dailyRent: Money; deposit: Money; availableStock: number; published: boolean;
 }

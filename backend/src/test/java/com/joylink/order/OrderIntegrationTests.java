@@ -753,7 +753,8 @@ class OrderIntegrationTests {
         game.setCategoryId(category.getId());
         game.setName("订单测试游戏");
         game.setLanguages(List.of("中文"));
-        game.setPlayerCounts(List.of(1));
+        game.setMinPlayers(1);
+        game.setMaxPlayers(1);
         game.setDailyRent(new BigDecimal("2.00"));
         game.setDeposit(new BigDecimal("30.00"));
         game.setPublished(true);

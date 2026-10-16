@@ -8,14 +8,14 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import java.math.BigDecimal;
 import java.util.List;
 
-@Schema(requiredProperties = {"id", "categoryId", "categoryName", "name", "coverUrl", "description", "languages", "playerCounts",
+@Schema(requiredProperties = {"id", "categoryId", "categoryName", "name", "coverUrl", "description", "languages", "minPlayers", "maxPlayers",
         "dailyRent", "deposit", "totalStock", "occupiedStock", "availableStock", "published"})
 public record GameView(
         @Schema(type = "string", pattern = "^[0-9]+$")
         @JsonSerialize(using = ToStringSerializer.class) Long id,
         @Schema(type = "string", pattern = "^[0-9]+$")
         @JsonSerialize(using = ToStringSerializer.class) Long categoryId,
-        String categoryName, String name, String coverUrl, String description, List<String> languages, List<Integer> playerCounts,
+        String categoryName, String name, String coverUrl, String description, List<String> languages, int minPlayers, int maxPlayers,
         @Schema(type = "string", example = "2.50")
         @JsonSerialize(using = MoneySerializer.class) BigDecimal dailyRent,
         @Schema(type = "string", example = "80.00")
@@ -24,7 +24,7 @@ public record GameView(
     public static GameView from(Game game, String categoryName) {
         return new GameView(game.getId(), game.getCategoryId(), categoryName, game.getName(),
                 game.getCoverUrl(), game.getDescription(),
-                List.copyOf(game.getLanguages()), List.copyOf(game.getPlayerCounts()),
+                List.copyOf(game.getLanguages()), game.getMinPlayers(), game.getMaxPlayers(),
                 game.getDailyRent(), game.getDeposit(), game.getTotalStock(), game.getOccupiedStock(),
                 game.getTotalStock() - game.getOccupiedStock(), game.getPublished());
     }

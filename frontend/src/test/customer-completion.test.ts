@@ -169,7 +169,7 @@ it('分类、语言和人数复选按重复参数查询，无库存卡带保持�
   expect(query.getAll('languages')).toEqual(['zh-CN', 'en-US'])
   expect(query.getAll('playerRanges')).toEqual(['SINGLE', 'ONE_TO_TWO'])
   expect(wrapper.get('.filter-toggle').attributes('aria-expanded')).toBe('true')
-  expect(wrapper.findAll('[aria-label="支持人数"] button').map(label => label.text())).toEqual(['1 人', '1–2 人', '1–4 人', '1–8 人'])
+  expect(wrapper.findAll('[aria-label="支持人数"] button').map(label => label.text())).toEqual(['1 人', '1–2 人', '1–4 人', '1–8 人', '2 人', '2–8 人'])
   expect(wrapper.findAll('.filter-choice[aria-pressed="true"]')).toHaveLength(6)
   expect(wrapper.find('.filter-options input').exists()).toBe(false)
   expect(wrapper.find('input[type="number"]').exists()).toBe(false)
@@ -335,25 +335,26 @@ it.each(['.game-cover-button', '.game-title-button'])('精简列表通过 %s 打
   expect(card.text()).not.toContain(game.description)
   expect(card.get('.card-deposit').text()).toBe('押金 ¥100.00')
   expect(card.get('.game-facts').text()).toContain('简体中文')
-  expect(card.get('.game-facts').text()).toContain('1、2、4 人')
+  expect(card.get('.game-facts').text()).toContain('1–4 人')
   await card.get(entry).trigger('click')
   await flushPromises()
   expect(paths).toContain('/api/games/' + game.id)
   const detail = document.querySelector('.game-detail-dialog')!
   expect(detail.textContent).toContain(latestGame.description)
   expect(detail.textContent).toContain('支持人数')
+  expect(detail.textContent).toContain('1–4 人')
   expect(detail.textContent).toContain('可租库存5')
   expect(detail.textContent).toContain('押金¥100.00')
   expect(detail.textContent).toContain('简体中文')
 })
 
-it('目录优先显示已有中文语言，人数摘要不补出缺失人数或未知资料', async () => {
+it('目录优先显示已有中文语言，并按最少和最多人数显示范围或固定人数', async () => {
   const games = [
-    { ...game, id: '1', languages: ['en-US', 'zh-CN'], playerCounts: [4, 1, 3, 2] },
-    { ...game, id: '2', languages: ['zh-TW'], playerCounts: [1, 4] },
-    { ...game, id: '3', languages: ['en-US'], playerCounts: [2] },
-    { ...game, id: '4', languages: [], playerCounts: [] },
-    { ...game, id: '5', languages: ['zh-CN'], playerCounts: [2, 1] },
+    { ...game, id: '1', languages: ['en-US', 'zh-CN'], minPlayers: 1, maxPlayers: 4 },
+    { ...game, id: '2', languages: ['zh-TW'], minPlayers: 2, maxPlayers: 8 },
+    { ...game, id: '3', languages: ['en-US'], minPlayers: 2, maxPlayers: 2 },
+    { ...game, id: '4', languages: [], minPlayers: 1, maxPlayers: 1 },
+    { ...game, id: '5', languages: ['zh-CN'], minPlayers: 1, maxPlayers: 2 },
   ]
   http.defaults.adapter = async config => response(
     config,
@@ -368,9 +369,9 @@ it('目录优先显示已有中文语言，人数摘要不补出缺失人数或�
   await flushPromises()
   expect(wrapper.findAll('.game-facts').map(facts => facts.text())).toEqual([
     '简体中文1–4 人',
-    '繁体中文1、4 人',
+    '繁体中文2–8 人',
     '英语2 人',
-    '语言信息待补充人数待补充',
+    '语言信息待补充1 人',
     '简体中文1–2 人',
   ])
 })

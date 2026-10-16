@@ -128,7 +128,8 @@ class PersistenceIntegrationTests {
         var second = game(category);
         first.setDailyRent(new BigDecimal("9999999999.99"));
         first.setLanguages(List.of("zh-CN", "en-US"));
-        first.setPlayerCounts(List.of(1, 4, 12));
+        first.setMinPlayers(1);
+        first.setMaxPlayers(12);
         assertThat(games.updateById(first)).isEqualTo(1);
         assertThat(games.selectById(first.getId())).usingRecursiveComparison().isEqualTo(first);
         var page = games.selectPage(new Page<>(2, 1), Wrappers.<Game>lambdaQuery()
@@ -140,6 +141,8 @@ class PersistenceIntegrationTests {
         rejectsCheck("UPDATE game SET daily_rent = -1 WHERE id = ?", first.getId());
         rejectsCheck("UPDATE game SET published = 2 WHERE id = ?", first.getId());
         rejectsCheck("UPDATE game SET languages = JSON_OBJECT() WHERE id = ?", first.getId());
+        rejectsCheck("UPDATE game SET min_players = 0 WHERE id = ?", first.getId());
+        rejectsCheck("UPDATE game SET max_players = min_players - 1 WHERE id = ?", first.getId());
         assertThat(jdbc.update("UPDATE game SET total_stock = total_stock WHERE id = ?", first.getId())).isEqualTo(1);
     }
 
@@ -410,7 +413,8 @@ class PersistenceIntegrationTests {
         game.setCategoryId(category.getId());
         game.setName("测试游戏");
         game.setLanguages(List.of("zh-CN"));
-        game.setPlayerCounts(List.of(1, 2));
+        game.setMinPlayers(1);
+        game.setMaxPlayers(2);
         game.setDailyRent(new BigDecimal("12.34"));
         game.setDeposit(new BigDecimal("100.00"));
         game.setTotalStock(3);

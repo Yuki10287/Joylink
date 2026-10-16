@@ -1,4 +1,4 @@
--- AI 辅助：按 docs/design/database-transactions.md 1.2 的 12 表模型编写。
+-- AI 辅助：按 docs/design/database-transactions.md 1.4 的 12 表模型编写。
 -- 仅用于全新数据库；不迁移、覆盖或清空旧 16 表数据，不预置凭据。
 -- 已有同名表时 CREATE TABLE 失败，避免 IF NOT EXISTS 掩盖模型不兼容。
 -- MySQL 8.0.16+，InnoDB；业务连接和本脚本统一使用 UTC。
@@ -57,7 +57,8 @@ CREATE TABLE game (
   cover_url VARCHAR(2048) NOT NULL DEFAULT '',
   description VARCHAR(2000) NOT NULL DEFAULT '',
   languages JSON NOT NULL,
-  player_counts JSON NOT NULL,
+  min_players INT NOT NULL,
+  max_players INT NOT NULL,
   daily_rent DECIMAL(12,2) NOT NULL,
   deposit DECIMAL(12,2) NOT NULL,
   total_stock INT NOT NULL,
@@ -67,7 +68,7 @@ CREATE TABLE game (
   KEY ix_game_category_published (category_id, published, id),
   CONSTRAINT fk_game_category FOREIGN KEY (category_id) REFERENCES category (id),
   CONSTRAINT ck_game_languages CHECK (JSON_TYPE(languages) = 'ARRAY'),
-  CONSTRAINT ck_game_players CHECK (JSON_TYPE(player_counts) = 'ARRAY'),
+  CONSTRAINT ck_game_players CHECK (min_players >= 1 AND max_players >= min_players),
   CONSTRAINT ck_game_prices CHECK (daily_rent >= 0 AND deposit >= 0),
   CONSTRAINT ck_game_stock CHECK (0 <= occupied_stock AND occupied_stock <= total_stock),
   CONSTRAINT ck_game_published CHECK (published IN (0, 1))

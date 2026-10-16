@@ -194,24 +194,30 @@ class CatalogIntegrationTests {
         long otherCategory = category(true);
         var request = input(firstCategory, 2, true);
         request.setLanguages(List.of("zh-CN"));
-        request.setPlayerCounts(List.of(2, 1));
+        request.setMinPlayers(1);
+        request.setMaxPlayers(2);
         var twoPlayers = catalog.createGame(actorId, request);
         request.setCategoryId(secondCategory);
         request.setLanguages(List.of("ja-JP"));
-        request.setPlayerCounts(List.of(4, 1, 3, 2));
+        request.setMinPlayers(1);
+        request.setMaxPlayers(4);
         request.setDeposit(new BigDecimal("20.00"));
         var fourPlayers = catalog.createGame(actorId, request);
         request.setCategoryId(firstCategory);
         request.setLanguages(List.of("zh-CN"));
-        request.setPlayerCounts(List.of(1));
+        request.setMinPlayers(1);
+        request.setMaxPlayers(1);
         var singlePlayer = catalog.createGame(actorId, request);
-        request.setPlayerCounts(List.of(1, 2, 3, 4, 5, 6, 7, 8));
+        request.setMinPlayers(1);
+        request.setMaxPlayers(8);
         var eightPlayers = catalog.createGame(actorId, request);
-        request.setPlayerCounts(List.of(1, 4));
-        catalog.createGame(actorId, request);
-        request.setPlayerCounts(List.of(1, 2, 4, 8));
-        catalog.createGame(actorId, request);
-        request.setPlayerCounts(List.of(1, 2));
+        request.setMinPlayers(2);
+        request.setMaxPlayers(2);
+        var exactlyTwoPlayers = catalog.createGame(actorId, request);
+        request.setMaxPlayers(8);
+        var twoToEightPlayers = catalog.createGame(actorId, request);
+        request.setMinPlayers(1);
+        request.setMaxPlayers(2);
         request.setLanguages(List.of("fr-FR"));
         catalog.createGame(actorId, request);
         request.setLanguages(List.of("zh-CN"));
@@ -239,7 +245,9 @@ class CatalogIntegrationTests {
                 CatalogPlayerRange.SINGLE, singlePlayer,
                 CatalogPlayerRange.ONE_TO_TWO, twoPlayers,
                 CatalogPlayerRange.ONE_TO_FOUR, fourPlayers,
-                CatalogPlayerRange.ONE_TO_EIGHT, eightPlayers);
+                CatalogPlayerRange.ONE_TO_EIGHT, eightPlayers,
+                CatalogPlayerRange.TWO, exactlyTwoPlayers,
+                CatalogPlayerRange.TWO_TO_EIGHT, twoToEightPlayers);
         for (var entry : rangeMatches.entrySet()) {
             mvc.perform(get("/api/games")
                             .param("categoryIds", Long.toString(firstCategory), Long.toString(secondCategory))
@@ -273,7 +281,7 @@ class CatalogIntegrationTests {
             assertThat(parameter.at("/schema/items/type").asText()).isEqualTo("string");
             if (name.equals("playerRanges")) {
                 assertThat(json.convertValue(parameter.at("/schema/items/enum"), String[].class))
-                        .containsExactly("SINGLE", "ONE_TO_TWO", "ONE_TO_FOUR", "ONE_TO_EIGHT");
+                        .containsExactly("SINGLE", "ONE_TO_TWO", "ONE_TO_FOUR", "ONE_TO_EIGHT", "TWO", "TWO_TO_EIGHT");
             }
         }
     }
@@ -294,7 +302,9 @@ class CatalogIntegrationTests {
                 .andExpect(jsonPath("$.data.list[0].categoryId").value(Long.toString(category)))
                 .andExpect(jsonPath("$.data.list[0].categoryName").value("目录测试分类"))
                 .andExpect(jsonPath("$.data.list[0].languages").value(org.hamcrest.Matchers.contains("中文", "English")))
-                .andExpect(jsonPath("$.data.list[0].playerCounts").value(org.hamcrest.Matchers.contains(1, 2)))
+                .andExpect(jsonPath("$.data.list[0].minPlayers").value(1))
+                .andExpect(jsonPath("$.data.list[0].maxPlayers").value(2))
+                .andExpect(jsonPath("$.data.list[0].playerCounts").doesNotExist())
                 .andExpect(jsonPath("$.data.list[0].dailyRent").value("2.50"))
                 .andExpect(jsonPath("$.data.list[0].deposit").value("80.00"))
                 .andExpect(jsonPath("$.data.list[0].availableStock").value(2))
@@ -394,30 +404,66 @@ class CatalogIntegrationTests {
     }
 
     @Test
+    void playerRangesValidateBothBoundsAndRoundTripInPublicAndAdminViews() throws Exception {
+        var request = input(category(true), 2, true);
+        request.setMinPlayers(2);
+        request.setMaxPlayers(8);
+        var created = write(post("/api/admin/games").session(admin), request)
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.data.minPlayers").value(2))
+                .andExpect(jsonPath("$.data.maxPlayers").value(8))
+                .andExpect(jsonPath("$.data.playerCounts").doesNotExist()).andReturn();
+        String id = json.readTree(created.getResponse().getContentAsString()).at("/data/id").asText();
+        mvc.perform(get("/api/games/" + id)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.minPlayers").value(2))
+                .andExpect(jsonPath("$.data.maxPlayers").value(8));
+        request.setMaxPlayers(2);
+        write(put("/api/admin/games/" + id).session(admin), request)
+                .andExpect(status().isOk()).andExpect(jsonPath("$.data.maxPlayers").value(2));
+        mvc.perform(get("/api/admin/games/" + id).session(admin)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.minPlayers").value(2))
+                .andExpect(jsonPath("$.data.maxPlayers").value(2));
+        for (String field : List.of("minPlayers", "maxPlayers")) {
+            var body = json.valueToTree(request);
+            ((com.fasterxml.jackson.databind.node.ObjectNode) body).remove(field);
+            write(post("/api/admin/games").session(admin), body).andExpect(status().isBadRequest());
+            ((com.fasterxml.jackson.databind.node.ObjectNode) body).put(field, 0);
+            write(post("/api/admin/games").session(admin), body).andExpect(status().isBadRequest());
+        }
+        request.setMinPlayers(3);
+        write(put("/api/admin/games/" + id).session(admin), request)
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("VALIDATION_FAILED"));
+        useAdmin();
+        assertThatThrownBy(() -> catalog.createGame(actorId, request)).isInstanceOf(ConstraintViolationException.class);
+    }
+
+    @Test
     void validationRejectsInvalidMoneyCollectionsAndPagination() throws Exception {
         long category = category(true);
         var input = input(category, 2, true);
         input.setDailyRent(new BigDecimal("1.234"));
         input.setDeposit(new BigDecimal("-1"));
         input.setLanguages(List.of("中文", "中文"));
-        input.setPlayerCounts(List.of(0));
+        input.setMinPlayers(0);
+        input.setMaxPlayers(0);
         write(post("/api/admin/games").session(admin), input).andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"))
-                .andExpect(jsonPath("$.errors.length()").value(4));
+                .andExpect(jsonPath("$.errors.length()").value(5));
         input.setDailyRent(new BigDecimal("10000000000"));
         var invalid = input;
         useAdmin();
         assertThatThrownBy(() -> catalog.createGame(actorId, invalid)).isInstanceOf(ConstraintViolationException.class);
         input = input(category, 2, true);
         input.setLanguages(List.of());
-        input.setPlayerCounts(List.of(1, 1));
+        input.setMinPlayers(1);
+        input.setMaxPlayers(1);
         write(post("/api/admin/games").session(admin), input).andExpect(status().isBadRequest());
         write(put("/api/admin/games/1/stock").session(admin), Map.of("totalStock", -1))
                 .andExpect(status().isBadRequest());
         write(put("/api/admin/games/1/stock").session(admin), Map.of("totalStock", 1.5))
                 .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("INVALID_REQUEST"));
         var fractionalPlayers = json.valueToTree(input(category, 2, true));
-        ((com.fasterxml.jackson.databind.node.ObjectNode) fractionalPlayers).putArray("playerCounts").add(1.5);
+        ((com.fasterxml.jackson.databind.node.ObjectNode) fractionalPlayers).put("minPlayers", 1.5);
         write(post("/api/admin/games").session(admin), fractionalPlayers)
                 .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("INVALID_REQUEST"));
         mvc.perform(get("/api/games").param("page", "0").param("pageSize", "101"))
@@ -881,7 +927,8 @@ class CatalogIntegrationTests {
         input.setCoverUrl("/media/covers/zelda-tears-of-the-kingdom.jpg");
         input.setDescription("用于目录接口测试的游戏简介。");
         input.setLanguages(List.of("中文", "English"));
-        input.setPlayerCounts(List.of(1, 2));
+        input.setMinPlayers(1);
+        input.setMaxPlayers(2);
         input.setDailyRent(new BigDecimal("2.50"));
         input.setDeposit(new BigDecimal("80.00"));
         input.setPublished(published);

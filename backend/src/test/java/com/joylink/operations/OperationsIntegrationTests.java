@@ -324,7 +324,8 @@ class OperationsIntegrationTests {
         game.setCategoryId(category.getId());
         game.setName(name);
         game.setLanguages(List.of("中文"));
-        game.setPlayerCounts(List.of(1));
+        game.setMinPlayers(1);
+        game.setMaxPlayers(1);
         game.setDailyRent(new BigDecimal(rent));
         game.setDeposit(new BigDecimal(deposit));
         game.setPublished(true);

@@ -1,5 +1,7 @@
 # JoyLink 后端
 
+**版本：** 1.0 · **更新日期：** 2026-10-17
+
 后端已实现认证与账户、地址、目录与库存、租赁车与订单、发货通知、运营统计和操作记录查询。订单覆盖建单预占、模拟支付/退款、取消、发货、收货与整单归还；邮件接入使用 HTTP API，仅管理员核实和手动重试。顾客端主要流程及管理端订单、目录库存、分类、邮件历史、统计和日志页面已接入现有 API；后端验证不等于前后端完整验收。
 
 业务依据为 [SRS](../docs/requirements/srs.md)和[验收场景](../docs/requirements/acceptance.md)，技术与事务依据为[系统架构](../docs/design/system-architecture.md)、[数据库设计](../docs/design/database-transactions.md)及[编码约束](../docs/reviews/coding-constraints.md)。
@@ -13,7 +15,7 @@ HTTP 接口文档由 Springdoc 根据 Controller、DTO、校验约束及必要�
 
 仓库只保留从 Springdoc 导出的 [OpenAPI YAML](../docs/generated/openapi.yaml)，不另存 JSON 文件。接口变更随代码更新并重新导出；对框架不能推断的字段格式、权限或错误响应，补充必要注解并核对生成结果。
 
-当前 API 契约版本为 1.1，包含默认地址和公开封面上传、读取的约定；它与 SRS 1.2、数据库设计 1.3 的文档版本分别维护。游戏新增与修改均要求封面和简介，`GameRequest` 与继承它的 `CreateGameRequest` 的简介 Schema 应为 `minLength: 1`、`maxLength: 2000` 且列入 `required`；全空白仍由 `@NotBlank` 拒绝。修正生成文档须先改 DTO 来源，不能只手改 YAML。
+当前 API 契约版本为 1.2，游戏资料用 `minPlayers` / `maxPlayers` 替代 `playerCounts`，目录支持多选筛选和排序；契约与需求、数据库设计的文档版本分别维护。游戏新增与修改均要求封面和简介，`GameRequest` 与继承它的 `CreateGameRequest` 的简介 Schema 应为 `minLength: 1`、`maxLength: 2000` 且列入 `required`；全空白仍由 `@NotBlank` 拒绝。修正生成文档须先改 DTO 来源，不能只手改 YAML。
 
 后端在本机 `8080` 启动后，从仓库根目录导出；此命令使用 Python 3 和 PyYAML，将 JSON 临时文件放在 `/tmp`，仓库仍只保留 YAML：
 
@@ -83,7 +85,7 @@ Hikari 默认隔离级别为 `READ COMMITTED`；统计用例须显式开启 `REP
 
 - 金额使用 `BigDecimal`，时间用 `LocalDateTime` 对应 UTC `DATETIME(6)`；不增加可租量、应付总额、逾期天数等派生列。
 - 状态、角色和结果采用普通枚举，MyBatis 默认 `EnumTypeHandler` 和 Jackson 按枚举名称映射字符串，不保存 ordinal，也不重复声明同名 `code` 属性。枚举名称是数据库和 JSON 契约，重命名须同步处理已有数据与调用方。日志操作及对象类型随实际业务用例补充，包含订单状态事件、地址和目录管理，以及邮件提交、核实和重试记录。
-- `Game.languages/playerCounts` 使用类型化 List，确认内容使用 `CheckoutRequestContent`，日志详情使用 `JsonNode`；JSON 字段启用 `JacksonTypeHandler` 和 `autoResultMap`。
+- `Game.languages` 使用类型化 List，游玩人数使用 `minPlayers` / `maxPlayers` 两个整数；确认内容使用 `CheckoutRequestContent`，日志详情使用 `JsonNode`。JSON 字段启用 `JacksonTypeHandler` 和 `autoResultMap`。
 - 确认 UUID 通过 `UuidBinaryTypeHandler` 映射 `BINARY(16)`，字节顺序与 `UUID_TO_BIN(uuid, 0)` 一致；全局注册保证 Wrapper 查询参数也能正确绑定。
 - 保留 MyBatis-Plus 默认非空更新策略。清空可选租期、邮件失败原因等字段时，使用明确的 `LambdaUpdateWrapper.set(..., null)`，避免部分实体更新意外清空其他字段。
 

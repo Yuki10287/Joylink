@@ -1,5 +1,7 @@
 # MySQL 初始化与演示数据
 
+**版本：** 1.0 · **更新日期：** 2026-10-17
+
 本目录由开发、测试部署和本机 MySQL 共用；后端集成测试也直接读取这里的脚本。
 
 | 文件 | 用途与执行方式 |
@@ -11,7 +13,7 @@
 
 ## 数据库初始化
 
-`schema.sql` 对应[数据库设计 1.3](../../docs/design/database-transactions.md)的 12 张表：`account`、`address`、`category`、`game`、`rental_cart`、`cart_item`、`checkout_confirmation`、`rental_order`、`order_item`、`shipment_notice`、`mail_attempt`、`operation_log`。
+`schema.sql` 对应[数据库设计 1.4](../../docs/design/database-transactions.md)的 12 张表：`account`、`address`、`category`、`game`、`rental_cart`、`cart_item`、`checkout_confirmation`、`rental_order`、`order_item`、`shipment_notice`、`mail_attempt`、`operation_log`。
 
 邮件两表采用 HTTP API 模型：`shipment_notice` 保存固定邮箱和内容；`mail_attempt` 保存唯一请求标识、平台邮件编号及当前状态，不包含轮次、次数或下次重试时间。实际调用历史由业务服务向 `operation_log` 追加保存。
 
@@ -23,7 +25,7 @@
 
 ## 开发演示数据
 
-`catalog-demo.sql` 适用于上述 12 表模型，包含 6 个启用分类、24 款真实 Switch 游戏：22 款在架（19 款有库存、3 款缺货）、2 款下架。分类为动作冒险、家庭派对、运动竞速、角色扮演、益智解谜、休闲探索。语言按官方资料使用语言代码，语言与同机游玩人数均保存为 JSON 数组；库存与上下架状态用于联调，缺货通过总量为 0 表达，不伪造订单占用。
+`catalog-demo.sql` 适用于上述 12 表模型，包含 6 个启用分类、24 款真实 Switch 游戏：22 款在架（19 款有库存、3 款缺货）、2 款下架。分类为动作冒险、家庭派对、运动竞速、角色扮演、益智解谜、休闲探索。语言按官方资料使用语言代码，语言保存为 JSON 数组，同机游玩人数保存为 `min_players` 与 `max_players` 两个整数；库存与上下架状态用于联调，缺货通过总量为 0 表达，不伪造订单占用。
 
 24 款游戏均附玩法简介和从任天堂官方目录取得的游戏图片。22 款参考对应卡带的公开租赁报价，另外两款参考通用单卡套餐；查询日期、报价适用范围和图片来源见 [catalog-demo-sources.md](catalog-demo-sources.md)。图片随后端打包，启动时只复制尚不存在的内置图片到封面目录，页面运行不依赖外站；管理员上传的图片保留在同一持久化目录。
 

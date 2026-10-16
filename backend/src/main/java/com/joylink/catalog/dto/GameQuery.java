@@ -26,7 +26,7 @@ public class GameQuery {
     @Schema(requiredMode = Schema.RequiredMode.NOT_REQUIRED, description = "可重复传入语言代码，匹配任一语言；省略或空数组表示不限。")
     private List<@NotBlank(message = "语言不能为空") String> languages = List.of();
     @NotNull
-    @Schema(requiredMode = Schema.RequiredMode.NOT_REQUIRED, description = "按完整人数规格匹配任一选项，忽略存储顺序；省略或空数组表示不限。SINGLE=1人，ONE_TO_TWO=1至2人，ONE_TO_FOUR=1至4人，ONE_TO_EIGHT=1至8人。")
+    @Schema(requiredMode = Schema.RequiredMode.NOT_REQUIRED, description = "按最少和最多同机游玩人数同时匹配任一规格；省略或空数组表示不限。SINGLE=1人，ONE_TO_TWO=1至2人，ONE_TO_FOUR=1至4人，ONE_TO_EIGHT=1至8人，TWO=2人，TWO_TO_EIGHT=2至8人。")
     private List<@NotNull CatalogPlayerRange> playerRanges = List.of();
     private Boolean available;
     @NotNull(message = "排序方式不能为空")

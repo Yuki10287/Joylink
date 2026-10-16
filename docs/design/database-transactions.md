@@ -1,8 +1,8 @@
 # JoyLink 数据库模型、事务与并发设计
 
-**版本：** 1.3 · **修订日期：** 2026-10-16
+**版本：** 1.4 · **更新日期：** 2026-10-17
 
-依据：[需求基线](../requirements.md)、[SRS 1.2](../requirements/srs.md)、[验收场景](../requirements/acceptance.md)及[系统架构](system-architecture.md)。本版补齐默认地址及游戏封面、简介字段（DEC-041/042），仍为 12 表，沿用五个业务模块和共用操作记录能力。
+依据：[需求基线](../requirements.md)、[SRS](../requirements/srs.md)、[验收场景](../requirements/acceptance.md)及[系统架构](system-architecture.md)。本版将人数数组替换为最少与最多同机游玩人数（DEC-043），仍为 12 表，沿用五个业务模块和共用操作记录能力。
 
 ## 1. 数据约定与归属
 
@@ -43,9 +43,9 @@
 | 表 | 字段与类型 | 主外键、约束与索引 |
 | --- | --- | --- |
 | `category` | `id BIGINT`；`name TEXT`；`enabled BOOLEAN` | PK `id`。删除前验证分类下没有游戏，由游戏外键兜底；名称允许重复。 |
-| `game` | `id BIGINT`；`category_id BIGINT`；`name TEXT`；`cover_url VARCHAR(2048)`；`description VARCHAR(2000)`；`languages JSON`；`player_counts JSON`；`daily_rent DECIMAL(12,2)`；`deposit DECIMAL(12,2)`；`total_stock INT`；`occupied_stock INT`；`published BOOLEAN` | PK `id`；FK `category_id → category.id`；INDEX `(category_id,published,id)`；`occupied_stock` 初值 0；CHECK `0 <= occupied_stock AND occupied_stock <= total_stock`，定价非负、布尔值合法。封面与简介的必填及内容校验由目录模块执行。 |
+| `game` | `id BIGINT`；`category_id BIGINT`；`name TEXT`；`cover_url VARCHAR(2048)`；`description VARCHAR(2000)`；`languages JSON`；`min_players INT`；`max_players INT`；`daily_rent DECIMAL(12,2)`；`deposit DECIMAL(12,2)`；`total_stock INT`；`occupied_stock INT`；`published BOOLEAN` | PK `id`；FK `category_id → category.id`；INDEX `(category_id,published,id)`；`occupied_stock` 初值 0；CHECK `0 <= occupied_stock AND occupied_stock <= total_stock`，定价非负、布尔值合法；CHECK `1 <= min_players AND min_players <= max_players`。封面与简介的必填及内容校验由目录模块执行。 |
 
-`languages` 为去重语言值数组，`player_counts` 为支持的正整数人数集合，由目录模块验证格式。名称采用文本匹配；分类与语言按任一所选值匹配，人数规格按完整人数集合匹配并忽略存储顺序，不补齐缺失人数。各筛选组之间同时满足；可租库存按游戏行上的计数计算。默认按游戏编号升序，也可按日租金或押金升序、降序排列，同值按游戏编号升序；筛选和排序在分页前完成。后续依据实际查询计划决定是否补充索引（FR-CAT-01/02）。
+`languages` 为去重语言值数组；`min_players` 与 `max_players` 为同一台主机游玩的最少与最多人数，均为必填正整数且前者不大于后者。两者相等表示固定人数；不混入本地联机或联网人数，不再存储人数数组。目录模块校验请求，数据库 CHECK 保证范围有效。名称采用文本匹配；分类与语言按任一所选值匹配，人数规格按最少和最多两列同时匹配。各筛选组之间同时满足；可租库存按游戏行上的计数计算。默认按游戏编号升序，也可按日租金或押金升序、降序排列，同值按游戏编号升序；筛选和排序在分页前完成。后续依据实际查询计划决定是否补充索引（FR-CAT-01/02）。
 
 `cover_url` 只保存公开资源路径，文件放在独立持久化目录，不存二进制、不增加文件表。当前 DDL 对封面与简介两列声明 `NOT NULL DEFAULT ''`；这不能替代业务校验：新增和修改必须提交已存在的有效封面，以及 1～2000 个字符且非全空白的简介（FR-CAT-03/04、AC-86）。上传生成新文件，再随游戏保存引用；替换后保留旧文件，避免影响其他引用或事务回滚。当前不提供文件删除接口和自动清理任务。开发演示数据通过当前建表和演示脚本重新初始化，不维护旧版本数据迁移。
 
