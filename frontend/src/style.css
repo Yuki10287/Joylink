@@ -1,8 +1,8 @@
 /* AI 辅助：本阶段视觉样式经 Codex 协助整理，页面结构与取舍由项目使用者复核。 */
 :root {
   font-family:
-    "PingFang SC",
-    "Microsoft YaHei",
+    'PingFang SC',
+    'Microsoft YaHei',
     system-ui,
     -apple-system,
     sans-serif;
@@ -676,8 +676,7 @@ h1 {
   min-height: 42px;
 }
 
-.section-heading,
-.results-heading {
+.section-heading {
   display: flex;
   align-items: flex-end;
   justify-content: space-between;
@@ -698,34 +697,11 @@ h2 {
   font-size: 0.84rem;
 }
 
-.filter-form {
-  display: grid;
-  grid-template-columns: minmax(200px, 2fr) repeat(
-      3,
-      minmax(125px, 1fr)
-    ) auto auto;
-  align-items: end;
-  gap: 12px;
-}
-
 .form-actions {
   display: flex;
   align-items: center;
   gap: 8px;
   min-height: 42px;
-}
-
-.game-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 16px;
-}
-
-.game-card {
-  overflow: hidden;
-  background: var(--jl-surface);
-  border: 1px solid #e8e5dd;
-  border-radius: 15px;
 }
 
 .cover-frame {
@@ -734,7 +710,7 @@ h2 {
   place-items: center;
   overflow: hidden;
   color: var(--jl-muted);
-  background: #eeece5;
+  background: var(--jl-subtle);
 }
 
 .cover-frame img {
@@ -749,53 +725,12 @@ h2 {
   padding: 20px;
   font-size: 0.82rem;
 }
-
-.game-content {
-  padding: 17px;
-}
-
-.game-title-row {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 12px;
-}
-
-.category-label {
-  margin-bottom: 5px;
-  color: var(--jl-primary-strong);
-  font-size: 0.7rem;
-  font-weight: 800;
-  letter-spacing: 0.05em;
-}
-
-.game-title-row h3 {
-  margin-bottom: 0;
-  font-size: 1.05rem;
-  line-height: 1.35;
-}
-
-.game-description {
-  display: -webkit-box;
-  min-height: 42px;
-  margin: 13px 0;
-  overflow: hidden;
-  color: var(--jl-muted);
-  font-size: 0.82rem;
-  line-height: 1.6;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-}
-
-.game-meta,
 .detail-list {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: 8px;
   margin: 0;
 }
-
-.game-meta div,
 .detail-list div {
   min-width: 0;
 }
@@ -814,22 +749,6 @@ dd {
   font-weight: 700;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-
-.language-line {
-  min-height: 19px;
-  margin: 13px 0;
-  overflow: hidden;
-  color: var(--jl-muted);
-  font-size: 0.75rem;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.card-actions {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px;
 }
 
 .detail-body {
@@ -871,10 +790,6 @@ dd {
 }
 
 @media (max-width: 960px) {
-  .filter-form {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-
   .auth-form {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -894,10 +809,6 @@ dd {
   .form-actions {
     justify-content: flex-end;
   }
-
-  .game-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
 }
 
 @media (max-width: 640px) {
@@ -907,8 +818,7 @@ dd {
   }
 
   .catalog-header,
-  .section-heading,
-  .results-heading {
+  .section-heading {
     align-items: flex-start;
     flex-direction: column;
   }
@@ -929,10 +839,6 @@ dd {
   .results-section {
     padding: 20px;
     border-radius: 16px;
-  }
-
-  .filter-form {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .auth-form {
@@ -1014,10 +920,6 @@ dd {
 
   .form-actions {
     justify-content: flex-start;
-  }
-
-  .game-grid {
-    grid-template-columns: 1fr;
   }
 
   .detail-body {

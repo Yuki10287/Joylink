@@ -127,7 +127,7 @@ it('改密失败保留会话；确认密码不一致不提交；成功后清空�
   expect(wrapper.get('input[name="password"]').element).toHaveProperty('value', '')
 })
 
-it('分类显示接口名称并用分类 ID 查询，无库存卡带保持禁用', async () => {
+it('分类和语言显示名称并按接口编码查询，无库存卡带保持禁用', async () => {
   const paths: string[] = []
   http.defaults.adapter = async (config) => {
     paths.push(config.url ?? '')
@@ -158,12 +158,21 @@ it('分类显示接口名称并用分类 ID 查询，无库存卡带保持禁用
   expect(option).toBeDefined()
   option!.click()
   await flushPromises()
+  await wrapper.get('[aria-label="游戏语言"]').trigger('click')
+  await flushPromises()
+  const languageOption = Array.from(document.querySelectorAll<HTMLElement>('[role="option"]')).find(
+    (item) => item.textContent === '简体中文',
+  )
+  expect(languageOption).toBeDefined()
+  languageOption!.click()
+  await flushPromises()
   expect(wrapper.get('#results-title').text()).toBe('在架卡带')
   await wrapper.get('.filter-form').trigger('submit')
   await flushPromises()
   expect(wrapper.get('#results-title').text()).toBe('筛选结果')
   expect(paths.at(-1)).toContain('categoryId=42')
-  expect(button('暂无库存').disabled).toBe(true)
+  expect(paths.at(-1)).toContain('language=zh-CN')
+  expect(wrapper.get('.card-actions .el-button--primary').element).toHaveProperty('disabled', true)
 })
 
 it('目录空结果可清除筛选，结果标题只反映已完成的查询', async () => {

@@ -1,0 +1,52 @@
+<script setup lang="ts">
+import GameCover from '../../components/GameCover.vue'
+import type { Game } from '../../domain/types'
+
+defineProps<{ games: Game[] }>()
+defineEmits<{ select: [game: Game] }>()
+</script>
+
+<template>
+  <div class="catalog-showcase">
+    <div class="showcase-stack" v-if="games.length">
+      <div
+        v-for="(game, index) in games.slice(1, 3)"
+        :key="game.id"
+        class="showcase-back"
+        :class="`showcase-back-${index + 1}`"
+        aria-hidden="true"
+      >
+        <GameCover :src="game.coverUrl" :name="game.name" />
+      </div>
+      <button
+        v-for="game in games.slice(0, 1)"
+        :key="game.id"
+        class="showcase-game"
+        :aria-label="`查看《${game.name}》详情`"
+        @click="$emit('select', game)"
+      >
+        <GameCover :src="game.coverUrl" :name="game.name" />
+        <span class="showcase-caption">
+          <span>{{ game.name }}</span>
+          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7" /></svg>
+        </span>
+      </button>
+    </div>
+    <svg v-else class="showcase-cartridge" viewBox="0 0 180 210" aria-hidden="true">
+      <path
+        d="M34 10h112l24 24v146a20 20 0 0 1-20 20H30a20 20 0 0 1-20-20V30a20 20 0 0 1 14-20Z"
+        fill="#252a31"
+      />
+      <rect x="35" y="28" width="110" height="116" rx="8" fill="white" />
+      <path
+        d="M89 55v41q0 22-23 22"
+        fill="none"
+        stroke="#d44d3d"
+        stroke-width="14"
+        stroke-linecap="round"
+      />
+      <circle cx="114" cy="74" r="8" fill="#00a7cf" />
+      <path d="M48 165v20m21-20v20m21-20v20m21-20v20m21-20v20" stroke="#d6b676" stroke-width="10" />
+    </svg>
+  </div>
+</template>

@@ -2,7 +2,7 @@ import type { Game, Money, AddressInput, Order, OrderSummary } from '../domain/t
 import { orderStatusLabels, OrderStatus } from '../domain/enums'
 export function formatMoney(value?: Money | null) { return value === null || value === undefined || value === '' ? '—' : '¥' + Number(value).toFixed(2) }
 export function formatPlayers(game: Game) { return game.playerCounts.length ? game.playerCounts.join(' / ') + ' 人' : '人数信息待补充' }
-const languageNames: Record<string, string> = {
+export const languageNames: Record<string, string> = {
   'zh-CN': '简体中文',
   'zh-TW': '繁体中文',
   'en-US': '英语',

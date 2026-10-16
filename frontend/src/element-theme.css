@@ -16,18 +16,18 @@
   --el-color-info: var(--jl-muted);
   --el-color-info-light-9: var(--jl-subtle);
   --el-text-color-primary: var(--jl-ink);
-  --el-text-color-regular: #50534e;
+  --el-text-color-regular: #4e5662;
   --el-text-color-secondary: var(--jl-muted);
-  --el-text-color-placeholder: #6d7069;
+  --el-text-color-placeholder: #68717d;
   --el-border-color: var(--jl-border);
-  --el-border-color-light: #e3e3da;
-  --el-border-color-lighter: #ecece4;
+  --el-border-color-light: #e4e8ed;
+  --el-border-color-lighter: #edf0f4;
   --el-fill-color-blank: var(--jl-surface);
   --el-fill-color-light: var(--jl-subtle);
   --el-bg-color: var(--jl-background);
   --el-bg-color-overlay: var(--jl-surface);
   --el-border-radius-base: 8px;
-  --el-font-family: "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+  --el-font-family: 'PingFang SC', 'Microsoft YaHei', system-ui, sans-serif;
 }
 .el-button {
   font-weight: 600;
@@ -50,8 +50,8 @@
 .el-input__wrapper,
 .el-select__wrapper,
 .el-textarea__inner {
-  --el-input-border-color: #a6a89f;
-  --el-border-color: #a6a89f;
+  --el-input-border-color: #a0a9b5;
+  --el-border-color: #a0a9b5;
 }
 .el-input__wrapper:focus-within,
 .el-select__wrapper.is-focused {
@@ -110,6 +110,7 @@
   color: var(--jl-muted);
 }
 .el-dialog {
+  --el-dialog-bg-color: var(--jl-surface);
   border-radius: 16px;
   padding: 24px;
   max-width: calc(100vw - 32px);
@@ -240,7 +241,7 @@
 }
 .el-table {
   --el-table-header-bg-color: var(--jl-subtle);
-  --el-table-row-hover-bg-color: #f5f4ee;
+  --el-table-row-hover-bg-color: #f2f5f8;
   --el-table-current-row-bg-color: var(--jl-primary-soft);
 }
 .el-table th.el-table__cell {

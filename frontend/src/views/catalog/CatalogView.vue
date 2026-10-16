@@ -13,18 +13,19 @@ import {
   ElPagination,
   ElSelect,
   ElSkeleton,
-  ElTag,
 } from 'element-plus'
 import { computed, ref } from 'vue'
 import { storeToRefs } from 'pinia'
 import { useRouter } from 'vue-router'
 import { useCatalog } from './useCatalog'
 import GameCover from '../../components/GameCover.vue'
+import CatalogShowcase from './CatalogShowcase.vue'
 import { useCartStore } from '../../stores/cart'
 import { useSessionStore } from '../../stores/session'
 import { SiteView, UserRole } from '../../domain/enums'
 import type { Game } from '../../domain/types'
-import { formatMoney, formatPlayers, formatLanguages } from '../../shared/format'
+import { formatMoney, formatPlayers, formatLanguages, languageNames } from '../../shared/format'
+import './catalog.css'
 const catalogBrowse = ref<HTMLElement | null>(null)
 const advancedFiltersOpen = ref(false)
 function browseCatalog() {
@@ -75,48 +76,18 @@ async function addToCart(game: Game) {
   <section class="catalog-hero" aria-labelledby="page-title">
     <div class="hero-copy">
       <h1 id="page-title">下一段冒险，<br />不必买下。</h1>
-      <p class="hero-description">
-        想玩的卡带，租来试试。<br />在 JoyLink，让每一次好奇都有新的开始。
-      </p>
+      <p class="hero-description">Switch 实体卡带租赁。<br />选好游戏，按自己的节奏玩。</p>
       <a class="hero-cta" href="#catalog-browse" @click.prevent="browseCatalog"
         >发现想玩的游戏
-        <svg aria-hidden="true" viewBox="0 0 24 24">
-          <path d="M5 12h14m-6-6 6 6-6 6" /></svg
-      ></a>
-      <p class="hero-note">Switch 实体卡带 · 3～30 天灵活租期</p>
+        <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6" /></svg>
+      </a>
+      <p class="hero-note">租期自选，3～30 天</p>
     </div>
-    <div class="hero-art" aria-hidden="true">
-      <span class="art-caption">随时，开玩。</span>
-      <svg class="console-art" viewBox="0 0 480 290" fill="none">
-        <rect x="24" y="66" width="432" height="186" rx="45" fill="#242b30" />
-        <path
-          class="joycon-blue"
-          d="M69 66H92V252H69C44 252 24 232 24 207V111C24 86 44 66 69 66Z"
-        />
-        <path
-          class="joycon-red"
-          d="M388 66H411C436 66 456 86 456 111V207C456 232 436 252 411 252H388V66Z"
-        />
-        <rect x="104" y="80" width="272" height="158" rx="9" fill="#e6f2f2" />
-        <circle cx="282" cy="117" r="23" fill="#efba66" />
-        <path d="M104 211L171 128L258 226L322 164L376 221V238H104Z" fill="#8b9d86" />
-        <path d="M104 227L218 175L296 238H104Z" fill="#485f52" />
-        <circle cx="58" cy="117" r="16" fill="#343a3c" />
-        <path d="M48 180H68M58 170V190" stroke="#343a3c" stroke-width="8" stroke-linecap="round" />
-        <circle cx="422" cy="197" r="16" fill="#343a3c" />
-        <g fill="#343a3c">
-          <circle cx="422" cy="110" r="6" />
-          <circle cx="422" cy="140" r="6" />
-          <circle cx="407" cy="125" r="6" />
-          <circle cx="437" cy="125" r="6" />
-        </g>
-      </svg>
-      <span class="art-note">借一份快乐，开启新世界。</span>
-    </div>
+    <CatalogShowcase :games="items" @select="openDetail" />
   </section>
   <div class="rental-steps" aria-label="租赁流程">
-    <span><b>01</b> 挑选喜欢的卡带</span><span><b>02</b> 选择租期并下单</span
-    ><span><b>03</b> 确认收货，开始畅玩</span>
+    <span><b>1</b> 挑选卡带</span><span><b>2</b> 选择租期并下单</span>
+    <span><b>3</b> 确认收货</span>
   </div>
 
   <ElAlert
@@ -125,7 +96,7 @@ async function addToCart(game: Game) {
     :type="cartError ? 'error' : 'success'"
     :closable="false"
     show-icon
-    ><a class="inline-link" href="#/cart">查看租赁车 →</a></ElAlert
+    ><a class="inline-link" href="#/cart">查看租赁车</a></ElAlert
   >
   <section
     id="catalog-browse"
@@ -138,7 +109,6 @@ async function addToCart(game: Game) {
       <div>
         <h2 id="filter-title">找到你的下一款游戏</h2>
       </div>
-      <p class="section-hint">按喜好挑选，按自己的节奏玩。</p>
     </div>
     <ElForm class="filter-form" label-position="top" @submit.prevent="applyFilters">
       <ElFormItem class="search-field"
@@ -149,7 +119,15 @@ async function addToCart(game: Game) {
           placeholder="按游戏名称搜索"
           autocomplete="off"
           clearable
-      /></ElFormItem>
+        >
+          <template #prefix>
+            <svg class="search-icon" aria-hidden="true" viewBox="0 0 24 24">
+              <circle cx="10.5" cy="10.5" r="6.5" />
+              <path d="m16 16 4 4" />
+            </svg>
+          </template>
+        </ElInput>
+      </ElFormItem>
       <ElFormItem class="category-field">
         <ElSelect
           v-model="filters.categoryId"
@@ -186,9 +164,24 @@ async function addToCart(game: Game) {
         ><ElButton text :disabled="loading" @click="resetFilters">重置</ElButton>
       </div>
       <div v-show="advancedFiltersOpen" id="catalog-advanced-filters" class="advanced-filters">
-        <ElFormItem label="语言代码"
-          ><ElInput v-model="filters.languageCode" placeholder="如 zh-CN" clearable
-        /></ElFormItem>
+        <ElFormItem label="游戏语言">
+          <ElSelect
+            v-model="filters.languageCode"
+            aria-label="游戏语言"
+            placeholder="全部语言"
+            filterable
+            clearable
+            allow-create
+            default-first-option
+          >
+            <ElOption
+              v-for="(name, code) in languageNames"
+              :key="code"
+              :label="name"
+              :value="code"
+            />
+          </ElSelect>
+        </ElFormItem>
         <ElFormItem label="支持人数"
           ><ElInputNumber
             :model-value="filters.players === '' ? undefined : filters.players"
@@ -227,36 +220,34 @@ async function addToCart(game: Game) {
     >
     <div v-else-if="items.length" class="game-grid">
       <article v-for="game in items" :key="game.id" class="game-card">
-        <GameCover :src="game.coverUrl" :name="game.name" />
+        <button
+          class="game-cover-button"
+          :aria-label="`查看《${game.name}》详情`"
+          @click="openDetail(game)"
+        >
+          <GameCover :src="game.coverUrl" :name="game.name" />
+          <span class="stock-label" :class="{ 'stock-empty': game.availableStock <= 0 }">
+            {{ game.availableStock > 0 ? `可租 ${game.availableStock} 张` : '暂无库存' }}
+          </span>
+        </button>
         <div class="game-content">
           <div class="game-title-row">
-            <div>
-              <p class="category-label">{{ game.categoryName || '未分类' }}</p>
-              <h3>{{ game.name }}</h3>
-            </div>
-            <ElTag :type="game.availableStock > 0 ? 'success' : 'info'" effect="light">{{
-              game.availableStock > 0 ? '可租' : '无库存'
-            }}</ElTag>
+            <p class="category-label">{{ game.categoryName || '未分类' }}</p>
+            <h3>{{ game.name }}</h3>
           </div>
           <p class="game-description">{{ game.description || '暂无简介' }}</p>
-          <dl class="game-meta">
-            <div>
-              <dt>人数</dt>
-              <dd>{{ formatPlayers(game) }}</dd>
-            </div>
-            <div>
-              <dt>日租</dt>
-              <dd>{{ formatMoney(game.dailyRent) }}</dd>
-            </div>
-            <div>
-              <dt>库存</dt>
-              <dd>{{ game.availableStock }}</dd>
-            </div>
-          </dl>
-          <p class="language-line">语言：{{ formatLanguages(game.languages, 3) }}</p>
-          <p class="deposit-line">押金 {{ formatMoney(game.deposit) }}</p>
+          <div class="game-facts">
+            <p><span>人数</span> {{ formatPlayers(game) }}</p>
+            <p><span>语言</span> {{ formatLanguages(game.languages, 2) }}</p>
+          </div>
+          <div class="game-pricing">
+            <p class="daily-rent">
+              <span>日租</span> <strong>{{ formatMoney(game.dailyRent) }}</strong>
+            </p>
+            <p class="deposit-line">押金 {{ formatMoney(game.deposit) }}</p>
+          </div>
           <div class="card-actions">
-            <ElButton @click="openDetail(game)">查看详情</ElButton
+            <ElButton text @click="openDetail(game)">查看详情</ElButton
             ><ElButton
               type="primary"
               :loading="cartAction === `add:${game.id}`"
@@ -288,6 +279,7 @@ async function addToCart(game: Game) {
   <ElDialog
     v-model="detailOpen"
     title="卡带详情"
+    class="game-detail-dialog"
     width="900px"
     align-center
     append-to-body
@@ -315,7 +307,7 @@ async function addToCart(game: Game) {
             <dt>可租库存</dt>
             <dd>{{ selectedGame.availableStock }}</dd>
           </div>
-          <div>
+          <div class="detail-rent">
             <dt>日租金</dt>
             <dd>{{ formatMoney(selectedGame.dailyRent) }}</dd>
           </div>
