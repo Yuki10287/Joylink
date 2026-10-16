@@ -26,7 +26,220 @@ beforeEach(() => {
 })
 afterEach(() => { wrapper?.unmount(); wrapper = undefined; disposePinia(pinia); http.defaults.adapter = original })
 describe('独立布局、角色入口与顾客页面缓存', () => {
- it.each([SiteView.CATALOG, SiteView.CART, SiteView.ORDERS, SiteView.ACCOUNT])('在顾客布局内显示 %s 页面', async view => {
+
+ it.each(['/cart?confirmation=checkout-1', '/orders', '/account', '/admin/catalog'])('访客直接访问 %s 时进入登录，不加载受限页面或业务数据', async target => {
+  const paths: string[] = []
+  http.defaults.adapter = async config => {
+   paths.push(config.url ?? '')
+   if (config.url === '/api/account') return rejectResponse(config, 401, { code: ErrorCode.AUTHENTICATION_REQUIRED })
+   return response(config, page([]))
+  }
+  const router = createAppRouter(pinia, createMemoryHistory())
+  await router.push(target)
+  wrapper = mount(App, { global: { plugins: [pinia, router] } }); await flushPromises()
+  expect(router.currentRoute.value.name).toBe(SiteView.LOGIN)
+  expect(router.currentRoute.value.query.redirect).toBe(target)
+  expect(wrapper.find('.auth-page').exists()).toBe(true)
+  expect(wrapper.find('.customer-site').exists()).toBe(false)
+  expect(wrapper.find('.admin-site').exists()).toBe(false)
+  expect(paths).toEqual(['/api/account'])
+ })
+ it.each(['/cart', '/orders?from=menu'])('顾客从 %s 进入登录，失败时保留目的地，成功后返回原页', async target => {
+  let successful = false
+  http.defaults.adapter = async config => {
+   if (config.url === '/api/account') return rejectResponse(config, 401, { code: ErrorCode.AUTHENTICATION_REQUIRED })
+   if (config.url === '/api/auth/login') return successful ? response(config, customer) : rejectResponse(config, 401, { code: ErrorCode.INVALID_CREDENTIALS, message: '用户名或密码错误。' })
+   if (config.url === '/api/cart') return response(config, cart)
+   return response(config, config.url === '/api/account/addresses' ? [] : page([]))
+  }
+  const router = createAppRouter(pinia, createMemoryHistory())
+  await router.push(target)
+  wrapper = mount(App, { global: { plugins: [pinia, router] } }); await flushPromises()
+  await wrapper.get('input[name="username"]').setValue('customer')
+  await wrapper.get('input[name="password"]').setValue('password')
+  await wrapper.get('.auth-form').trigger('submit'); await flushPromises()
+  expect(router.currentRoute.value.name).toBe(SiteView.LOGIN)
+  expect(router.currentRoute.value.query.redirect).toBe(target)
+  expect(wrapper.text()).toContain('用户名或密码错误')
+  successful = true
+  await wrapper.get('.auth-form').trigger('submit'); await flushPromises()
+  expect(router.currentRoute.value.fullPath).toBe(target)
+  expect(wrapper.find('.auth-page').exists()).toBe(false)
+  expect(wrapper.find('.signin-prompt').exists()).toBe(false)
+ })
+ it.each([
+  { user: customer, redirect: 'https://example.test' },
+  { user: customer, redirect: '//example.test' },
+  { user: customer, redirect: '/missing' },
+  { user: customer, redirect: '/login' },
+  { user: customer, redirect: '/register' },
+  { user: customer, redirect: '/admin/catalog' },
+  { user: admin, redirect: '/cart' },
+ ])('拒绝 $user.role 的无效或越权登录返回地址 $redirect', async ({ user, redirect }) => {
+  http.defaults.adapter = async config => response(config, config.url === '/api/account' ? user : [])
+  const router = createAppRouter(pinia, createMemoryHistory())
+  await router.push({ name: SiteView.LOGIN, query: { redirect } })
+  expect(router.currentRoute.value.name).toBe(user.role === UserRole.ADMIN ? SiteView.ADMIN : SiteView.ACCOUNT)
+ })
+ it('管理员从目录管理入口登录后回到目录管理', async () => {
+  http.defaults.adapter = async config => {
+   if (config.url === '/api/account') return rejectResponse(config, 401, { code: ErrorCode.AUTHENTICATION_REQUIRED })
+   return response(config, config.url === '/api/auth/login' ? admin : config.url === '/api/admin/categories' ? [] : page([]))
+  }
+  const router = createAppRouter(pinia, createMemoryHistory())
+  await router.push('/admin/catalog')
+  wrapper = mount(App, { global: { plugins: [pinia, router] } }); await flushPromises()
+  await wrapper.get('input[name="username"]').setValue('admin')
+  await wrapper.get('input[name="password"]').setValue('password')
+  await wrapper.get('.auth-form').trigger('submit'); await flushPromises()
+  await expect.poll(() => router.currentRoute.value.name).toBe(SiteView.ADMIN_CATALOG)
+  await flushPromises()
+ })
+ it('访客点击目录的加入按钮直接登录，返回目录后由顾客确认加入', async () => {
+  const writes: string[] = []
+  http.defaults.adapter = async config => {
+   if (config.method === 'post') writes.push(config.url ?? '')
+   if (config.url === '/api/account') return rejectResponse(config, 401, { code: ErrorCode.AUTHENTICATION_REQUIRED })
+   if (config.url === '/api/auth/login') return response(config, customer)
+   if (config.url === '/api/cart') return response(config, { ...cart, items: [] })
+   return response(config, config.url === '/api/categories' ? [] : page([game]))
+  }
+  const router = createAppRouter(pinia, createMemoryHistory())
+  await router.push('/catalog')
+  wrapper = mount(App, { global: { plugins: [pinia, router] } }); await flushPromises()
+  const addButton = wrapper.findAll('button').find(button => button.text() === '加入租赁车')!
+  await addButton.trigger('click'); await flushPromises()
+  expect(router.currentRoute.value.name).toBe(SiteView.LOGIN)
+  expect(router.currentRoute.value.query.redirect).toBe('/catalog')
+  expect(writes).toEqual([])
+  await wrapper.get('input[name="username"]').setValue('customer')
+  await wrapper.get('input[name="password"]').setValue('password')
+  await wrapper.get('.auth-form').trigger('submit'); await flushPromises()
+  expect(router.currentRoute.value.name).toBe(SiteView.CATALOG)
+  expect(writes).toEqual(['/api/auth/login'])
+  expect(wrapper.text()).not.toContain('请先登录后加入租赁车')
+ })
+ it('访客的登录入口进入独立页面，账户地址不能作为登录表单显示', async () => {
+  const router = createAppRouter(pinia, createMemoryHistory())
+  await router.push('/catalog')
+  wrapper = mount(App, { global: { plugins: [pinia, router] } })
+  await flushPromises()
+  expect(wrapper.get('.login-link').attributes('href')).toBe('/login')
+  expect(wrapper.find('.account-link').exists()).toBe(false)
+  await router.push('/account'); await flushPromises()
+  expect(router.currentRoute.value.name).toBe(SiteView.LOGIN)
+  expect(wrapper.find('.auth-page').exists()).toBe(true)
+  expect(wrapper.find('.auth-form').exists()).toBe(true)
+  expect(wrapper.find('.site-nav').exists()).toBe(false)
+  expect(wrapper.find('.site-footer').exists()).toBe(false)
+  expect(wrapper.find('.account-panel').exists()).toBe(false)
+  expect(wrapper.get('.auth-back').attributes('href')).toBe('/catalog')
+ })
+ it('登录与注册通过底部链接切换，页面没有标签栏且不会跨页保留密码', async () => {
+  const router = createAppRouter(pinia, createMemoryHistory())
+  await router.push('/login')
+  wrapper = mount(App, { global: { plugins: [pinia, router] } }); await flushPromises()
+  expect(wrapper.get('h1').text()).toBe('登录 JoyLink')
+  expect(wrapper.find('[role="tablist"]').exists()).toBe(false)
+  expect(wrapper.get('.auth-alternative a').attributes('href')).toBe('/register')
+  await wrapper.get('input[name="password"]').setValue('login-password')
+  await wrapper.get('.auth-alternative a').trigger('click'); await flushPromises()
+  expect(router.currentRoute.value.name).toBe(SiteView.REGISTER)
+  expect(wrapper.get('h1').text()).toBe('创建顾客账户')
+  expect(wrapper.find('[role="tablist"]').exists()).toBe(false)
+  expect(wrapper.find('.site-nav').exists()).toBe(false)
+  expect(wrapper.find('.site-footer').exists()).toBe(false)
+  expect(wrapper.find('input[name="email"]').exists()).toBe(true)
+  expect((wrapper.get('input[name="password"]').element as HTMLInputElement).value).toBe('')
+  expect(wrapper.get('.auth-alternative a').attributes('href')).toBe('/login')
+  await wrapper.get('input[name="password"]').setValue('register-password')
+  await wrapper.get('.auth-alternative a').trigger('click'); await flushPromises()
+  expect(router.currentRoute.value.name).toBe(SiteView.LOGIN)
+  expect(wrapper.find('input[name="email"]').exists()).toBe(false)
+  expect((wrapper.get('input[name="password"]').element as HTMLInputElement).value).toBe('')
+  router.back(); await flushPromises()
+  expect(router.currentRoute.value.name).toBe(SiteView.REGISTER)
+  expect((wrapper.get('input[name="password"]').element as HTMLInputElement).value).toBe('')
+ })
+ it('已登录顾客在目录与订单之间导航时保留筛选', async () => {
+  http.defaults.adapter = async config => {
+   if (config.url === '/api/account') return response(config, customer)
+   if (config.url === '/api/cart') return response(config, cart)
+   return response(config, config.url === '/api/categories' ? [] : config.url?.startsWith('/api/games') ? page([game]) : page([order]))
+  }
+  const router = createAppRouter(pinia, createMemoryHistory())
+  await router.push('/catalog')
+  wrapper = mount(App, { global: { plugins: [pinia, router] } }); await flushPromises()
+  await wrapper.get('input[type="search"]').setValue('冒险')
+  await router.push('/orders'); await flushPromises()
+  router.back(); await flushPromises()
+  expect((wrapper.get('input[type="search"]').element as HTMLInputElement).value).toBe('冒险')
+ })
+ it('离开独立登录页后不缓存凭据', async () => {
+  const router = createAppRouter(pinia, createMemoryHistory())
+  await router.push('/login')
+  wrapper = mount(App, { global: { plugins: [pinia, router] } }); await flushPromises()
+  await wrapper.get('input[name="username"]').setValue('typed_user')
+  await wrapper.get('input[name="password"]').setValue('private-password')
+  await router.push('/catalog'); await router.push('/login'); await flushPromises()
+  expect((wrapper.get('input[name="username"]').element as HTMLInputElement).value).toBe('')
+  expect((wrapper.get('input[name="password"]').element as HTMLInputElement).value).toBe('')
+ })
+ it('顾客登录后进入独立账户页，显示资料地址与昵称入口', async () => {
+  http.defaults.adapter = async config => {
+   if (config.url === '/api/account') return rejectResponse(config, 401, { code: ErrorCode.AUTHENTICATION_REQUIRED })
+   return response(config, config.url === '/api/auth/login' ? customer : config.url === '/api/cart' ? cart : [])
+  }
+  const router = createAppRouter(pinia, createMemoryHistory())
+  await router.push('/login')
+  wrapper = mount(App, { global: { plugins: [pinia, router] } }); await flushPromises()
+  await wrapper.get('input[name="username"]').setValue('customer')
+  await wrapper.get('input[name="password"]').setValue('password')
+  await wrapper.get('.auth-form').trigger('submit'); await flushPromises()
+  await expect.poll(() => router.currentRoute.value.name).toBe(SiteView.ACCOUNT)
+  expect(wrapper.find('.profile-settings').exists()).toBe(true)
+  expect(wrapper.find('.address-panel').exists()).toBe(true)
+  expect(wrapper.find('.auth-form').exists()).toBe(false)
+  expect(wrapper.find('.auth-page').exists()).toBe(false)
+  expect(wrapper.get('.account-link').text()).toBe(customer.nickname)
+  expect(wrapper.find('.login-link').exists()).toBe(false)
+  await router.push('/login')
+  expect(router.currentRoute.value.name).toBe(SiteView.ACCOUNT)
+ })
+ it.each([customer, admin].flatMap(user => ['/login', '/register'].map(path => ({ user, path }))))('已有 $user.role 会话访问 $path 时进入对应工作页面', async ({ user, path }) => {
+  http.defaults.adapter = async config => response(config, config.url === '/api/account' ? user : config.url === '/api/cart' ? cart : [])
+  const router = createAppRouter(pinia, createMemoryHistory())
+  await router.push(path)
+  expect(router.currentRoute.value.name).toBe(user.role === UserRole.ADMIN ? SiteView.ADMIN : SiteView.ACCOUNT)
+ })
+ it.each([true, false])('顾客退出登录，成功=%s 时保持对应页面与会话', async success => {
+  http.defaults.adapter = async config => {
+   if (config.url === '/api/auth/logout')
+    return success ? response(config, null) : rejectResponse(config, 503, { code: ErrorCode.SERVICE_UNAVAILABLE, message: '退出暂时不可用' })
+   return response(config, config.url === '/api/account' ? customer : config.url === '/api/cart' ? cart : [])
+  }
+  const router = createAppRouter(pinia, createMemoryHistory()); await router.push('/account')
+  wrapper = mount(App, { global: { plugins: [pinia, router] } }); await flushPromises()
+  await wrapper.get('.auth-action').trigger('click'); await flushPromises()
+  if (success) {
+   expect(router.currentRoute.value.name).toBe(SiteView.LOGIN)
+   expect(useSessionStore(pinia).currentUser).toBeNull()
+   expect(wrapper.find('.profile-settings').exists()).toBe(false)
+   await router.push('/account')
+   expect(router.currentRoute.value.name).toBe(SiteView.LOGIN)
+  } else {
+   expect(router.currentRoute.value.name).toBe(SiteView.ACCOUNT)
+   expect(useSessionStore(pinia).currentUser?.id).toBe(customer.id)
+   expect(wrapper.text()).toContain('退出暂时不可用')
+  }
+ })
+ it.each([SiteView.CATALOG, SiteView.CART, SiteView.ORDERS])('在顾客布局内显示 %s 页面', async view => {
+  http.defaults.adapter = async config => {
+   if (config.url === '/api/account') return response(config, customer)
+   if (config.url === '/api/cart') return response(config, cart)
+   if (config.url === '/api/categories' || config.url === '/api/account/addresses') return response(config, [])
+   return response(config, config.url?.startsWith('/api/games') ? page([game]) : page([order]))
+  }
   const router = createAppRouter(pinia, createMemoryHistory())
   await router.push('/' + view)
   wrapper = mount(App, { global: { plugins: [pinia, router] } })
@@ -34,28 +247,15 @@ describe('独立布局、角色入口与顾客页面缓存', () => {
   expect(wrapper.find('[aria-label="顾客端导航"]').exists()).toBe(true)
   expect(wrapper.find('[aria-label="管理端导航"]').exists()).toBe(false)
   expect(wrapper.find('.site-footer').exists()).toBe(true)
-  const selectors = { [SiteView.CATALOG]: '.filter-panel', [SiteView.CART]: '.cart-panel', [SiteView.ORDERS]: '.orders-panel', [SiteView.ACCOUNT]: '.auth-panel' }
+  const selectors = { [SiteView.CATALOG]: '.filter-panel', [SiteView.CART]: '.cart-panel', [SiteView.ORDERS]: '.orders-panel' }
   for (const [pageView, selector] of Object.entries(selectors)) expect(wrapper.find(selector).exists()).toBe(pageView === view)
   expect(wrapper.find('.admin-orders').exists()).toBe(false)
- })
- it('preserves catalog filter and account form values when going back', async () => {
-  const router = createAppRouter(pinia, createMemoryHistory())
-  await router.push('/catalog')
-  wrapper = mount(App, { global: { plugins: [pinia, router] } })
-  await flushPromises()
-  await wrapper.get('input[type="search"]').setValue('冒险')
-  await router.push('/account'); await flushPromises()
-  await wrapper.get('input[name="username"]').setValue('typed_user')
-  router.back(); await flushPromises()
-  expect((wrapper.get('input[type="search"]').element as HTMLInputElement).value).toBe('冒险')
-  router.forward(); await flushPromises()
-  expect((wrapper.get('input[name="username"]').element as HTMLInputElement).value).toBe('typed_user')
  })
  it('redirects unknown paths and refuses admin routes after session verification', async () => {
   const router = createAppRouter(pinia, createMemoryHistory())
   await router.push('/missing'); expect(router.currentRoute.value.name).toBe(SiteView.CATALOG)
-  await router.push('/admin'); expect(router.currentRoute.value.name).toBe(SiteView.ACCOUNT)
-  await router.push('/admin/orders'); expect(router.currentRoute.value.name).toBe(SiteView.ACCOUNT)
+  await router.push('/admin'); expect(router.currentRoute.value.name).toBe(SiteView.LOGIN)
+  await router.push('/admin/orders'); expect(router.currentRoute.value.name).toBe(SiteView.LOGIN)
  })
  it('allows verified admins and removes admin access when the role changes', async () => {
   http.defaults.adapter = async config => response(config, config.url === '/api/categories' ? [] : config.url === '/api/account' ? admin : config.url === '/api/cart' ? cart : config.url?.startsWith('/api/games') ? page([game]) : page([order]))
@@ -74,7 +274,7 @@ describe('独立布局、角色入口与顾客页面缓存', () => {
   expect(router.currentRoute.value.name).toBe(SiteView.CATALOG)
   expect(wrapper.find('.admin-orders').exists()).toBe(false)
  })
- it('clears shared session/cart and navigates to account when a private request returns 401', async () => {
+ it('clears shared session/cart and navigates to login when a private request returns 401', async () => {
   http.defaults.adapter = async config => response(config, config.url === '/api/categories' ? [] : config.url === '/api/account' ? customer : config.url === '/api/cart' ? cart : page([game]))
   const router = createAppRouter(pinia, createMemoryHistory())
   await router.push('/catalog')
@@ -88,7 +288,8 @@ describe('独立布局、角色入口与顾客页面缓存', () => {
   await cartStore.loadCart(); await flushPromises()
   expect(useSessionStore(pinia).currentUser).toBeNull()
   expect(cartStore.cart).toBeNull()
-  expect(router.currentRoute.value.name).toBe(SiteView.ACCOUNT)
+  expect(router.currentRoute.value.name).toBe(SiteView.LOGIN)
+  expect(router.currentRoute.value.query.redirect).toBe('/catalog')
   expect(wrapper.text()).toContain('登录状态已失效')
  })
  it('顾客直达后台时返回目录，不读取管理订单', async () => {
@@ -110,7 +311,7 @@ describe('独立布局、角色入口与顾客页面缓存', () => {
    return response(config, config.url === '/api/auth/login' ? admin : config.url?.startsWith('/api/games') ? page([game]) : page([]))
   }
   const router = createAppRouter(pinia, createMemoryHistory())
-  await router.push('/account')
+  await router.push('/login')
   wrapper = mount(App, { global: { plugins: [pinia, router] } }); await flushPromises()
   await wrapper.get('input[name="username"]').setValue('admin')
   await wrapper.get('input[name="password"]').setValue('password')
@@ -152,7 +353,7 @@ describe('独立布局、角色入口与顾客页面缓存', () => {
   await wrapper.get('.admin-header button').trigger('click'); await flushPromises()
   if (success) {
    expect(useSessionStore(pinia).currentUser).toBeNull()
-   expect(router.currentRoute.value.name).toBe(SiteView.ACCOUNT)
+   expect(router.currentRoute.value.name).toBe(SiteView.LOGIN)
    router.back(); await flushPromises()
    expect(wrapper.find('.admin-site').exists()).toBe(false)
   } else {
@@ -172,7 +373,8 @@ describe('独立布局、角色入口与顾客页面缓存', () => {
   wrapper = mount(App, { global: { plugins: [pinia, router] } }); await flushPromises()
   expired = true
   await wrapper.get('.admin-toolbar').trigger('submit'); await flushPromises()
-  expect(router.currentRoute.value.name).toBe(SiteView.ACCOUNT)
+  expect(router.currentRoute.value.name).toBe(SiteView.LOGIN)
+  expect(router.currentRoute.value.query.redirect).toBe('/admin/orders')
   expect(wrapper.find('.admin-site').exists()).toBe(false)
   expect(wrapper.text()).toContain('登录状态已失效')
  })

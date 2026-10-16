@@ -75,7 +75,7 @@ async function submitReturn() {
 <template>
   <ElAlert v-if="orderNotice" :title="orderNotice" type="info" :closable="false" show-icon />
   <ElAlert v-if="ordersError" :title="ordersError" type="error" :closable="false" show-icon />
-  <section class="orders-panel" aria-labelledby="orders-title">
+  <section v-if="currentUser?.role === UserRole.CUSTOMER" class="orders-panel" aria-labelledby="orders-title">
     <div class="section-heading orders-heading">
       <div>
         <h2 id="orders-title">租赁记录</h2>
@@ -83,7 +83,6 @@ async function submitReturn() {
       <p class="section-hint">订单金额和地址均为下单时快照 · 时间为北京时间</p>
     </div>
     <ElForm
-      v-if="currentUser?.role === UserRole.CUSTOMER"
       inline
       class="orders-toolbar"
       :disabled="ordersLoading || actionBusy || orderDetailLoading !== null"
@@ -108,12 +107,7 @@ async function submitReturn() {
       >
       <ElFormItem><ElButton native-type="submit" :loading="ordersLoading">刷新订单</ElButton></ElFormItem>
     </ElForm>
-    <ElEmpty
-      v-if="currentUser?.role !== UserRole.CUSTOMER"
-      description="登录顾客账户后查看订单"
-      :image-size="80"
-    />
-    <ElSkeleton v-else-if="ordersLoading" :rows="4" animated aria-label="正在读取订单" />
+    <ElSkeleton v-if="ordersLoading" :rows="4" animated aria-label="正在读取订单" />
     <div v-else-if="orderList.length" class="orders-list">
       <article v-for="order in orderList" :key="order.id" class="order-card" :data-order-id="order.id">
         <div class="order-card-heading">

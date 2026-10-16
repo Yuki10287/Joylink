@@ -76,9 +76,6 @@
   --el-checkbox-checked-text-color: var(--jl-primary-strong);
   --el-checkbox-input-border: 1px solid var(--jl-control-border);
 }
-.el-tabs__item.is-active {
-  color: var(--jl-primary-strong);
-}
 .el-pager li.is-active,
 .el-select-dropdown__item.is-selected {
   color: var(--jl-primary-strong);
@@ -152,12 +149,6 @@
 }
 .el-dialog .detail-cart-button {
   margin-top: 20px;
-}
-.account-tabs {
-  margin-bottom: 18px;
-}
-.account-tabs .el-tabs__content {
-  display: none;
 }
 .auth-form.el-form,
 .address-form.el-form {

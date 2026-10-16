@@ -1,10 +1,14 @@
 import { afterEach, beforeEach, expect, it } from 'vitest'
 import { createPinia, disposePinia, setActivePinia, type Pinia } from 'pinia'
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
+import { createMemoryHistory } from 'vue-router'
 import { http } from '../api/http'
+import { createAppRouter } from '../router'
+import { ErrorCode, SiteView } from '../domain/enums'
 import { useSessionStore } from '../stores/session'
-import { address, customer, response } from './fixtures'
-import AccountView from '../views/account/AccountView.vue'
+import { address, customer, rejectResponse, response } from './fixtures'
+import App from '../App.vue'
+import LoginView from '../views/auth/LoginView.vue'
 import AddressBook from '../views/account/AddressBook.vue'
 
 let pinia: Pinia
@@ -26,11 +30,14 @@ afterEach(() => {
 it('登录表单阻止无效用户名，合法输入仍按原契约登录', async () => {
   const calls: unknown[] = []
   http.defaults.adapter = async (config) => {
+    if (config.url === '/api/account') return rejectResponse(config, 401, { code: ErrorCode.AUTHENTICATION_REQUIRED })
     if (config.method === 'get') return response(config, [])
     calls.push(JSON.parse(config.data))
     return response(config, customer)
   }
-  wrapper = mount(AccountView, { global: { plugins: [pinia] } })
+  const router = createAppRouter(pinia, createMemoryHistory())
+  await router.push('/login')
+  wrapper = mount(LoginView, { global: { plugins: [pinia, router] } })
   await wrapper.get('input[name="username"]').setValue('x')
   await wrapper.get('input[name="password"]').setValue('password')
   await wrapper.get('form').trigger('submit')
@@ -47,14 +54,26 @@ it('登录表单阻止无效用户名，合法输入仍按原契约登录', asyn
 it('注册表单校验确认密码，成功后回到登录且不自动建立会话', async () => {
   const paths: string[] = []
   http.defaults.adapter = async (config) => {
+    if (config.url === '/api/account') return rejectResponse(config, 401, { code: ErrorCode.AUTHENTICATION_REQUIRED })
     paths.push(config.url ?? '')
     return response(config, customer)
   }
-  wrapper = mount(AccountView, { global: { plugins: [pinia] } })
-  await wrapper.get('[id="tab-register"]').trigger('click')
+  const router = createAppRouter(pinia, createMemoryHistory())
+  await router.push('/orders')
+  wrapper = mount(App, { global: { plugins: [pinia, router] } })
+  await flushPromises()
+  await wrapper.get('.auth-alternative a').trigger('click')
+  await flushPromises()
+  expect(router.currentRoute.value.name).toBe(SiteView.REGISTER)
+  expect(router.currentRoute.value.query.redirect).toBe('/orders')
   await wrapper.get('input[name="username"]').setValue('new_customer')
   await wrapper.get('input[name="email"]').setValue('demo@example.com')
   await wrapper.get('input[name="password"]').setValue('password')
+  expect(wrapper.get('input[name="confirmPassword"]').element.closest('.el-form-item')?.classList.contains('is-required')).toBe(true)
+  await wrapper.get('form').trigger('submit')
+  await flushPromises()
+  expect(paths).toHaveLength(0)
+  await expect.poll(() => wrapper!.text()).toContain('请再次输入密码')
   await wrapper.get('input[name="confirmPassword"]').setValue('different')
   await wrapper.get('form').trigger('submit')
   await flushPromises()
@@ -64,8 +83,31 @@ it('注册表单校验确认密码，成功后回到登录且不自动建立会�
   await wrapper.get('form').trigger('submit')
   await flushPromises()
   expect(paths).toEqual(['/api/auth/register'])
+  expect(router.currentRoute.value.name).toBe(SiteView.LOGIN)
+  expect(router.currentRoute.value.query.redirect).toBe('/orders')
   expect(wrapper.text()).toContain('注册成功')
   expect(wrapper.find('input[name="confirmPassword"]').exists()).toBe(false)
+  expect(useSessionStore(pinia).currentUser).toBeNull()
+})
+
+it('注册被拒绝时停留在注册页，保留输入并显示服务端错误', async () => {
+  http.defaults.adapter = async (config) => {
+    if (config.url === '/api/account') return rejectResponse(config, 401, { code: ErrorCode.AUTHENTICATION_REQUIRED })
+    return rejectResponse(config, 409, { code: ErrorCode.USERNAME_ALREADY_EXISTS, message: '该用户名已被使用，请换一个用户名。' })
+  }
+  const router = createAppRouter(pinia, createMemoryHistory())
+  await router.push('/register')
+  wrapper = mount(App, { global: { plugins: [pinia, router] } })
+  await flushPromises()
+  await wrapper.get('input[name="username"]').setValue('existing_customer')
+  await wrapper.get('input[name="email"]').setValue('demo@example.com')
+  await wrapper.get('input[name="password"]').setValue('password')
+  await wrapper.get('input[name="confirmPassword"]').setValue('password')
+  await wrapper.get('form').trigger('submit')
+  await flushPromises()
+  expect(router.currentRoute.value.name).toBe(SiteView.REGISTER)
+  expect(wrapper.text()).toContain('该用户名已被使用')
+  expect((wrapper.get('input[name="username"]').element as HTMLInputElement).value).toBe('existing_customer')
   expect(useSessionStore(pinia).currentUser).toBeNull()
 })
 

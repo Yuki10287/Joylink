@@ -22,23 +22,17 @@ const { cart, cartItemCount, cartItems, cartAction, cartError, cartNotice, cartL
 const { loadCart, setRentalDays, removeFromCart } = cartStore
 </script>
 <template>
-  <section class="cart-panel" aria-labelledby="cart-title">
+  <section v-if="currentUser?.role === UserRole.CUSTOMER" class="cart-panel" aria-labelledby="cart-title">
     <div class="section-heading cart-heading">
       <div>
         <h2 id="cart-title">待租卡带</h2>
       </div>
       <p class="section-hint">
-        {{ currentUser ? `${cartItemCount} 款卡带` : '登录后管理待租卡带' }}
+        {{ cartItemCount }} 款卡带
       </p>
     </div>
 
-    <ElEmpty
-      v-if="currentUser?.role !== UserRole.CUSTOMER"
-      description="登录顾客账户后管理租赁车"
-      :image-size="80"
-    />
-
-    <ElSkeleton v-else-if="cartLoading" :rows="3" animated aria-label="正在读取租赁车" />
+    <ElSkeleton v-if="cartLoading" :rows="3" animated aria-label="正在读取租赁车" />
 
     <ElAlert v-else-if="cartError && !cart" :title="cartError" type="error" :closable="false" show-icon
       ><ElButton text @click="loadCart()">再试一次</ElButton></ElAlert

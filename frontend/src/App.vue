@@ -5,6 +5,7 @@ import { onMounted, onUnmounted, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { useSessionStore } from './stores/session'
 import { SiteView, UserRole } from './domain/enums'
+import { postLoginLocation } from './router/authRedirect'
 const session = useSessionStore()
 const router = useRouter()
 watch(
@@ -12,10 +13,13 @@ watch(
   ([role, expired, checking]) => {
     if (checking) return
     const route = router.currentRoute.value
-    if (expired) void router.replace({ name: SiteView.ACCOUNT })
+    if (expired && !route.meta.guestOnly)
+      void router.replace({ name: SiteView.LOGIN, query: { redirect: route.fullPath } })
+    else if (role && route.meta.guestOnly)
+      void router.replace(postLoginLocation(router, role, route.query.redirect))
     else if (route.meta.admin && role !== UserRole.ADMIN)
-      void router.replace({ name: role ? SiteView.CATALOG : SiteView.ACCOUNT })
-    else if (role === UserRole.ADMIN && (route.meta.customerOnly || route.name === SiteView.ACCOUNT))
+      void router.replace(role ? { name: SiteView.CATALOG } : { name: SiteView.LOGIN, query: { redirect: route.fullPath } })
+    else if (role === UserRole.ADMIN && route.meta.customerOnly)
       void router.replace({ name: SiteView.ADMIN })
   },
 )

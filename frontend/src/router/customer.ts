@@ -13,9 +13,9 @@ export const customerRoutes: RouteRecordRaw[] = [
     children: [
       { path: '', redirect: { name: SiteView.CATALOG } },
       { path: 'catalog', name: SiteView.CATALOG, component: CatalogView },
-      { path: 'cart', name: SiteView.CART, component: CartView, meta: { customerOnly: true } },
-      { path: 'orders', name: SiteView.ORDERS, component: OrdersView, meta: { customerOnly: true } },
-      { path: 'account', name: SiteView.ACCOUNT, component: AccountView },
+      { path: 'cart', name: SiteView.CART, component: CartView, meta: { requiresAuth: true, customerOnly: true } },
+      { path: 'orders', name: SiteView.ORDERS, component: OrdersView, meta: { requiresAuth: true, customerOnly: true } },
+      { path: 'account', name: SiteView.ACCOUNT, component: AccountView, meta: { requiresAuth: true, customerOnly: true } },
     ],
   },
 ]

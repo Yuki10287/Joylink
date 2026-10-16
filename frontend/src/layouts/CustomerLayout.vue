@@ -6,7 +6,7 @@ import { useSessionStore } from '../stores/session'
 import { useCartStore } from '../stores/cart'
 import { SiteView, UserRole, viewTitles } from '../domain/enums'
 
-const { currentUser, authChecking } = storeToRefs(useSessionStore())
+const { currentUser } = storeToRefs(useSessionStore())
 const { cartItemCount } = storeToRefs(useCartStore())
 const route = useRoute()
 const mainContent = ref<HTMLElement | null>(null)
@@ -42,12 +42,11 @@ const isAdmin = computed(() => currentUser.value?.role === UserRole.ADMIN)
         <RouterLink v-if="isAdmin" class="account-link" :to="{ name: SiteView.ADMIN }"
           >进入管理后台 ↗</RouterLink
         >
-        <RouterLink v-else class="account-link" :to="{ name: SiteView.ACCOUNT }">
+        <RouterLink v-else-if="currentUser" class="account-link" :to="{ name: SiteView.ACCOUNT }">
           <span class="account-dot" aria-hidden="true"></span
-          ><span class="account-name">{{
-            authChecking ? '账户' : currentUser ? currentUser.nickname : '登录 / 注册'
-          }}</span>
+          ><span class="account-name">{{ currentUser.nickname }}</span>
         </RouterLink>
+        <RouterLink v-else class="login-link" :to="{ name: SiteView.LOGIN }">登录</RouterLink>
       </div>
     </header>
     <main
@@ -61,15 +60,6 @@ const isAdmin = computed(() => currentUser.value?.role === UserRole.ADMIN)
         <h1>{{ viewTitles[activeView] }}</h1>
         <RouterLink :to="{ name: SiteView.CATALOG }">← 继续挑选卡带</RouterLink>
       </header>
-      <div
-        v-if="
-          !currentUser && !authChecking && [SiteView.CART, SiteView.ORDERS].includes(activeView)
-        "
-        class="signin-prompt"
-      >
-        <p>登录后，把想玩的卡带和租赁记录留在这里。</p>
-        <RouterLink :to="{ name: SiteView.ACCOUNT }" class="hero-cta">登录 / 注册 →</RouterLink>
-      </div>
       <RouterView v-slot="{ Component }">
         <KeepAlive><component :is="Component" /></KeepAlive>
       </RouterView>
@@ -80,7 +70,9 @@ const isAdmin = computed(() => currentUser.value?.role === UserRole.ADMIN)
       >
       <p>Switch 卡带租赁平台 · 课程项目</p>
       <RouterLink v-if="isAdmin" :to="{ name: SiteView.ADMIN }">管理后台 ↗</RouterLink>
-      <RouterLink v-else :to="{ name: SiteView.ACCOUNT }">账户与收货地址 ↗</RouterLink>
+      <RouterLink v-else :to="{ name: currentUser ? SiteView.ACCOUNT : SiteView.LOGIN }">{{
+        currentUser ? '账户与收货地址 ↗' : '登录账户 ↗'
+      }}</RouterLink>
     </footer>
   </div>
 </template>

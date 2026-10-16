@@ -20,6 +20,7 @@ import type { Order } from '../domain/types'
 import { orderOverdueDays } from '../shared/format'
 import { admin, cart, customer, delivery, game, order, page, rejectResponse, response } from './fixtures'
 import AccountView from '../views/account/AccountView.vue'
+import App from '../App.vue'
 import OrdersView from '../views/orders/OrdersView.vue'
 import CatalogView from '../views/catalog/CatalogView.vue'
 import AdminOrdersView from '../views/admin/AdminOrdersView.vue'
@@ -65,9 +66,11 @@ it('资料修改校验必填字段，保存后更新会话昵称与邮箱且保�
       writes.push(JSON.parse(config.data))
       return response(config, { ...customer, nickname: '新的昵称', email: 'new@example.test' })
     }
-    return response(config, [])
+    return response(config, config.url === '/api/account' ? customer : [])
   }
-  wrapper = mount(AccountView, { global: { plugins: [pinia] } })
+  const router = createAppRouter(pinia, createMemoryHistory())
+  await router.push('/account')
+  wrapper = mount(AccountView, { global: { plugins: [pinia, router] } })
   await flushPromises()
   await wrapper.get('input[name="profileNickname"]').setValue(' ')
   await wrapper.get('.profile-form').trigger('submit')
@@ -99,11 +102,13 @@ it('改密失败保留会话；确认密码不一致不提交；成功后清空�
             message: '当前密码不正确',
           })
     }
-    return response(config, config.url === '/api/cart' ? cart : [])
+    return response(config, config.url === '/api/cart' ? cart : config.url === '/api/account' ? customer : [])
   }
   const cartStore = useCartStore(pinia)
   await cartStore.loadCart()
-  wrapper = mount(AccountView, { global: { plugins: [pinia] } })
+  const router = createAppRouter(pinia, createMemoryHistory())
+  await router.push('/account')
+  wrapper = mount(App, { global: { plugins: [pinia, router] } })
   await flushPromises()
   await wrapper.get('input[name="currentPassword"]').setValue('old-password')
   await wrapper.get('input[name="newPassword"]').setValue('new-password')
@@ -122,6 +127,7 @@ it('改密失败保留会话；确认密码不一致不提交；成功后清空�
   expect(writes).toEqual(Array(2).fill({ currentPassword: 'old-password', newPassword: 'new-password' }))
   expect(useSessionStore(pinia).currentUser).toBeNull()
   expect(cartStore.cartItems).toHaveLength(0)
+  expect(router.currentRoute.value.path).toBe('/login')
   expect(wrapper.text()).toContain('密码已修改，所有旧登录会话已失效')
   expect(wrapper.find('.password-form').exists()).toBe(false)
   expect(wrapper.get('input[name="password"]').element).toHaveProperty('value', '')

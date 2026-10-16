@@ -78,7 +78,6 @@ h1 {
 }
 
 .filter-panel,
-.auth-panel,
 .results-section {
   padding: 28px;
   background: var(--jl-surface);
@@ -91,7 +90,7 @@ h1 {
   margin-top: 20px;
 }
 
-.auth-panel {
+.account-panel {
   margin-top: 20px;
 }
 
@@ -622,10 +621,6 @@ h1 {
   font-size: 0.7rem;
 }
 
-.auth-heading {
-  margin-bottom: 18px;
-}
-
 .auth-status {
   padding: 14px 16px;
   color: var(--jl-muted);
@@ -832,7 +827,6 @@ dd {
   }
 
   .filter-panel,
-  .auth-panel,
   .cart-panel,
   .order-panel,
   .orders-panel,

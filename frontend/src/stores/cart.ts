@@ -68,7 +68,6 @@ export const useCartStore = defineStore('cart', () => {
  function isInCart(game: Game) { return cartGameIds.value.has(game.id) }
  function cartButtonLabel(game: Game) {
   if (session.currentUser?.role === UserRole.ADMIN) return '仅顾客可租赁'
-  if (session.currentUser?.role !== UserRole.CUSTOMER) return '登录后加入'
   if (isInCart(game)) return '已在租赁车'
   return cartAction.value === 'add:' + game.id ? '加入中…' : '加入租赁车'
  }

@@ -193,6 +193,22 @@ h3 {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+.login-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 10px 18px;
+  border-radius: 8px;
+  background: var(--jl-primary-strong);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+}
+.login-link:hover {
+  background: var(--jl-primary-hover);
+}
 .account-dot {
   width: 8px;
   height: 8px;
@@ -241,7 +257,7 @@ h3 {
   stroke-linecap: round;
   stroke-linejoin: round;
 }
-.catalog-shell > .auth-panel,
+.catalog-shell > .account-panel,
 .catalog-shell > .cart-panel,
 .catalog-shell > .address-panel,
 .catalog-shell > .order-panel,
@@ -301,31 +317,6 @@ h3 {
 .page-heading a:hover {
   color: var(--jl-primary-strong);
 }
-.signin-prompt {
-  padding: 28px 0 0;
-  display: flex;
-  align-items: center;
-  gap: 24px;
-}
-.signin-prompt p {
-  margin: 0;
-  font-size: 15px;
-  color: var(--jl-muted);
-}
-.catalog-shell > .auth-panel.auth-panel-guest {
-  width: min(100%, 520px);
-  margin: 40px auto 16px;
-  padding: 32px;
-  border: 1px solid var(--jl-border);
-  border-radius: 16px;
-  background: var(--jl-surface);
-}
-.auth-panel-guest .auth-heading {
-  display: block;
-}
-.auth-panel-guest .auth-heading .section-hint {
-  margin: 10px 0 0;
-}
 .auth-form {
   display: flex;
   flex-direction: column;
@@ -334,10 +325,6 @@ h3 {
 }
 .auth-form .el-form-item {
   width: 100%;
-}
-.auth-panel-guest .auth-submit {
-  width: 100%;
-  margin: 4px 0 0;
 }
 .auth-session {
   border: 1px solid var(--jl-border);
@@ -578,7 +565,8 @@ h3 {
   .site-logo {
     font-size: 24px;
   }
-  .account-link {
+  .account-link,
+  .login-link {
     margin-left: auto;
     max-width: 160px;
     padding: 8px 12px;
@@ -620,15 +608,6 @@ h3 {
   .page-heading a {
     flex-shrink: 0;
     font-size: 13px;
-  }
-  .signin-prompt {
-    align-items: start;
-    flex-direction: column;
-    gap: 16px;
-  }
-  .catalog-shell > .auth-panel.auth-panel-guest {
-    margin: 24px auto 0;
-    padding: 24px 20px;
   }
   .cart-item {
     grid-template-columns: 64px minmax(0, 1fr) auto;

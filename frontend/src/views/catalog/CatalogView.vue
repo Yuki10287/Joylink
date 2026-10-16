@@ -16,7 +16,7 @@ import {
 } from 'element-plus'
 import { computed, ref } from 'vue'
 import { storeToRefs } from 'pinia'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { useCatalog } from './useCatalog'
 import GameCover from '../../components/GameCover.vue'
 import CatalogShowcase from './CatalogShowcase.vue'
@@ -65,11 +65,15 @@ const isAdmin = computed(() => session.currentUser?.role === UserRole.ADMIN)
 const { cartNotice, cartError, cartAction } = storeToRefs(cartStore)
 const { isInCart, cartButtonLabel } = cartStore
 const router = useRouter()
+const route = useRoute()
 async function addToCart(game: Game) {
-  if (!(await cartStore.addToCart(game))) {
+  await session.ensureLoaded()
+  if (!session.currentUser) {
     closeDetail()
-    await router.push({ name: SiteView.ACCOUNT })
+    await router.push({ name: SiteView.LOGIN, query: { redirect: route.fullPath } })
+    return
   }
+  await cartStore.addToCart(game)
 }
 </script>
 <template>
