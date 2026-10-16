@@ -30,7 +30,9 @@ const isAdmin = computed(() => currentUser.value?.role === UserRole.ADMIN)
           <RouterLink :to="{ name: SiteView.CATALOG }">卡带库</RouterLink>
           <template v-if="!isAdmin">
             <RouterLink :to="{ name: SiteView.CART }"
-              >租赁车<span v-if="cartItemCount" class="nav-count">{{ cartItemCount }}</span></RouterLink
+              >租赁车<span v-if="cartItemCount" class="nav-count">{{
+                cartItemCount
+              }}</span></RouterLink
             >
             <RouterLink :to="{ name: SiteView.ORDERS }">我的订单</RouterLink>
           </template>
@@ -40,18 +42,27 @@ const isAdmin = computed(() => currentUser.value?.role === UserRole.ADMIN)
         >
         <RouterLink v-else class="account-link" :to="{ name: SiteView.ACCOUNT }">
           <span class="account-dot" aria-hidden="true"></span
-          >{{ authChecking ? '账户' : currentUser ? currentUser.nickname : '登录 / 注册' }}
+          ><span class="account-name">{{
+            authChecking ? '账户' : currentUser ? currentUser.nickname : '登录 / 注册'
+          }}</span>
         </RouterLink>
       </div>
     </header>
-    <main id="main-content" ref="mainContent" tabindex="-1" class="catalog-shell">
+    <main
+      id="main-content"
+      ref="mainContent"
+      tabindex="-1"
+      class="catalog-shell"
+      :class="{ 'customer-workspace': activeView !== SiteView.CATALOG }"
+    >
       <header v-if="activeView !== SiteView.CATALOG" class="page-heading">
-        <p class="eyebrow">JOYLINK / {{ activeView.toUpperCase() }}</p>
         <h1>{{ viewTitles[activeView] }}</h1>
         <RouterLink :to="{ name: SiteView.CATALOG }">← 继续挑选卡带</RouterLink>
       </header>
       <div
-        v-if="!currentUser && !authChecking && [SiteView.CART, SiteView.ORDERS].includes(activeView)"
+        v-if="
+          !currentUser && !authChecking && [SiteView.CART, SiteView.ORDERS].includes(activeView)
+        "
         class="signin-prompt"
       >
         <p>登录后，把想玩的卡带和租赁记录留在这里。</p>

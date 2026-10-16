@@ -153,7 +153,6 @@ onMounted(() => load())
   <section class="admin-panel admin-logs" :aria-busy="busy">
     <div class="section-heading">
       <div>
-        <p class="eyebrow">OPERATIONS · AUDIT</p>
         <h2>操作日志</h2>
       </div>
     </div>

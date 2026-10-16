@@ -25,8 +25,7 @@ const { loadCart, setRentalDays, removeFromCart } = cartStore
   <section class="cart-panel" aria-labelledby="cart-title">
     <div class="section-heading cart-heading">
       <div>
-        <p class="eyebrow">RENTAL CART</p>
-        <h2 id="cart-title">我的租赁车</h2>
+        <h2 id="cart-title">待租卡带</h2>
       </div>
       <p class="section-hint">
         {{ currentUser ? `${cartItemCount} 款卡带` : '登录后管理待租卡带' }}
@@ -105,7 +104,9 @@ const { loadCart, setRentalDays, removeFromCart } = cartStore
         </aside>
       </div>
 
-      <ElEmpty v-else description="租赁车还是空的，从目录中选择想玩的卡带吧。" :image-size="80" />
+      <ElEmpty v-else description="租赁车还是空的，从目录中选择想玩的卡带吧。" :image-size="80">
+        <a class="hero-cta" href="#/catalog">去挑选卡带</a>
+      </ElEmpty>
     </template>
 
     <ElAlert v-if="cartError && cart" :title="cartError" type="error" :closable="false" show-icon />

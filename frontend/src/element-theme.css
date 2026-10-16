@@ -1,36 +1,77 @@
-/* 沿用站点的砖红、暖白和灰绿色；弹层挂载到 body，也使用同一主题。 */
+/* 保留橙色主题；文字和实心按钮使用深一档的橙色，满足对比度要求。 */
 :root {
-  --el-color-primary: #d44d3d;
+  --el-color-primary: var(--jl-primary);
   --el-color-primary-light-3: #e18277;
   --el-color-primary-light-5: #eaa69e;
   --el-color-primary-light-7: #f2cac5;
   --el-color-primary-light-8: #f6dbd8;
   --el-color-primary-light-9: #fbeeed;
-  --el-color-primary-dark-2: #aa3e31;
-  --el-color-success: #6e8467;
+  --el-color-primary-dark-2: var(--jl-primary-strong);
+  --el-color-success: #427153;
   --el-color-success-light-9: #eff3ec;
-  --el-color-warning: #b7853e;
+  --el-color-warning: #94601c;
   --el-color-warning-light-9: #faf4e9;
   --el-color-danger: #b64d3e;
   --el-color-danger-light-9: #f9ece8;
-  --el-color-info: #747b70;
-  --el-color-info-light-9: #eeeee6;
-  --el-text-color-primary: #28312e;
-  --el-text-color-regular: #525d52;
-  --el-text-color-secondary: #787d73;
-  --el-text-color-placeholder: #92988d;
-  --el-border-color: #dcded3;
+  --el-color-info: var(--jl-muted);
+  --el-color-info-light-9: var(--jl-subtle);
+  --el-text-color-primary: var(--jl-ink);
+  --el-text-color-regular: #50534e;
+  --el-text-color-secondary: var(--jl-muted);
+  --el-text-color-placeholder: #6d7069;
+  --el-border-color: var(--jl-border);
   --el-border-color-light: #e3e3da;
   --el-border-color-lighter: #ecece4;
-  --el-fill-color-blank: #fffefa;
-  --el-fill-color-light: #f0f1e9;
-  --el-bg-color: #f7f6f2;
-  --el-bg-color-overlay: #fffefa;
-  --el-border-radius-base: 6px;
-  --el-font-family: Inter, 'PingFang SC', 'Microsoft YaHei', system-ui, sans-serif;
+  --el-fill-color-blank: var(--jl-surface);
+  --el-fill-color-light: var(--jl-subtle);
+  --el-bg-color: var(--jl-background);
+  --el-bg-color-overlay: var(--jl-surface);
+  --el-border-radius-base: 8px;
+  --el-font-family: "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
 }
 .el-button {
   font-weight: 600;
+}
+.el-button--primary:not(.is-text):not(.is-link):not(.is-plain) {
+  --el-button-bg-color: var(--jl-primary-strong);
+  --el-button-border-color: var(--jl-primary-strong);
+  --el-button-hover-bg-color: var(--jl-primary-hover);
+  --el-button-hover-border-color: var(--jl-primary-hover);
+  --el-button-active-bg-color: var(--jl-primary-hover);
+  --el-button-active-border-color: var(--jl-primary-hover);
+}
+.el-button--primary.is-link,
+.el-button--primary.is-text {
+  --el-button-text-color: var(--jl-primary-strong);
+}
+.el-button.is-disabled {
+  cursor: not-allowed;
+}
+.el-input__wrapper,
+.el-select__wrapper,
+.el-textarea__inner {
+  --el-input-border-color: #a6a89f;
+  --el-border-color: #a6a89f;
+}
+.el-input__wrapper:focus-within,
+.el-select__wrapper.is-focused {
+  outline: 2px solid var(--jl-focus);
+  outline-offset: 2px;
+}
+.el-checkbox {
+  --el-checkbox-checked-text-color: var(--jl-primary-strong);
+  --el-checkbox-input-border: 1px solid #85887e;
+}
+.el-tabs__item.is-active {
+  color: var(--jl-primary-strong);
+}
+.el-pager li.is-active,
+.el-select-dropdown__item.is-selected {
+  color: var(--jl-primary-strong);
+}
+.el-table,
+.el-descriptions {
+  font-variant-numeric: tabular-nums;
 }
 .el-button + .el-button {
   margin-left: 0;
@@ -39,7 +80,7 @@
   opacity: 1;
 }
 .el-form-item__label {
-  color: #525d52;
+  color: var(--el-text-color-regular);
   font-weight: 600;
 }
 .el-input,
@@ -66,7 +107,7 @@
   margin-top: 24px;
 }
 .el-empty__description p {
-  color: #747b70;
+  color: var(--jl-muted);
 }
 .el-dialog {
   border-radius: 16px;
@@ -86,7 +127,6 @@
   margin-top: 20px;
 }
 .account-tabs {
-  max-width: 900px;
   margin-bottom: 18px;
 }
 .account-tabs .el-tabs__content {
@@ -100,32 +140,22 @@
 .address-form .el-form-item {
   min-width: 0;
 }
-.auth-form .auth-submit {
-  justify-self: start;
-  margin-bottom: 22px;
-}
 .address-form-heading,
 .address-detail-field,
 .address-form-actions {
   grid-column: 1 / -1;
 }
 .filter-form.el-form {
-  gap: 16px;
+  gap: 12px;
 }
 .filter-form .el-form-item {
   margin: 0;
 }
 .filter-form .search-field {
-  min-width: 200px;
+  min-width: 0;
 }
 .filter-form .el-input {
   width: 100%;
-}
-.catalog-filter-popover {
-  max-width: calc(100vw - 32px);
-}
-.catalog-filter-popover .el-form-item:last-child {
-  margin-bottom: 0;
 }
 .rental-days {
   flex-wrap: wrap;
@@ -170,8 +200,8 @@
   justify-content: flex-start;
 }
 .admin-detail {
-  border-radius: 16px;
-  background: #eeeee6;
+  border-radius: 12px;
+  background: var(--jl-subtle);
   padding: 24px;
   align-self: start;
   margin: 0;
@@ -189,7 +219,7 @@
 }
 .admin-shipment-form p {
   font-size: 13px;
-  color: #706c64;
+  color: var(--jl-muted);
 }
 .admin-order-row.el-button {
   height: auto;
@@ -199,7 +229,7 @@
   text-align: left;
 }
 .table-meta {
-  color: #787d73;
+  color: var(--jl-muted);
   font-size: 12px;
   margin-top: 5px;
 }
@@ -209,9 +239,9 @@
   gap: 12px;
 }
 .el-table {
-  --el-table-header-bg-color: #eeeee6;
-  --el-table-row-hover-bg-color: #f7f3e9;
-  --el-table-current-row-bg-color: #fbeeed;
+  --el-table-header-bg-color: var(--jl-subtle);
+  --el-table-row-hover-bg-color: #f5f4ee;
+  --el-table-current-row-bg-color: var(--jl-primary-soft);
 }
 .el-table th.el-table__cell {
   font-weight: 600;
@@ -232,10 +262,18 @@
     grid-template-columns: 1fr;
   }
   .el-pagination {
-    --el-pagination-button-width: 28px;
+    --el-pagination-button-width: 32px;
     gap: 4px;
   }
   .admin-toolbar .el-form-item {
     margin-right: 12px;
+  }
+}
+@media (pointer: coarse) {
+  .el-button,
+  .el-pagination button,
+  .el-pager li,
+  .el-checkbox {
+    min-height: 44px;
   }
 }

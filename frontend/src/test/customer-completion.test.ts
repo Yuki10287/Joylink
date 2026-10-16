@@ -158,10 +158,41 @@ it('分类显示接口名称并用分类 ID 查询，无库存卡带保持禁用
   expect(option).toBeDefined()
   option!.click()
   await flushPromises()
+  expect(wrapper.get('#results-title').text()).toBe('在架卡带')
   await wrapper.get('.filter-form').trigger('submit')
   await flushPromises()
+  expect(wrapper.get('#results-title').text()).toBe('筛选结果')
   expect(paths.at(-1)).toContain('categoryId=42')
   expect(button('暂无库存').disabled).toBe(true)
+})
+
+it('目录空结果可清除筛选，结果标题只反映已完成的查询', async () => {
+  const paths: string[] = []
+  http.defaults.adapter = async (config) => {
+    paths.push(config.url ?? '')
+    if (config.url === '/api/categories') return response(config, [])
+    if (config.url === '/api/cart') return response(config, cart)
+    return response(config, page(config.url?.includes('name=missing') ? [] : [game]))
+  }
+  const router = createAppRouter(pinia, createMemoryHistory())
+  await router.push('/catalog')
+  wrapper = mount(
+    defineComponent({ setup: () => () => h(KeepAlive, null, { default: () => h(CatalogView) }) }),
+    { attachTo: document.body, global: { plugins: [pinia, router] } },
+  )
+  await flushPromises()
+  await wrapper.get('input[type="search"]').setValue('missing')
+  expect(wrapper.get('#results-title').text()).toBe('在架卡带')
+  await wrapper.get('.filter-form').trigger('submit')
+  await flushPromises()
+  expect(wrapper.text()).toContain('没有匹配的卡带')
+  await wrapper.get('input[type="search"]').setValue('')
+  expect(wrapper.get('#results-title').text()).toBe('筛选结果')
+  button('清除筛选').click()
+  await flushPromises()
+  expect(paths.at(-1)).not.toContain('name=missing')
+  expect(wrapper.get('#results-title').text()).toBe('在架卡带')
+  expect(wrapper.findAll('.game-card')).toHaveLength(1)
 })
 
 it('支付倒计时使用保存期限，重开继续减少，到期显示零且禁用支付', async () => {

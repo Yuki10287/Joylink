@@ -78,7 +78,6 @@ async function submitReturn() {
   <section class="orders-panel" aria-labelledby="orders-title">
     <div class="section-heading orders-heading">
       <div>
-        <p class="eyebrow">MY ORDERS</p>
         <h2 id="orders-title">租赁记录</h2>
       </div>
       <p class="section-hint">订单金额和地址均为下单时快照 · 时间为北京时间</p>

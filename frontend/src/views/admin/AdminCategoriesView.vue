@@ -90,7 +90,6 @@ onMounted(load)
   <section class="admin-panel admin-categories" :aria-busy="busy">
     <div class="section-heading">
       <div>
-        <p class="eyebrow">CATALOG · CATEGORIES</p>
         <h2>游戏分类</h2>
       </div>
       <ElButton type="primary" :disabled="busy" @click="edit()">新增分类</ElButton>

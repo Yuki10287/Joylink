@@ -67,7 +67,6 @@ async function save() {
   <section class="address-panel" aria-labelledby="address-title">
     <div class="section-heading address-heading">
       <div>
-        <p class="eyebrow">SHIPPING ADDRESS</p>
         <h2 id="address-title">收货地址</h2>
       </div>
       <ElButton

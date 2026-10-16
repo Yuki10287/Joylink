@@ -11,7 +11,6 @@ import {
   ElInputNumber,
   ElOption,
   ElPagination,
-  ElPopover,
   ElSelect,
   ElSkeleton,
   ElTag,
@@ -27,6 +26,13 @@ import { SiteView, UserRole } from '../../domain/enums'
 import type { Game } from '../../domain/types'
 import { formatMoney, formatPlayers, formatLanguages } from '../../shared/format'
 const catalogBrowse = ref<HTMLElement | null>(null)
+const advancedFiltersOpen = ref(false)
+function browseCatalog() {
+  catalogBrowse.value?.focus({ preventScroll: true })
+  catalogBrowse.value?.scrollIntoView({
+    behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
+  })
+}
 const {
   categories,
   categoriesLoading,
@@ -68,27 +74,30 @@ async function addToCart(game: Game) {
 <template>
   <section class="catalog-hero" aria-labelledby="page-title">
     <div class="hero-copy">
-      <p class="eyebrow">LESS TO BUY. MORE TO PLAY.</p>
       <h1 id="page-title">下一段冒险，<br />不必买下。</h1>
-      <p class="hero-description">想玩的卡带，租来试试。<br />在 JoyLink，让每一次好奇都有新的开始。</p>
-      <a
-        class="hero-cta"
-        href="#catalog-browse"
-        @click.prevent="catalogBrowse?.scrollIntoView({ behavior: 'smooth' })"
-        >发现想玩的游戏 <span aria-hidden="true">↗</span></a
-      >
+      <p class="hero-description">
+        想玩的卡带，租来试试。<br />在 JoyLink，让每一次好奇都有新的开始。
+      </p>
+      <a class="hero-cta" href="#catalog-browse" @click.prevent="browseCatalog"
+        >发现想玩的游戏
+        <svg aria-hidden="true" viewBox="0 0 24 24">
+          <path d="M5 12h14m-6-6 6 6-6 6" /></svg
+      ></a>
       <p class="hero-note">Switch 实体卡带 · 3～30 天灵活租期</p>
     </div>
     <div class="hero-art" aria-hidden="true">
-      <span class="art-orbit"></span><span class="art-spark">✳</span>
-      <div class="art-ticket">
-        <span>NEW ADVENTURE</span><strong>随时，开玩。</strong><span>YOUR NEXT PLAY / JOYLINK</span>
-      </div>
+      <span class="art-caption">随时，开玩。</span>
       <svg class="console-art" viewBox="0 0 480 290" fill="none">
         <rect x="24" y="66" width="432" height="186" rx="45" fill="#242b30" />
-        <path d="M69 66H92V252H69C44 252 24 232 24 207V111C24 86 44 66 69 66Z" fill="#ef725d" />
-        <path d="M388 66H411C436 66 456 86 456 111V207C456 232 436 252 411 252H388V66Z" fill="#c3d3bb" />
-        <rect x="104" y="80" width="272" height="158" rx="9" fill="#ece9d9" />
+        <path
+          class="joycon-blue"
+          d="M69 66H92V252H69C44 252 24 232 24 207V111C24 86 44 66 69 66Z"
+        />
+        <path
+          class="joycon-red"
+          d="M388 66H411C436 66 456 86 456 111V207C456 232 436 252 411 252H388V66Z"
+        />
+        <rect x="104" y="80" width="272" height="158" rx="9" fill="#e6f2f2" />
         <circle cx="282" cy="117" r="23" fill="#efba66" />
         <path d="M104 211L171 128L258 226L322 164L376 221V238H104Z" fill="#8b9d86" />
         <path d="M104 227L218 175L296 238H104Z" fill="#485f52" />
@@ -102,7 +111,7 @@ async function addToCart(game: Game) {
           <circle cx="437" cy="125" r="6" />
         </g>
       </svg>
-      <span class="art-caption">借一份快乐，开启新世界。</span>
+      <span class="art-note">借一份快乐，开启新世界。</span>
     </div>
   </section>
   <div class="rental-steps" aria-label="租赁流程">
@@ -118,15 +127,20 @@ async function addToCart(game: Game) {
     show-icon
     ><a class="inline-link" href="#/cart">查看租赁车 →</a></ElAlert
   >
-  <section id="catalog-browse" ref="catalogBrowse" class="filter-panel" aria-labelledby="filter-title">
+  <section
+    id="catalog-browse"
+    ref="catalogBrowse"
+    tabindex="-1"
+    class="filter-panel"
+    aria-labelledby="filter-title"
+  >
     <div class="section-heading">
       <div>
-        <p class="eyebrow">CATALOG</p>
         <h2 id="filter-title">找到你的下一款游戏</h2>
       </div>
       <p class="section-hint">按喜好挑选，按自己的节奏玩。</p>
     </div>
-    <ElForm class="filter-form" @submit.prevent="applyFilters">
+    <ElForm class="filter-form" label-position="top" @submit.prevent="applyFilters">
       <ElFormItem class="search-field"
         ><ElInput
           v-model="filters.keyword"
@@ -136,56 +150,78 @@ async function addToCart(game: Game) {
           autocomplete="off"
           clearable
       /></ElFormItem>
-      <ElPopover trigger="click" :width="360" placement="bottom" popper-class="catalog-filter-popover">
-        <template #reference><ElButton text>更多筛选</ElButton></template>
-        <ElForm label-position="top" @submit.prevent="applyFilters">
-          <ElFormItem label="游戏分类">
-            <ElSelect
-              v-model="filters.categoryId"
-              aria-label="游戏分类"
-              placeholder="全部分类"
-              clearable
-              filterable
-              :loading="categoriesLoading"
-            >
-              <ElOption
-                v-for="category in categories"
-                :key="category.id"
-                :label="category.name"
-                :value="category.id"
-              />
-            </ElSelect>
-          </ElFormItem>
-          <ElAlert v-if="categoriesError" :title="categoriesError" type="error" :closable="false">
-            <ElButton text @click="loadCategories">重新读取分类</ElButton>
-          </ElAlert>
-          <ElFormItem label="语言代码"
-            ><ElInput v-model="filters.languageCode" placeholder="如 zh-CN" clearable
-          /></ElFormItem>
-          <ElFormItem label="支持人数"
-            ><ElInputNumber
-              :model-value="filters.players === '' ? undefined : filters.players"
-              :min="1"
-              :step="1"
-              step-strictly
-              placeholder="可选"
-              @update:model-value="filters.players = $event ?? ''"
-          /></ElFormItem>
-        </ElForm>
-      </ElPopover>
-      <ElCheckbox v-model="filters.availableOnly">只看有库存</ElCheckbox>
+      <ElFormItem class="category-field">
+        <ElSelect
+          v-model="filters.categoryId"
+          aria-label="游戏分类"
+          placeholder="全部分类"
+          clearable
+          filterable
+          :loading="categoriesLoading"
+        >
+          <ElOption
+            v-for="category in categories"
+            :key="category.id"
+            :label="category.name"
+            :value="category.id"
+          />
+        </ElSelect>
+      </ElFormItem>
+      <ElButton
+        class="filter-toggle"
+        :aria-expanded="advancedFiltersOpen"
+        aria-controls="catalog-advanced-filters"
+        @click="advancedFiltersOpen = !advancedFiltersOpen"
+      >
+        <svg aria-hidden="true" viewBox="0 0 24 24">
+          <path d="M4 7h9m4 0h3M4 17h3m4 0h9" />
+          <circle cx="15" cy="7" r="2" />
+          <circle cx="9" cy="17" r="2" />
+        </svg>
+        {{ advancedFiltersOpen ? '收起筛选' : '更多筛选' }}
+      </ElButton>
       <div class="form-actions">
+        <ElCheckbox v-model="filters.availableOnly">只看有库存</ElCheckbox>
         <ElButton type="primary" native-type="submit" :loading="loading">查询目录</ElButton
         ><ElButton text :disabled="loading" @click="resetFilters">重置</ElButton>
       </div>
+      <div v-show="advancedFiltersOpen" id="catalog-advanced-filters" class="advanced-filters">
+        <ElFormItem label="语言代码"
+          ><ElInput v-model="filters.languageCode" placeholder="如 zh-CN" clearable
+        /></ElFormItem>
+        <ElFormItem label="支持人数"
+          ><ElInputNumber
+            :model-value="filters.players === '' ? undefined : filters.players"
+            :min="1"
+            :step="1"
+            step-strictly
+            placeholder="可选"
+            @update:model-value="filters.players = $event ?? ''"
+        /></ElFormItem>
+      </div>
+      <ElAlert v-if="categoriesError" :title="categoriesError" type="error" :closable="false">
+        <ElButton text @click="loadCategories">重新读取分类</ElButton>
+      </ElAlert>
     </ElForm>
   </section>
   <section class="results-section" aria-live="polite" aria-labelledby="results-title">
     <div class="results-heading">
-      <h2 id="results-title">{{ hasActiveFilters ? '筛选结果' : '在架卡带' }}</h2>
+      <h2 id="results-title">
+        {{ hasActiveFilters ? '筛选结果' : '在架卡带' }}
+      </h2>
       <p v-if="!loading && !errorMessage" class="result-count">共 {{ total }} 条</p>
     </div>
-    <ElSkeleton v-if="loading" :rows="5" animated aria-label="正在读取目录" />
+    <div
+      v-if="loading"
+      class="game-grid catalog-loading"
+      aria-label="正在读取目录"
+      aria-busy="true"
+    >
+      <div v-for="placeholder in 3" :key="placeholder" class="game-loading-card">
+        <div class="cover-loading"></div>
+        <ElSkeleton :rows="3" animated />
+      </div>
+    </div>
     <ElAlert v-else-if="errorMessage" :title="errorMessage" type="error" :closable="false" show-icon
       ><ElButton text @click="loadGames()">再试一次</ElButton></ElAlert
     >
@@ -218,11 +254,15 @@ async function addToCart(game: Game) {
             </div>
           </dl>
           <p class="language-line">语言：{{ formatLanguages(game.languages, 3) }}</p>
+          <p class="deposit-line">押金 {{ formatMoney(game.deposit) }}</p>
           <div class="card-actions">
             <ElButton @click="openDetail(game)">查看详情</ElButton
             ><ElButton
               type="primary"
-              :disabled="isAdmin || isInCart(game) || Boolean(cartAction) || game.availableStock <= 0"
+              :loading="cartAction === `add:${game.id}`"
+              :disabled="
+                isAdmin || isInCart(game) || Boolean(cartAction) || game.availableStock <= 0
+              "
               @click="addToCart(game)"
               >{{ game.availableStock <= 0 ? '暂无库存' : cartButtonLabel(game) }}</ElButton
             >
@@ -231,7 +271,8 @@ async function addToCart(game: Game) {
       </article>
     </div>
     <ElEmpty v-else :description="emptyTitle" :image-size="90"
-      ><p>{{ emptyDescription }}</p></ElEmpty
+      ><p>{{ emptyDescription }}</p>
+      <ElButton v-if="hasActiveFilters" @click="resetFilters">清除筛选</ElButton></ElEmpty
     >
     <ElPagination
       v-if="!loading && !errorMessage && total > 0"
@@ -256,9 +297,13 @@ async function addToCart(game: Game) {
     <div v-if="selectedGame" class="detail-body">
       <GameCover class="detail-cover" :src="selectedGame.coverUrl" :name="selectedGame.name" />
       <div>
-        <p class="category-label">{{ selectedGame.categoryName || '未分类' }}</p>
+        <p class="category-label">
+          {{ selectedGame.categoryName || '未分类' }}
+        </p>
         <h2>{{ selectedGame.name }}</h2>
-        <p class="detail-description">{{ selectedGame.description || '暂无简介' }}</p>
+        <p class="detail-description">
+          {{ selectedGame.description || '暂无简介' }}
+        </p>
         <ElSkeleton v-if="detailLoading" :rows="2" animated aria-label="正在读取最新详情" />
         <ElAlert v-if="detailError" :title="detailError" type="error" :closable="false" show-icon />
         <dl class="detail-list">
@@ -267,8 +312,8 @@ async function addToCart(game: Game) {
             <dd>{{ formatPlayers(selectedGame) }}</dd>
           </div>
           <div>
-            <dt>语言</dt>
-            <dd>{{ formatLanguages(selectedGame.languages) }}</dd>
+            <dt>可租库存</dt>
+            <dd>{{ selectedGame.availableStock }}</dd>
           </div>
           <div>
             <dt>日租金</dt>
@@ -278,19 +323,25 @@ async function addToCart(game: Game) {
             <dt>押金</dt>
             <dd>{{ formatMoney(selectedGame.deposit) }}</dd>
           </div>
-          <div>
-            <dt>可租库存</dt>
-            <dd>{{ selectedGame.availableStock }}</dd>
+          <div class="detail-languages">
+            <dt>语言</dt>
+            <dd>{{ formatLanguages(selectedGame.languages) }}</dd>
           </div>
         </dl>
         <ElButton
           type="primary"
           class="detail-cart-button"
+          :loading="cartAction === `add:${selectedGame.id}`"
           :disabled="
-            isAdmin || isInCart(selectedGame) || Boolean(cartAction) || selectedGame.availableStock <= 0
+            isAdmin ||
+            isInCart(selectedGame) ||
+            Boolean(cartAction) ||
+            selectedGame.availableStock <= 0
           "
           @click="addToCart(selectedGame)"
-          >{{ selectedGame.availableStock <= 0 ? '暂无库存' : cartButtonLabel(selectedGame) }}</ElButton
+          >{{
+            selectedGame.availableStock <= 0 ? '暂无库存' : cartButtonLabel(selectedGame)
+          }}</ElButton
         >
         <ElAlert
           v-if="cartError || cartNotice"

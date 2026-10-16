@@ -1,10 +1,13 @@
 /* AI 辅助：本阶段视觉样式经 Codex 协助整理，页面结构与取舍由项目使用者复核。 */
 :root {
   font-family:
-    Inter, "PingFang SC", "Microsoft YaHei", system-ui, -apple-system,
+    "PingFang SC",
+    "Microsoft YaHei",
+    system-ui,
+    -apple-system,
     sans-serif;
-  color: #24262e;
-  background: #f6f5f1;
+  color: var(--jl-ink);
+  background: var(--jl-background);
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
@@ -16,7 +19,7 @@
 }
 
 body {
-  min-width: 320px;
+  min-width: 0;
   min-height: 100vh;
   margin: 0;
 }
@@ -37,7 +40,7 @@ body {
 
 .brand {
   margin: 0 0 12px;
-  color: #d44d3d;
+  color: var(--jl-primary-strong);
   font-size: 0.85rem;
   font-weight: 800;
   letter-spacing: 0.18em;
@@ -55,12 +58,12 @@ h1 {
   margin-bottom: 12px;
   font-size: clamp(2.2rem, 5vw, 4.4rem);
   line-height: 1.05;
-  letter-spacing: -0.055em;
+  letter-spacing: -0.03em;
 }
 
 .subtitle {
   margin-bottom: 0;
-  color: #77756f;
+  color: var(--jl-muted);
   font-size: 1rem;
 }
 
@@ -78,7 +81,7 @@ h1 {
 .auth-panel,
 .results-section {
   padding: 28px;
-  background: #fffefa;
+  background: var(--jl-surface);
   border: 1px solid #e8e5dd;
   border-radius: 20px;
   box-shadow: 0 16px 42px rgb(53 51 44 / 6%);
@@ -95,7 +98,7 @@ h1 {
 .cart-panel {
   margin-top: 20px;
   padding: 28px;
-  background: #fffefa;
+  background: var(--jl-surface);
   border: 1px solid #e8e5dd;
   border-radius: 20px;
   box-shadow: 0 16px 42px rgb(53 51 44 / 6%);
@@ -109,8 +112,8 @@ h1 {
 .cart-state,
 .cart-empty {
   padding: 20px;
-  color: #89877f;
-  background: #f8f6f0;
+  color: var(--jl-muted);
+  background: var(--jl-subtle);
   border-radius: 12px;
 }
 
@@ -133,7 +136,7 @@ h1 {
 }
 
 .cart-label {
-  color: #77756f;
+  color: var(--jl-muted);
   font-size: 0.78rem;
   font-weight: 700;
 }
@@ -166,7 +169,7 @@ h1 {
   align-items: center;
   gap: 12px;
   padding: 10px;
-  background: #f8f6f0;
+  background: var(--jl-subtle);
   border-radius: 11px;
 }
 
@@ -192,7 +195,7 @@ h1 {
 .cart-item-info h3 {
   margin: 0 0 5px;
   overflow: hidden;
-  color: #3a3b40;
+  color: var(--jl-ink);
   font-size: 0.86rem;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -201,7 +204,7 @@ h1 {
 .cart-item-info p {
   margin: 0;
   overflow: hidden;
-  color: #77756f;
+  color: var(--jl-muted);
   font-size: 0.72rem;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -209,14 +212,14 @@ h1 {
 
 .cart-item-info .cart-stock {
   margin-top: 3px;
-  color: #aaa59b;
+  color: var(--jl-muted);
   font-size: 0.68rem;
 }
 
 .cart-summary {
   align-self: start;
   padding: 14px;
-  background: #f8f6f0;
+  background: var(--jl-subtle);
   border-radius: 11px;
 }
 
@@ -226,25 +229,25 @@ h1 {
   justify-content: space-between;
   gap: 10px;
   padding: 6px 0;
-  color: #89877f;
+  color: var(--jl-muted);
   font-size: 0.76rem;
 }
 
 .cart-summary strong {
-  color: #3a3b40;
+  color: var(--jl-ink);
   font-size: 0.82rem;
 }
 
 .cart-summary .cart-total {
   margin-top: 7px;
   padding-top: 12px;
-  color: #3a3b40;
+  color: var(--jl-ink);
   border-top: 1px solid #e4e0d7;
   font-weight: 800;
 }
 
 .cart-summary .cart-total strong {
-  color: #d44d3d;
+  color: var(--jl-primary-strong);
   font-size: 1rem;
 }
 
@@ -255,7 +258,7 @@ h1 {
 .address-panel {
   margin-top: 20px;
   padding: 28px;
-  background: #fffefa;
+  background: var(--jl-surface);
   border: 1px solid #e8e5dd;
   border-radius: 20px;
   box-shadow: 0 16px 42px rgb(53 51 44 / 6%);
@@ -275,8 +278,8 @@ h1 {
 .address-state,
 .address-empty {
   padding: 20px;
-  color: #89877f;
-  background: #f8f6f0;
+  color: var(--jl-muted);
+  background: var(--jl-subtle);
   border-radius: 12px;
 }
 
@@ -297,7 +300,7 @@ h1 {
   gap: 12px;
   padding: 18px;
   margin-bottom: 16px;
-  background: #f8f6f0;
+  background: var(--jl-subtle);
   border: 1px solid #ebe7de;
   border-radius: 13px;
 }
@@ -312,7 +315,7 @@ h1 {
 
 .address-form-heading h3 {
   margin: 0;
-  color: #3a3b40;
+  color: var(--jl-ink);
   font-size: 1rem;
 }
 
@@ -347,7 +350,7 @@ h1 {
   justify-content: space-between;
   gap: 18px;
   padding: 15px 16px;
-  background: #f8f6f0;
+  background: var(--jl-subtle);
   border-radius: 12px;
 }
 
@@ -370,12 +373,12 @@ h1 {
 }
 
 .address-card-heading strong {
-  color: #3a3b40;
+  color: var(--jl-ink);
   font-size: 0.88rem;
 }
 
 .address-card-heading span:not(.address-default-badge) {
-  color: #77756f;
+  color: var(--jl-muted);
   font-size: 0.78rem;
 }
 
@@ -391,7 +394,7 @@ h1 {
 
 .address-line {
   margin: 0;
-  color: #77756f;
+  color: var(--jl-muted);
   font-size: 0.79rem;
   line-height: 1.6;
   overflow-wrap: anywhere;
@@ -412,7 +415,7 @@ h1 {
 .orders-panel {
   margin-top: 20px;
   padding: 28px;
-  background: #fffefa;
+  background: var(--jl-surface);
   border: 1px solid #e8e5dd;
   border-radius: 20px;
   box-shadow: 0 16px 42px rgb(53 51 44 / 6%);
@@ -430,8 +433,8 @@ h1 {
 .orders-empty,
 .order-empty-address {
   padding: 20px;
-  color: #89877f;
-  background: #f8f6f0;
+  color: var(--jl-muted);
+  background: var(--jl-subtle);
   border-radius: 12px;
 }
 
@@ -457,14 +460,14 @@ h1 {
 .order-address-select {
   display: grid;
   gap: 7px;
-  color: #77756f;
+  color: var(--jl-muted);
   font-size: 0.75rem;
   font-weight: 700;
 }
 
 .order-cart-preview {
   padding: 15px 16px;
-  background: #f8f6f0;
+  background: var(--jl-subtle);
   border-radius: 11px;
 }
 
@@ -473,18 +476,18 @@ h1 {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  color: #77756f;
+  color: var(--jl-muted);
   font-size: 0.78rem;
 }
 
 .order-preview-heading strong {
-  color: #3a3b40;
+  color: var(--jl-ink);
 }
 
 .order-preview-items,
 .order-preview-empty {
   margin: 9px 0 0;
-  color: #89877f;
+  color: var(--jl-muted);
   font-size: 0.78rem;
   line-height: 1.6;
 }
@@ -492,7 +495,7 @@ h1 {
 .order-summary {
   align-self: start;
   padding: 14px;
-  background: #f8f6f0;
+  background: var(--jl-subtle);
   border-radius: 11px;
 }
 
@@ -502,25 +505,25 @@ h1 {
   justify-content: space-between;
   gap: 10px;
   padding: 6px 0;
-  color: #89877f;
+  color: var(--jl-muted);
   font-size: 0.76rem;
 }
 
 .order-summary strong {
-  color: #3a3b40;
+  color: var(--jl-ink);
   font-size: 0.82rem;
 }
 
 .order-summary .order-total {
   margin-top: 7px;
   padding-top: 12px;
-  color: #3a3b40;
+  color: var(--jl-ink);
   border-top: 1px solid #e4e0d7;
   font-weight: 800;
 }
 
 .order-summary .order-total strong {
-  color: #d44d3d;
+  color: var(--jl-primary-strong);
   font-size: 1rem;
 }
 
@@ -544,7 +547,7 @@ h1 {
 
 .order-card {
   padding: 16px;
-  background: #f8f6f0;
+  background: var(--jl-subtle);
   border-radius: 12px;
 }
 
@@ -564,7 +567,7 @@ h1 {
 }
 
 .order-card-heading strong {
-  color: #3a3b40;
+  color: var(--jl-ink);
   font-size: 0.88rem;
 }
 
@@ -579,7 +582,7 @@ h1 {
   min-width: 0;
   margin: 0;
   overflow-wrap: anywhere;
-  color: #77756f;
+  color: var(--jl-muted);
   font-size: 0.77rem;
   line-height: 1.55;
 }
@@ -587,12 +590,12 @@ h1 {
 .order-card-body p > span {
   display: block;
   margin-bottom: 3px;
-  color: #aaa59b;
+  color: var(--jl-muted);
   font-size: 0.67rem;
 }
 
 .order-card-body strong {
-  color: #d44d3d;
+  color: var(--jl-primary-strong);
 }
 
 .order-card-body .order-address-snapshot {
@@ -615,7 +618,7 @@ h1 {
 }
 
 .order-pay-hint {
-  color: #aaa59b;
+  color: var(--jl-muted);
   font-size: 0.7rem;
 }
 
@@ -625,8 +628,8 @@ h1 {
 
 .auth-status {
   padding: 14px 16px;
-  color: #89877f;
-  background: #f8f6f0;
+  color: var(--jl-muted);
+  background: var(--jl-subtle);
   border-radius: 10px;
   font-size: 0.82rem;
 }
@@ -637,7 +640,7 @@ h1 {
   justify-content: space-between;
   gap: 16px;
   padding: 15px 16px;
-  background: #f8f6f0;
+  background: var(--jl-subtle);
   border-radius: 12px;
 }
 
@@ -647,13 +650,13 @@ h1 {
 }
 
 .auth-user-name {
-  color: #3a3b40;
+  color: var(--jl-ink);
   font-weight: 800;
 }
 
 .auth-user-meta {
   margin-top: 5px;
-  color: #89877f;
+  color: var(--jl-muted);
   font-size: 0.78rem;
 }
 
@@ -682,14 +685,6 @@ h1 {
   margin-bottom: 22px;
 }
 
-.eyebrow {
-  margin-bottom: 8px;
-  color: #d44d3d;
-  font-size: 0.7rem;
-  font-weight: 800;
-  letter-spacing: 0.16em;
-}
-
 h2 {
   margin-bottom: 0;
   font-size: 1.35rem;
@@ -699,13 +694,16 @@ h2 {
 .section-hint,
 .result-count {
   margin-bottom: 2px;
-  color: #89877f;
+  color: var(--jl-muted);
   font-size: 0.84rem;
 }
 
 .filter-form {
   display: grid;
-  grid-template-columns: minmax(200px, 2fr) repeat(3, minmax(125px, 1fr)) auto auto;
+  grid-template-columns: minmax(200px, 2fr) repeat(
+      3,
+      minmax(125px, 1fr)
+    ) auto auto;
   align-items: end;
   gap: 12px;
 }
@@ -725,7 +723,7 @@ h2 {
 
 .game-card {
   overflow: hidden;
-  background: #fffefa;
+  background: var(--jl-surface);
   border: 1px solid #e8e5dd;
   border-radius: 15px;
 }
@@ -735,7 +733,7 @@ h2 {
   min-height: 170px;
   place-items: center;
   overflow: hidden;
-  color: #aaa59b;
+  color: var(--jl-muted);
   background: #eeece5;
 }
 
@@ -765,7 +763,7 @@ h2 {
 
 .category-label {
   margin-bottom: 5px;
-  color: #d44d3d;
+  color: var(--jl-primary-strong);
   font-size: 0.7rem;
   font-weight: 800;
   letter-spacing: 0.05em;
@@ -782,7 +780,7 @@ h2 {
   min-height: 42px;
   margin: 13px 0;
   overflow: hidden;
-  color: #77756f;
+  color: var(--jl-muted);
   font-size: 0.82rem;
   line-height: 1.6;
   -webkit-box-orient: vertical;
@@ -804,14 +802,14 @@ h2 {
 
 dt {
   margin-bottom: 4px;
-  color: #aaa59b;
+  color: var(--jl-muted);
   font-size: 0.68rem;
 }
 
 dd {
   margin: 0;
   overflow: hidden;
-  color: #3a3b40;
+  color: var(--jl-ink);
   font-size: 0.76rem;
   font-weight: 700;
   text-overflow: ellipsis;
@@ -822,7 +820,7 @@ dd {
   min-height: 19px;
   margin: 13px 0;
   overflow: hidden;
-  color: #89877f;
+  color: var(--jl-muted);
   font-size: 0.75rem;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -856,7 +854,7 @@ dd {
 }
 
 .detail-description {
-  color: #77756f;
+  color: var(--jl-muted);
   font-size: 0.86rem;
   line-height: 1.7;
 }

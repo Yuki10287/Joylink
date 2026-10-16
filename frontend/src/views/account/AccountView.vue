@@ -66,15 +66,14 @@ async function submit() {
 }
 </script>
 <template>
-  <section class="auth-panel" aria-labelledby="auth-title">
+  <section class="auth-panel" :class="{ 'auth-panel-guest': !currentUser }" aria-labelledby="auth-title">
     <div class="section-heading auth-heading">
       <div>
-        <p class="eyebrow">ACCOUNT</p>
         <h2 id="auth-title">
           {{ currentUser ? '当前账户' : authMode === AuthMode.LOGIN ? '登录 JoyLink' : '创建顾客账户' }}
         </h2>
       </div>
-      <p class="section-hint">登录后可继续使用需要身份的功能</p>
+      <p v-if="!currentUser" class="section-hint">登录后可继续使用需要身份的功能</p>
     </div>
     <ElSkeleton v-if="authChecking" :rows="2" animated aria-label="正在确认登录状态" />
     <div v-else-if="currentUser" class="auth-session">

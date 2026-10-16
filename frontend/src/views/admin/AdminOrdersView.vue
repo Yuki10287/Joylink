@@ -276,7 +276,6 @@ async function submitShipment() {
   <section class="orders-panel admin-orders" aria-labelledby="admin-orders-title" :aria-busy="busy">
     <div class="section-heading">
       <div>
-        <p class="eyebrow">ADMIN · FULFILLMENT</p>
         <h2 id="admin-orders-title">订单履约管理</h2>
       </div>
       <p class="section-hint">仅管理员可用 · 不重复扣减库存</p>

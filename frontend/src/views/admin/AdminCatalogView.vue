@@ -240,16 +240,15 @@ onMounted(load)
 </script>
 
 <template>
-  <section class="admin-catalog">
+  <section class="admin-panel admin-catalog">
     <div class="section-heading">
       <div>
-        <p class="eyebrow">CATALOG</p>
         <h2>目录与库存</h2>
       </div>
       <ElButton type="primary" @click="edit()">新增游戏</ElButton>
     </div>
-    <ElForm inline @submit.prevent="changePage(1)"
-      ><ElFormItem><ElInput v-model="keyword" placeholder="按游戏名称查询" clearable /></ElFormItem
+    <ElForm inline class="catalog-toolbar" @submit.prevent="changePage(1)"
+      ><ElFormItem><ElInput v-model="keyword" aria-label="游戏名称" placeholder="按游戏名称查询" clearable /></ElFormItem
       ><ElButton native-type="submit" :loading="loading">查询</ElButton></ElForm
     >
     <ElAlert v-if="error && !dialogOpen" :title="error" type="error" :closable="false" show-icon />
@@ -406,12 +405,6 @@ onMounted(load)
 </template>
 
 <style scoped>
-.admin-catalog {
-  padding: 28px;
-  border: 1px solid var(--el-border-color-light);
-  border-radius: 12px;
-  background: var(--el-fill-color-blank);
-}
 .table-cover {
   width: 80px;
   height: 64px;
@@ -444,9 +437,6 @@ onMounted(load)
   margin-top: 20px;
 }
 @media (max-width: 600px) {
-  .admin-catalog {
-    padding: 16px;
-  }
   .game-form-grid {
     grid-template-columns: 1fr;
   }

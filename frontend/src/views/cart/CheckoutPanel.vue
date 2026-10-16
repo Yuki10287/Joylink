@@ -132,7 +132,6 @@ async function createPendingOrder() {
   <section class="order-panel" aria-labelledby="order-create-title">
     <div class="section-heading order-heading">
       <div>
-        <p class="eyebrow">CHECKOUT</p>
         <h2 id="order-create-title">确认下单</h2>
       </div>
       <p class="section-hint">只创建待支付订单，不处理支付</p>

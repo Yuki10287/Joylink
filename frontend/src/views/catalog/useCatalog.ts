@@ -27,9 +27,9 @@ export function useCatalog() {
  let detailController: AbortController | undefined
  let latestListRequest = 0
  const totalPages = computed(() => Math.max(1, Math.ceil(total.value / pageSize.value)))
- const hasActiveFilters = computed(() => Boolean(filters.keyword.trim() || filters.categoryId || filters.languageCode.trim() || filters.players || filters.availableOnly))
+ const hasActiveFilters = ref(false)
  const emptyTitle = computed(() => hasActiveFilters.value ? '没有匹配的卡带' : '目录暂时为空')
- const emptyDescription = computed(() => hasActiveFilters.value ? '可以调整筛选条件后重新查询。' : '接口当前返回空列表，页面不会自行填入演示数据。')
+ const emptyDescription = computed(() => hasActiveFilters.value ? '可以调整筛选条件，或清除筛选查看全部卡带。' : '暂时没有上架的卡带，请稍后再来看看。')
 function currentParams() {
   return {
     page: page.value,
@@ -52,9 +52,10 @@ async function loadGames({ resetPage = false } = {}) {
   const requestId = ++latestListRequest
   loading.value = true
   errorMessage.value = ''
+  const params = currentParams()
 
   try {
-    const result = await fetchGames(currentParams(), listController.signal)
+    const result = await fetchGames(params, listController.signal)
     if (requestId !== latestListRequest) {
       return
     }
@@ -63,6 +64,7 @@ async function loadGames({ resetPage = false } = {}) {
     total.value = result.total
     page.value = result.page
     pageSize.value = result.pageSize
+    hasActiveFilters.value = Boolean(params.name || params.categoryId || params.language || params.playerCount || params.available)
   } catch (cause) {
     const error = errorInfo(cause)
     if (error.name !== 'AbortError' && requestId === latestListRequest) {

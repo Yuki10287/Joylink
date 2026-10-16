@@ -38,7 +38,6 @@ onMounted(load)
   <section class="admin-panel admin-statistics" :aria-busy="busy">
     <div class="section-heading">
       <div>
-        <p class="eyebrow">OPERATIONS · OVERVIEW</p>
         <h2>运营统计</h2>
       </div>
       <ElButton :loading="busy" @click="load">刷新统计</ElButton>
