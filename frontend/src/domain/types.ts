@@ -7,6 +7,9 @@ export interface Page<T> { list: T[]; total: number; page: number; pageSize: num
 export interface User { id: Id; username: string; email: string; nickname: string; role: UserRole; createdAt: string }
 export interface LoginInput { username: string; password: string }
 export interface RegisterInput extends LoginInput { email: string; nickname?: string }
+export interface ProfileInput { nickname: string; email: string }
+export interface PasswordInput { currentPassword: string; newPassword: string }
+export interface Category { id: Id; name: string; enabled: boolean }
 export interface Game {
  id: Id; categoryId: Id; categoryName: string; name: string; languages: string[]; playerCounts: number[];
  dailyRent: Money; deposit: Money; availableStock: number; published: boolean;

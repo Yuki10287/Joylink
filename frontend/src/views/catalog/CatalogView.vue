@@ -9,8 +9,10 @@ import {
   ElFormItem,
   ElInput,
   ElInputNumber,
+  ElOption,
   ElPagination,
   ElPopover,
+  ElSelect,
   ElSkeleton,
   ElTag,
 } from 'element-plus'
@@ -25,6 +27,10 @@ import type { Game } from '../../domain/types'
 import { formatMoney, formatPlayers, formatLanguages } from '../../shared/format'
 const catalogBrowse = ref<HTMLElement | null>(null)
 const {
+  categories,
+  categoriesLoading,
+  categoriesError,
+  loadCategories,
   filters,
   items,
   total,
@@ -132,9 +138,26 @@ async function addToCart(game: Game) {
       <ElPopover trigger="click" :width="360" placement="bottom" popper-class="catalog-filter-popover">
         <template #reference><ElButton text>更多筛选</ElButton></template>
         <ElForm label-position="top" @submit.prevent="applyFilters">
-          <ElFormItem label="分类 ID"
-            ><ElInput v-model="filters.categoryId" inputmode="numeric" placeholder="可选" clearable
-          /></ElFormItem>
+          <ElFormItem label="游戏分类">
+            <ElSelect
+              v-model="filters.categoryId"
+              aria-label="游戏分类"
+              placeholder="全部分类"
+              clearable
+              filterable
+              :loading="categoriesLoading"
+            >
+              <ElOption
+                v-for="category in categories"
+                :key="category.id"
+                :label="category.name"
+                :value="category.id"
+              />
+            </ElSelect>
+          </ElFormItem>
+          <ElAlert v-if="categoriesError" :title="categoriesError" type="error" :closable="false">
+            <ElButton text @click="loadCategories">重新读取分类</ElButton>
+          </ElAlert>
           <ElFormItem label="语言代码"
             ><ElInput v-model="filters.languageCode" placeholder="如 zh-CN" clearable
           /></ElFormItem>
@@ -262,7 +285,9 @@ async function addToCart(game: Game) {
         <ElButton
           type="primary"
           class="detail-cart-button"
-          :disabled="isAdmin || isInCart(selectedGame) || Boolean(cartAction) || selectedGame.availableStock <= 0"
+          :disabled="
+            isAdmin || isInCart(selectedGame) || Boolean(cartAction) || selectedGame.availableStock <= 0
+          "
           @click="addToCart(selectedGame)"
           >{{ selectedGame.availableStock <= 0 ? '暂无库存' : cartButtonLabel(selectedGame) }}</ElButton
         >

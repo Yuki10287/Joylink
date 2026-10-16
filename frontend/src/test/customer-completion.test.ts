@@ -1,0 +1,416 @@
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { createPinia, disposePinia, setActivePinia, type Pinia } from 'pinia'
+import { defineComponent, h, KeepAlive } from 'vue'
+import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
+import { createMemoryHistory } from 'vue-router'
+import { http } from '../api/http'
+import { createAppRouter } from '../router'
+import { useSessionStore } from '../stores/session'
+import { useCartStore } from '../stores/cart'
+import { useOrders } from '../views/orders/useOrders'
+import {
+  ErrorCode,
+  OrderStatus,
+  PaymentResult,
+  RefundResult,
+  ReceiptSource,
+  CancelReason,
+} from '../domain/enums'
+import type { Order } from '../domain/types'
+import { orderOverdueDays } from '../shared/format'
+import { admin, cart, customer, delivery, game, order, page, rejectResponse, response } from './fixtures'
+import AccountView from '../views/account/AccountView.vue'
+import OrdersView from '../views/orders/OrdersView.vue'
+import CatalogView from '../views/catalog/CatalogView.vue'
+import AdminOrdersView from '../views/admin/AdminOrdersView.vue'
+
+let pinia: Pinia
+let wrapper: VueWrapper | undefined
+const original = http.defaults.adapter
+beforeEach(() => {
+  document.cookie = 'XSRF-TOKEN=test-token; path=/'
+  pinia = createPinia()
+  setActivePinia(pinia)
+  const session = useSessionStore(pinia)
+  session.currentUser = { ...customer }
+  session.authChecking = false
+})
+afterEach(() => {
+  wrapper?.unmount()
+  wrapper = undefined
+  disposePinia(pinia)
+  http.defaults.adapter = original
+  vi.useRealTimers()
+  document.body.innerHTML = ''
+})
+function button(text: string) {
+  const found = Array.from(document.querySelectorAll<HTMLButtonElement>('button')).find(
+    (item) => item.textContent?.trim() === text,
+  )
+  if (!found) throw new Error('未找到按钮：' + text)
+  return found
+}
+async function mountOrders() {
+  const router = createAppRouter(pinia, createMemoryHistory())
+  await router.push('/orders')
+  wrapper = mount(OrdersView, { attachTo: document.body, global: { plugins: [pinia, router] } })
+  await flushPromises()
+  return router
+}
+
+it('资料修改校验必填字段，保存后更新会话昵称与邮箱且保留用户名', async () => {
+  const writes: unknown[] = []
+  http.defaults.adapter = async (config) => {
+    if (config.method === 'put') {
+      writes.push(JSON.parse(config.data))
+      return response(config, { ...customer, nickname: '新的昵称', email: 'new@example.test' })
+    }
+    return response(config, [])
+  }
+  wrapper = mount(AccountView, { global: { plugins: [pinia] } })
+  await flushPromises()
+  await wrapper.get('input[name="profileNickname"]').setValue(' ')
+  await wrapper.get('.profile-form').trigger('submit')
+  await flushPromises()
+  expect(writes).toHaveLength(0)
+  await wrapper.get('input[name="profileNickname"]').setValue(' 新的昵称 ')
+  await wrapper.get('input[name="profileEmail"]').setValue('new@example.test')
+  await wrapper.get('.profile-form').trigger('submit')
+  await flushPromises()
+  expect(writes).toEqual([{ nickname: '新的昵称', email: 'new@example.test' }])
+  expect(useSessionStore(pinia).currentUser).toMatchObject({
+    username: customer.username,
+    nickname: '新的昵称',
+    email: 'new@example.test',
+  })
+  expect(wrapper.get('.auth-user-name').text()).toBe('新的昵称')
+})
+
+it('改密失败保留会话；确认密码不一致不提交；成功后清空私有数据并返回登录', async () => {
+  let accepted = false
+  const writes: unknown[] = []
+  http.defaults.adapter = async (config) => {
+    if (config.url === '/api/account/password') {
+      writes.push(JSON.parse(config.data))
+      return accepted
+        ? response(config, null)
+        : rejectResponse(config, 400, {
+            code: ErrorCode.CURRENT_PASSWORD_INCORRECT,
+            message: '当前密码不正确',
+          })
+    }
+    return response(config, config.url === '/api/cart' ? cart : [])
+  }
+  const cartStore = useCartStore(pinia)
+  await cartStore.loadCart()
+  wrapper = mount(AccountView, { global: { plugins: [pinia] } })
+  await flushPromises()
+  await wrapper.get('input[name="currentPassword"]').setValue('old-password')
+  await wrapper.get('input[name="newPassword"]').setValue('new-password')
+  await wrapper.get('input[name="confirmNewPassword"]').setValue('different')
+  await wrapper.get('.password-form').trigger('submit')
+  await flushPromises()
+  expect(writes).toHaveLength(0)
+  await wrapper.get('input[name="confirmNewPassword"]').setValue('new-password')
+  await wrapper.get('.password-form').trigger('submit')
+  await flushPromises()
+  expect(wrapper.text()).toContain('当前密码不正确')
+  expect(useSessionStore(pinia).currentUser?.id).toBe(customer.id)
+  accepted = true
+  await wrapper.get('.password-form').trigger('submit')
+  await flushPromises()
+  expect(writes).toEqual(Array(2).fill({ currentPassword: 'old-password', newPassword: 'new-password' }))
+  expect(useSessionStore(pinia).currentUser).toBeNull()
+  expect(cartStore.cartItems).toHaveLength(0)
+  expect(wrapper.text()).toContain('密码已修改，所有旧登录会话已失效')
+  expect(wrapper.find('.password-form').exists()).toBe(false)
+  expect(wrapper.get('input[name="password"]').element).toHaveProperty('value', '')
+})
+
+it('分类显示接口名称并用分类 ID 查询，无库存卡带保持禁用', async () => {
+  const paths: string[] = []
+  http.defaults.adapter = async (config) => {
+    paths.push(config.url ?? '')
+    return response(
+      config,
+      config.url === '/api/categories'
+        ? [{ id: '42', name: '动作冒险', enabled: true }]
+        : config.url === '/api/cart'
+          ? cart
+          : page([{ ...game, availableStock: 0 }]),
+    )
+  }
+  const router = createAppRouter(pinia, createMemoryHistory())
+  await router.push('/catalog')
+  wrapper = mount(
+    defineComponent({ setup: () => () => h(KeepAlive, null, { default: () => h(CatalogView) }) }),
+    { attachTo: document.body, global: { plugins: [pinia, router] } },
+  )
+  await flushPromises()
+  button('更多筛选').click()
+  await flushPromises()
+  const select = wrapper.getComponent(CatalogView).findComponent({ name: 'ElSelect' })
+  await select.find('[role="combobox"]').trigger('click')
+  await flushPromises()
+  const option = Array.from(document.querySelectorAll<HTMLElement>('[role="option"]')).find(
+    (item) => item.textContent === '动作冒险',
+  )
+  expect(option).toBeDefined()
+  option!.click()
+  await flushPromises()
+  await wrapper.get('.filter-form').trigger('submit')
+  await flushPromises()
+  expect(paths.at(-1)).toContain('categoryId=42')
+  expect(button('暂无库存').disabled).toBe(true)
+})
+
+it('支付倒计时使用保存期限，重开继续减少，到期显示零且禁用支付', async () => {
+  vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'] })
+  vi.setSystemTime(new Date('2026-10-16T00:00:00Z'))
+  http.defaults.adapter = async (config) =>
+    response(config, page([{ ...order, paymentDueAt: '2026-10-16T00:00:05Z' }]))
+  await mountOrders()
+  expect(wrapper!.text()).toContain('剩余支付时间 00:05')
+  await vi.advanceTimersByTimeAsync(2000)
+  wrapper!.unmount()
+  wrapper = undefined
+  await mountOrders()
+  expect(wrapper!.text()).toContain('剩余支付时间 00:03')
+  await vi.advanceTimersByTimeAsync(5000)
+  expect(wrapper!.text()).toContain('剩余支付时间 00:00')
+  expect(button('模拟支付').disabled).toBe(true)
+  expect(wrapper!.text()).not.toContain('已取消')
+})
+
+it('取消已支付订单须确认，并展示原租金与押金的模拟退款结果', async () => {
+  const writes: string[] = []
+  const paid = {
+    ...order,
+    status: OrderStatus.PENDING_SHIPMENT,
+    paymentResult: PaymentResult.SUCCESS,
+    paidAt: order.createdAt,
+  }
+  const cancelled: Order = {
+    ...paid,
+    status: OrderStatus.CANCELLED,
+    cancelledAt: order.createdAt,
+    cancelReason: CancelReason.CUSTOMER,
+    refundResult: RefundResult.SUCCESS,
+    refundAmount: paid.totalAmount,
+    refundedAt: order.createdAt,
+  }
+  http.defaults.adapter = async (config) => {
+    if (config.method === 'post') {
+      writes.push(config.url ?? '')
+      return response(config, cancelled)
+    }
+    return response(config, page([paid]))
+  }
+  await mountOrders()
+  button('取消订单').click()
+  await flushPromises()
+  expect(writes).toHaveLength(0)
+  await expect.poll(() => button('确认取消订单')).toBeDefined()
+  button('确认取消订单').click()
+  await flushPromises()
+  expect(writes).toEqual(['/api/orders/101/cancellation'])
+  expect(wrapper!.text()).toContain('已取消')
+  expect(wrapper!.text()).toContain('模拟退款成功')
+  expect(wrapper!.text()).toContain('¥109.00')
+  expect(wrapper!.text()).toContain('本人取消')
+  expect(wrapper!.find('.order-cancel-button').exists()).toBe(false)
+})
+
+it('整单归还校验单号，成功后保留首次单号与逾期天数并等待收齐', async () => {
+  const writes: unknown[] = []
+  const renting: Order = {
+    ...order,
+    status: OrderStatus.RENTING,
+    receivedAt: order.createdAt,
+    receiptSource: ReceiptSource.CUSTOMER,
+    returnDueAt: '2026-10-15T00:00:00Z',
+  }
+  http.defaults.adapter = async (config) => {
+    if (config.method === 'post') {
+      writes.push({ url: config.url, body: JSON.parse(config.data) })
+      return response(config, {
+        ...renting,
+        status: OrderStatus.RETURNING,
+        returnTracking: 'RETURN-101',
+        returnSubmittedAt: '2026-10-16T00:00:00Z',
+        overdueDays: 1,
+      })
+    }
+    return response(config, page([renting]))
+  }
+  await mountOrders()
+  button('提交整单归还').click()
+  await flushPromises()
+  button('确认提交归还').click()
+  await flushPromises()
+  expect(writes).toHaveLength(0)
+  await expect.poll(() => document.body.textContent).toContain('请填写 1～255 个字符的归还单号')
+  const input = wrapper!.get('input[name="returnTracking"]')
+  await input.setValue(' RETURN-101 ')
+  button('确认提交归还').click()
+  await flushPromises()
+  expect(writes).toEqual([{ url: '/api/orders/101/return', body: { tracking: 'RETURN-101' } }])
+  expect(wrapper!.text()).toContain('归还中')
+  expect(wrapper!.text()).toContain('RETURN-101')
+  expect(wrapper!.text()).toContain('逾期 1 天')
+  expect(wrapper!.text()).toContain('等待管理员确认全部卡带收齐')
+  expect(wrapper!.text()).not.toContain('模拟退款成功')
+})
+
+it.each(['payment', 'cancellation', 'return'] as const)(
+  '%s 响应丢失后只读取保存结果，不自动重发操作',
+  async (kind) => {
+    const initial = {
+      ...order,
+      status: kind === 'return' ? OrderStatus.RENTING : OrderStatus.PENDING_PAYMENT,
+    }
+    const saved: Order = {
+      ...initial,
+      status:
+        kind === 'payment'
+          ? OrderStatus.PENDING_SHIPMENT
+          : kind === 'return'
+            ? OrderStatus.RETURNING
+            : OrderStatus.CANCELLED,
+      paymentResult: kind === 'payment' ? PaymentResult.SUCCESS : null,
+      paidAt: kind === 'payment' ? order.createdAt : null,
+      returnTracking: kind === 'return' ? 'RETURN-101' : null,
+      returnSubmittedAt: kind === 'return' ? order.createdAt : null,
+    }
+    http.defaults.adapter = async (config) => response(config, page([initial]))
+    let model!: ReturnType<typeof useOrders>
+    const router = createAppRouter(pinia, createMemoryHistory())
+    await router.push('/orders')
+    wrapper = mount(
+      defineComponent({
+        setup() {
+          model = useOrders()
+          return () => h('div')
+        },
+      }),
+      { global: { plugins: [pinia, router] } },
+    )
+    await flushPromises()
+    const calls: string[] = []
+    http.defaults.adapter = async (config) => {
+      calls.push(config.method + ' ' + config.url)
+      if (config.method === 'post') throw new TypeError('network interrupted')
+      return response(config, saved)
+    }
+    if (kind === 'payment') await model.payPendingOrder(initial)
+    else if (kind === 'cancellation') await model.cancelCustomerOrder(initial)
+    else {
+      model.openReturn(initial)
+      model.returnTracking.value = 'RETURN-101'
+      await model.returnCustomerOrder()
+    }
+    expect(calls).toEqual(['post /api/orders/101/' + kind, 'get /api/orders/101'])
+    expect(model.orderList.value[0]).toEqual(saved)
+    expect(model.orderNotice.value).toContain('已重新读取订单')
+  },
+)
+
+it.each([
+  [-1000, 0],
+  [0, 0],
+  [1000, 1],
+  [86400000, 1],
+  [86401000, 2],
+  [172800000, 2],
+])('逾期边界：超出截止 %s 毫秒时为 %s 天，提交后不继续增长', (delta, expected) => {
+  const due = Date.parse('2026-10-16T00:00:00Z')
+  const renting = { ...order, status: OrderStatus.RENTING, returnDueAt: new Date(due).toISOString() }
+  expect(orderOverdueDays(renting, due + delta)).toBe(expected)
+  expect(
+    orderOverdueDays(
+      { ...renting, status: OrderStatus.RETURNING, overdueDays: expected },
+      due + 10 * 86400000,
+    ),
+  ).toBe(expected)
+})
+
+it('管理员确认整单收齐后显示完成时间和原押金退款，不重复确认', async () => {
+  useSessionStore(pinia).currentUser = admin
+  const returning: Order = {
+    ...order,
+    status: OrderStatus.RETURNING,
+    returnTracking: 'RETURN-101',
+    returnSubmittedAt: order.createdAt,
+    shippedAt: order.createdAt,
+    overdueDays: 2,
+  }
+  const writes: string[] = []
+  http.defaults.adapter = async (config) => {
+    if (config.method === 'post') {
+      writes.push(config.url ?? '')
+      return response(config, {
+        ...returning,
+        status: OrderStatus.COMPLETED,
+        completedAt: order.createdAt,
+        refundResult: RefundResult.SUCCESS,
+        refundAmount: order.depositAmount,
+        refundedAt: order.createdAt,
+      })
+    }
+    return response(
+      config,
+      config.url?.includes('?')
+        ? page([returning])
+        : config.url?.endsWith('/shipment-notice')
+          ? delivery
+          : returning,
+    )
+  }
+  wrapper = mount(AdminOrdersView, { attachTo: document.body, global: { plugins: [pinia] } })
+  await flushPromises()
+  await wrapper.get('.admin-order-row').trigger('click')
+  await flushPromises()
+  button('确认整单收齐').click()
+  await flushPromises()
+  expect(writes).toHaveLength(0)
+  await expect.poll(() => button('已收齐，完成订单')).toBeDefined()
+  button('已收齐，完成订单').click()
+  await flushPromises()
+  expect(writes).toEqual(['/api/admin/orders/101/return-completion'])
+  expect(wrapper.text()).toContain('完成时间')
+  expect(wrapper.text()).toContain('退款成功 · ¥100.00')
+  expect(wrapper.find('.complete-return-button').exists()).toBe(false)
+})
+
+it('建单返回订单页时清除历史状态、逾期和分页条件，显示新订单', async () => {
+  const paths: string[] = []
+  http.defaults.adapter = async (config) => {
+    paths.push(config.url ?? '')
+    return response(config, page([order]))
+  }
+  let model!: ReturnType<typeof useOrders>
+  const router = createAppRouter(pinia, createMemoryHistory())
+  await router.push('/orders')
+  wrapper = mount(
+    defineComponent({
+      setup() {
+        model = useOrders()
+        return () => h('div')
+      },
+    }),
+    { global: { plugins: [pinia, router] } },
+  )
+  await flushPromises()
+  model.status.value = OrderStatus.COMPLETED
+  model.overdueOnly.value = true
+  model.orderPage.value = 3
+  await router.push('/cart')
+  await router.push({ path: '/orders', query: { created: order.id } })
+  await flushPromises()
+  expect(model.status.value).toBe('')
+  expect(model.overdueOnly.value).toBe(false)
+  expect(model.orderPage.value).toBe(1)
+  expect(paths.at(-1)).toBe('/api/orders?page=1&pageSize=10')
+  expect(model.orderList.value[0]?.id).toBe(order.id)
+  expect(model.orderNotice.value).toContain('订单 101 已创建')
+})

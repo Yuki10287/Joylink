@@ -36,3 +36,7 @@ export const viewTitles: Record<SiteView, string> = {
  [SiteView.CATALOG]: '卡带库', [SiteView.CART]: '我的租赁车', [SiteView.ORDERS]: '我的订单',
  [SiteView.ACCOUNT]: '账户与地址', [SiteView.ADMIN]: '管理后台',
 }
+export const paymentResultLabels: Record<PaymentResult, string> = { [PaymentResult.SUCCESS]: '支付成功' }
+export const refundResultLabels: Record<RefundResult, string> = { [RefundResult.SUCCESS]: '退款成功' }
+export const receiptSourceLabels: Record<ReceiptSource, string> = { [ReceiptSource.CUSTOMER]: '本人确认收货', [ReceiptSource.SYSTEM]: '系统自动收货' }
+export const cancelReasonLabels: Record<CancelReason, string> = { [CancelReason.CUSTOMER]: '本人取消', [CancelReason.PAYMENT_TIMEOUT]: '支付超时取消' }

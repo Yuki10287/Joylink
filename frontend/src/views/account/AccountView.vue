@@ -15,6 +15,7 @@ import {
 import { AuthMode, UserRole, roleLabels } from '../../domain/enums'
 import { useAccount } from './useAccount'
 import AddressBook from './AddressBook.vue'
+import ProfileSettings from './ProfileSettings.vue'
 const {
   currentUser,
   authChecking,
@@ -26,6 +27,7 @@ const {
   switchAuthMode,
   submitAuth,
   logoutCurrentUser,
+  passwordChanged,
 } = useAccount()
 const form = ref<FormInstance>()
 const rules = computed<FormRules>(() => ({
@@ -153,5 +155,6 @@ async function submit() {
     <ElAlert v-if="authError" :title="authError" type="error" show-icon :closable="false" />
     <ElAlert v-if="authSuccess" :title="authSuccess" type="success" show-icon :closable="false" />
   </section>
+  <ProfileSettings v-if="currentUser?.role === UserRole.CUSTOMER" :key="currentUser.id" @password-changed="passwordChanged" />
   <AddressBook v-if="currentUser?.role === UserRole.CUSTOMER" :key="currentUser.id" />
 </template>

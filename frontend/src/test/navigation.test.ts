@@ -17,6 +17,7 @@ beforeEach(() => {
  document.cookie = 'XSRF-TOKEN=test-token; path=/'
  pinia = createPinia(); setActivePinia(pinia)
  http.defaults.adapter = config => {
+  if (config.url === '/api/categories') return Promise.resolve(response(config, []))
   if (config.url === '/api/account') return rejectResponse(config, 401, { code: ErrorCode.AUTHENTICATION_REQUIRED })
   if (config.url === '/api/cart') return Promise.resolve(response(config, cart))
   if (config.url === '/api/account/addresses') return Promise.resolve(response(config, []))
@@ -57,7 +58,7 @@ describe('独立布局、角色入口与顾客页面缓存', () => {
   await router.push('/admin/orders'); expect(router.currentRoute.value.name).toBe(SiteView.ACCOUNT)
  })
  it('allows verified admins and removes admin access when the role changes', async () => {
-  http.defaults.adapter = async config => response(config, config.url === '/api/account' ? admin : config.url === '/api/cart' ? cart : config.url?.startsWith('/api/games') ? page([game]) : page([order]))
+  http.defaults.adapter = async config => response(config, config.url === '/api/categories' ? [] : config.url === '/api/account' ? admin : config.url === '/api/cart' ? cart : config.url?.startsWith('/api/games') ? page([game]) : page([order]))
   const router = createAppRouter(pinia, createMemoryHistory())
   await router.push('/admin')
   wrapper = mount(App, { global: { plugins: [pinia, router] } })
@@ -74,7 +75,7 @@ describe('独立布局、角色入口与顾客页面缓存', () => {
   expect(wrapper.find('.admin-orders').exists()).toBe(false)
  })
  it('clears shared session/cart and navigates to account when a private request returns 401', async () => {
-  http.defaults.adapter = async config => response(config, config.url === '/api/account' ? customer : config.url === '/api/cart' ? cart : page([game]))
+  http.defaults.adapter = async config => response(config, config.url === '/api/categories' ? [] : config.url === '/api/account' ? customer : config.url === '/api/cart' ? cart : page([game]))
   const router = createAppRouter(pinia, createMemoryHistory())
   await router.push('/catalog')
   wrapper = mount(App, { global: { plugins: [pinia, router] } })
@@ -93,8 +94,9 @@ describe('独立布局、角色入口与顾客页面缓存', () => {
  it('顾客直达后台时返回目录，不读取管理订单', async () => {
   const paths: string[] = []
   http.defaults.adapter = async config => {
+   if (config.url === '/api/categories') return response(config, [])
    paths.push(config.url ?? '')
-   return response(config, config.url === '/api/account' ? customer : page([]))
+   return response(config, config.url === '/api/categories' ? [] : config.url === '/api/account' ? customer : page([]))
   }
   const router = createAppRouter(pinia, createMemoryHistory())
   await router.push('/admin/orders')
@@ -103,6 +105,7 @@ describe('独立布局、角色入口与顾客页面缓存', () => {
  })
  it('管理员从共用登录页登录后进入后台，仍可查看公开目录', async () => {
   http.defaults.adapter = async config => {
+   if (config.url === '/api/categories') return response(config, [])
    if (config.url === '/api/account') return rejectResponse(config, 401, { code: ErrorCode.AUTHENTICATION_REQUIRED })
    return response(config, config.url === '/api/auth/login' ? admin : config.url?.startsWith('/api/games') ? page([game]) : page([]))
   }
@@ -127,8 +130,9 @@ describe('独立布局、角色入口与顾客页面缓存', () => {
  it.each(['/cart', '/orders', '/account'])('管理员刷新 %s 时恢复到管理端', async path => {
   const paths: string[] = []
   http.defaults.adapter = async config => {
+   if (config.url === '/api/categories') return response(config, [])
    paths.push(config.url ?? '')
-   return response(config, config.url === '/api/account' ? admin : page([]))
+   return response(config, config.url === '/api/categories' ? [] : config.url === '/api/account' ? admin : page([]))
   }
   const router = createAppRouter(pinia, createMemoryHistory())
   await router.push(path)
@@ -139,8 +143,9 @@ describe('独立布局、角色入口与顾客页面缓存', () => {
  })
  it.each([true, false])('后台退出登录，成功=%s 时保持对应的会话和页面', async success => {
   http.defaults.adapter = async config => {
+   if (config.url === '/api/categories') return response(config, [])
    if (config.url === '/api/auth/logout') return success ? response(config, null) : rejectResponse(config, 503, { code: ErrorCode.SERVICE_UNAVAILABLE, message: '退出暂时不可用' })
-   return response(config, config.url === '/api/account' ? admin : page([]))
+   return response(config, config.url === '/api/categories' ? [] : config.url === '/api/account' ? admin : page([]))
   }
   const router = createAppRouter(pinia, createMemoryHistory()); await router.push('/admin')
   wrapper = mount(App, { global: { plugins: [pinia, router] } }); await flushPromises()
@@ -159,8 +164,9 @@ describe('独立布局、角色入口与顾客页面缓存', () => {
  it('后台请求发现会话失效后清空管理页面并进入登录', async () => {
   let expired = false
   http.defaults.adapter = async config => {
+   if (config.url === '/api/categories') return response(config, [])
    if (expired) return rejectResponse(config, 401, { code: ErrorCode.AUTHENTICATION_REQUIRED })
-   return response(config, config.url === '/api/account' ? admin : page([]))
+   return response(config, config.url === '/api/categories' ? [] : config.url === '/api/account' ? admin : page([]))
   }
   const router = createAppRouter(pinia, createMemoryHistory()); await router.push('/admin/orders')
   wrapper = mount(App, { global: { plugins: [pinia, router] } }); await flushPromises()

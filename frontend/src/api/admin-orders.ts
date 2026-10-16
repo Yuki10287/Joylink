@@ -14,3 +14,4 @@ export function retryShipmentMail(id: Id, attemptId: Id, signal?: AbortSignal) {
 export function shipAdminOrder(id: Id, { tracking }: ShipmentInput, signal?: AbortSignal) {
  return requestJson<Order>('/api/admin/orders/' + encodeURIComponent(id) + '/shipment', { method: 'POST', body: { tracking: tracking.trim() }, signal })
 }
+export function completeOrderReturn(id: Id, signal?: AbortSignal) { return requestJson<Order>('/api/admin/orders/' + encodeURIComponent(id) + '/return-completion', { method: 'POST', signal }) }

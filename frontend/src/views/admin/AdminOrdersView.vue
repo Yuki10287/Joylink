@@ -8,6 +8,7 @@ import {
   ElInput,
   ElOption,
   ElPagination,
+  ElPopconfirm,
   ElSelect,
   ElTable,
   ElTableColumn,
@@ -20,11 +21,13 @@ import {
   fetchAdminOrders,
   fetchAdminOrder,
   shipAdminOrder,
+  completeOrderReturn,
   fetchShipmentNotice,
   verifyShipmentMail,
   retryShipmentMail,
 } from '../../api/admin-orders'
 
+import OrderDetails from '../../components/OrderDetails.vue'
 import { useSessionStore } from '../../stores/session'
 import { errorInfo, errorMessage } from '../../shared/errors'
 import {
@@ -35,12 +38,7 @@ import {
   emailStatusLabels,
 } from '../../domain/enums'
 import type { Id, Order, OrderSummary, ShipmentNotice } from '../../domain/types'
-import {
-  formatMoney as money,
-  formatOrderDate as date,
-  orderAddressLabel as addressText,
-  rentalSubtotal,
-} from '../../shared/format'
+import { formatMoney as money, formatOrderDate as date } from '../../shared/format'
 
 const session = useSessionStore()
 watch(
@@ -175,6 +173,28 @@ function ship() {
   })
 }
 
+function completeReturn() {
+  if (selected.value?.status !== OrderStatus.RETURNING) return
+  const orderId = selected.value.id
+  return perform(async (signal) => {
+    notice.value = ''
+    try {
+      const result = await completeOrderReturn(orderId, signal)
+      if (disposed) return
+      selected.value = result
+      notice.value = '已确认整单收齐，订单已完成；原押金的模拟退款结果见订单详情。'
+    } catch (cause) {
+      if (disposed) return
+      error.value = errorMessage(cause)
+      const saved = await fetchAdminOrder(orderId, signal)
+      if (disposed) return
+      selected.value = saved
+      notice.value = '已重新读取订单，请核对完成状态和模拟退款结果。'
+    }
+    await readList(page.value, signal)
+  })
+}
+
 const canRetryMail = computed(
   () =>
     delivery.value &&
@@ -218,7 +238,7 @@ async function submitShipment() {
     <div class="section-heading">
       <div>
         <p class="eyebrow">ADMIN · FULFILLMENT</p>
-        <h2 id="admin-orders-title">订单发货管理</h2>
+        <h2 id="admin-orders-title">订单履约管理</h2>
       </div>
       <p class="section-hint">仅管理员可用 · 不重复扣减库存</p>
     </div>
@@ -294,21 +314,32 @@ async function submitShipment() {
           @current-change="load"
         />
       </div>
-      <section v-if="selected" class="admin-detail" aria-label="发货订单详情">
+      <section v-if="selected" class="admin-detail" aria-label="管理订单详情">
         <h3>{{ selected.id }}</h3>
         <p>
           <ElTag effect="plain">{{ statuses[selected.status] }}</ElTag> · 应付
           {{ money(selected.totalAmount) }}
         </p>
-        <p>{{ addressText(selected) }}</p>
-        <p v-if="selected.receivedAt">
-          确认收货：{{ date(selected.receivedAt) }} · 归还截止：{{ date(selected.returnDueAt) }}
-        </p>
-        <ul>
-          <li v-for="item in selected.items" :key="item.gameId">
-            {{ item.gameName }} · 租金 {{ money(rentalSubtotal(item.dailyRent, selected.rentalDays)) }}
-          </li>
-        </ul>
+        <ElTag v-if="selected.overdueDays > 0" type="danger" effect="plain"
+          >逾期 {{ selected.overdueDays }} 天</ElTag
+        >
+        <OrderDetails :order="selected" />
+        <div v-if="selected.status === OrderStatus.RETURNING" class="return-completion">
+          <p>请核对归还单号，并确认本订单全部卡带已收齐。确认后退还原押金，租金保留。</p>
+          <ElPopconfirm
+            title="确认本订单全部卡带已收齐？提交后将完成订单并模拟退还原押金。"
+            confirm-button-text="已收齐，完成订单"
+            cancel-button-text="暂不确认"
+            :width="300"
+            @confirm="completeReturn"
+          >
+            <template #reference
+              ><ElButton type="primary" :disabled="busy" class="complete-return-button"
+                >确认整单收齐</ElButton
+              ></template
+            >
+          </ElPopconfirm>
+        </div>
         <ElButton :disabled="busy" @click="openOrder(selected.id)">刷新详情</ElButton>
         <ElForm
           v-if="selected.status === OrderStatus.PENDING_SHIPMENT"
@@ -355,9 +386,18 @@ async function submitShipment() {
       <ElEmpty
         v-else
         class="admin-detail"
-        description="选择一笔订单，核对收货地址后录入物流。"
+        description="选择一笔订单，查看履约信息、登记发货或确认整单归还。"
         :image-size="80"
       />
     </div>
   </section>
 </template>
+
+<style scoped>
+.admin-detail {
+  min-width: 0;
+}
+.return-completion {
+  margin: 20px 0;
+}
+</style>

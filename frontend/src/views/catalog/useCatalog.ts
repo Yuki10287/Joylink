@@ -1,9 +1,23 @@
 import { computed, onActivated, onDeactivated, onUnmounted, reactive, ref } from 'vue'
-import { fetchGames, fetchGameById } from '../../api/catalog'
+import { fetchGames, fetchGameById, fetchCategories } from '../../api/catalog'
 import { errorInfo } from '../../shared/errors'
-import type { Game } from '../../domain/types'
+import type { Category, Game } from '../../domain/types'
 export function useCatalog() {
  const filters = reactive({ keyword: '', categoryId: '', languageCode: '', players: '' as number | '', availableOnly: false })
+ const categories = ref<Category[]>([])
+ const categoriesLoading = ref(false), categoriesError = ref('')
+ let categoriesController: AbortController | undefined
+ async function loadCategories() {
+  categoriesController?.abort()
+  const request = new AbortController(); categoriesController = request
+  categoriesLoading.value = true; categoriesError.value = ''
+  try {
+   const result = await fetchCategories(request.signal)
+   if (!request.signal.aborted) categories.value = result
+  } catch (cause) {
+   if (!request.signal.aborted) categoriesError.value = errorInfo(cause).message
+  } finally { if (!request.signal.aborted) categoriesLoading.value = false }
+ }
  const items = ref<Game[]>([])
  const total = ref(0), page = ref(1), pageSize = ref(12)
  const loading = ref(false), errorMessage = ref('')
@@ -115,8 +129,8 @@ function closeDetail() {
   detailController?.abort()
   detailController = undefined
 }
- onActivated(() => { void loadGames() })
+ onActivated(() => { void loadGames(); void loadCategories() })
  onDeactivated(closeDetail)
- onUnmounted(() => { latestListRequest++; listController?.abort(); closeDetail() })
- return { filters, items, total, page, loading, errorMessage, detailOpen, detailLoading, detailError, selectedGame, totalPages, hasActiveFilters, emptyTitle, emptyDescription, applyFilters, resetFilters, changePage, loadGames, openDetail, closeDetail }
+ onUnmounted(() => { latestListRequest++; listController?.abort(); categoriesController?.abort(); closeDetail() })
+ return { categories, categoriesLoading, categoriesError, loadCategories, filters, items, total, page, loading, errorMessage, detailOpen, detailLoading, detailError, selectedGame, totalPages, hasActiveFilters, emptyTitle, emptyDescription, applyFilters, resetFilters, changePage, loadGames, openDetail, closeDetail }
 }

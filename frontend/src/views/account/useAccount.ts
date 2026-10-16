@@ -37,6 +37,10 @@ export function useAccount() {
   } catch (cause) { if (!isCancelled(cause)) localError.value = authErrorMessage(cause) }
   finally { authLoading.value = false }
  }
+ function passwordChanged() {
+  session.clear(); authMode.value = AuthMode.LOGIN
+  authSuccess.value = '密码已修改，所有旧登录会话已失效，请使用新密码重新登录。'
+ }
  async function logoutCurrentUser() {
   localError.value = ''; authSuccess.value = ''; authLoading.value = true
   try { await session.signOut(); authMode.value = AuthMode.LOGIN; authForm.password = ''; authForm.confirmPassword = ''; authSuccess.value = '已退出登录。' }
@@ -49,5 +53,5 @@ export function useAccount() {
   localError.value = ''; authSuccess.value = ''
  }, { flush: 'sync' })
  onScopeDispose(() => controller?.abort())
- return { currentUser, authChecking, authMode, authForm, authLoading, authError, authSuccess, switchAuthMode, submitAuth, logoutCurrentUser }
+ return { currentUser, authChecking, authMode, authForm, authLoading, authError, authSuccess, switchAuthMode, submitAuth, logoutCurrentUser, passwordChanged }
 }
