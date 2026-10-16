@@ -42,7 +42,7 @@ afterEach(() => {
 })
 
 it('名称连续输入合并为一次查询，并保留人数复选和回到第一页', async () => {
-  catalog.changePage(2)
+  void catalog.loadMore()
   await flushPromises()
   expect(catalog.page.value).toBe(2)
   gamesRequest.mockClear()
@@ -90,7 +90,7 @@ it('重置立即清除全部筛选并取消待执行查询', async () => {
 })
 
 it.each([CatalogSort.DEPOSIT_ASC, CatalogSort.DEPOSIT_DESC])('切换 %s 回到第一页并保留搜索筛选，翻页和清除条件保留排序方式', async sort => {
-  catalog.changePage(2)
+  void catalog.loadMore()
   await flushPromises()
   Object.assign(catalog.filters, { keyword: '马力欧', categoryIds: ['42', '43'], availableOnly: true })
   catalog.sort.value = sort
@@ -99,7 +99,7 @@ it.each([CatalogSort.DEPOSIT_ASC, CatalogSort.DEPOSIT_DESC])('切换 %s 回到�
   expect(gamesRequest.mock.calls.at(-1)?.[0]).toMatchObject({
     page: 1, name: '马力欧', categoryIds: ['42', '43'], available: true, sort,
   })
-  catalog.changePage(2)
+  void catalog.loadMore()
   await flushPromises()
   expect(gamesRequest.mock.calls.at(-1)?.[0]).toMatchObject({ page: 2, sort })
   catalog.resetFilters()
@@ -156,4 +156,85 @@ it('离开目录页时取消在途查询，后到响应不修改缓存列表', a
   await flushPromises()
   expect(catalog.items.value).toEqual([game])
   expect(catalog.loading.value).toBe(false)
+})
+
+it('连续加载追加卡带，防止重复请求，并在最后一批后停止', async () => {
+  const next = deferred<Page<Game>>()
+  gamesRequest.mockReturnValueOnce(next.promise)
+  void catalog.loadMore()
+  void catalog.loadMore()
+  expect(gamesRequest).toHaveBeenCalledTimes(1)
+  expect(catalog.page.value).toBe(1)
+  expect(catalog.items.value).toEqual([game])
+  const second = { ...game, id: '102', name: '第二款' }
+  next.resolve({ list: [second], page: 2, pageSize: 12, total: 13 })
+  await flushPromises()
+  expect(catalog.items.value).toEqual([game, second])
+  expect(catalog.page.value).toBe(2)
+  expect(catalog.hasMore.value).toBe(false)
+  void catalog.loadMore()
+  expect(gamesRequest).toHaveBeenCalledTimes(1)
+})
+
+it('加载后续失败保留已读卡带，重试仍然请求失败的那一页', async () => {
+  gamesRequest.mockRejectedValueOnce(new Error('网络连接失败'))
+  await catalog.loadMore()
+  expect(catalog.items.value).toEqual([game])
+  expect(catalog.page.value).toBe(1)
+  expect(catalog.loadMoreError.value).toBeTruthy()
+  expect(catalog.errorMessage.value).toBe('')
+  await catalog.loadMore()
+  expect(gamesRequest.mock.calls.map(call => call[0]?.page)).toEqual([2, 2])
+  expect(catalog.loadMoreError.value).toBe('')
+})
+
+it('数据变动导致跨页重复时只显示一次，服务端返回空页后停止', async () => {
+  const second = { ...game, id: '102' }
+  gamesRequest.mockResolvedValueOnce({ list: [game, second], page: 2, pageSize: 12, total: 36 })
+  await catalog.loadMore()
+  expect(catalog.items.value).toEqual([game, second])
+  gamesRequest.mockResolvedValueOnce({ list: [], page: 3, pageSize: 12, total: 36 })
+  await catalog.loadMore()
+  expect(catalog.items.value).toEqual([game, second])
+  expect(catalog.hasMore.value).toBe(false)
+})
+
+it('筛选切换取消正在追加的请求，旧结果不能混入新列表', async () => {
+  const old = deferred<Page<Game>>()
+  gamesRequest.mockReturnValueOnce(old.promise)
+  void catalog.loadMore()
+  const signal = gamesRequest.mock.calls[0]?.[1]
+  const filtered = { ...game, id: '202', name: '新筛选结果' }
+  gamesRequest.mockResolvedValueOnce(page([filtered]))
+  catalog.filters.categoryIds = ['42']
+  catalog.applyFilters()
+  await flushPromises()
+  expect(signal?.aborted).toBe(true)
+  old.resolve({ list: [{ ...game, id: '103' }], page: 2, pageSize: 12, total: 36 })
+  await flushPromises()
+  expect(catalog.items.value).toEqual([filtered])
+  expect(catalog.page.value).toBe(1)
+  expect(catalog.loadingMore.value).toBe(false)
+})
+
+it('离开时取消追加请求，返回保留已加载列表并可继续加载同一页', async () => {
+  await catalog.loadMore()
+  const old = deferred<Page<Game>>()
+  gamesRequest.mockReturnValueOnce(old.promise)
+  void catalog.loadMore()
+  const signal = gamesRequest.mock.calls.at(-1)?.[1]
+  visible.value = false
+  await nextTick()
+  expect(signal?.aborted).toBe(true)
+  old.resolve({ list: [{ ...game, id: '999' }], page: 3, pageSize: 12, total: 36 })
+  await flushPromises()
+  gamesRequest.mockClear()
+  visible.value = true
+  await nextTick()
+  await flushPromises()
+  expect(catalog.page.value).toBe(2)
+  expect(catalog.items.value).toEqual([game])
+  expect(gamesRequest).not.toHaveBeenCalled()
+  await catalog.loadMore()
+  expect(gamesRequest.mock.calls[0]?.[0]?.page).toBe(3)
 })

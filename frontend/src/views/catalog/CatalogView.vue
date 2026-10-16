@@ -9,12 +9,11 @@ import {
   ElFormItem,
   ElInput,
   ElOption,
-  ElPagination,
   ElPopover,
   ElSelect,
   ElSkeleton,
 } from 'element-plus'
-import { computed, onDeactivated, ref } from 'vue'
+import { computed, onActivated, onDeactivated, onUnmounted, ref, watchEffect } from 'vue'
 import { storeToRefs } from 'pinia'
 import { useRoute, useRouter } from 'vue-router'
 import { useCatalog } from './useCatalog'
@@ -34,8 +33,10 @@ const {
   sort,
   items,
   total,
-  page,
   loading,
+  loadingMore,
+  loadMoreError,
+  hasMore,
   hasLoaded,
   errorMessage,
   detailOpen,
@@ -48,7 +49,7 @@ const {
   applyFilters,
   queueFilters,
   resetFilters,
-  changePage,
+  loadMore,
   loadGames,
   openDetail,
   closeDetail,
@@ -61,7 +62,36 @@ const { isInCart, cartButtonLabel } = cartStore
 const router = useRouter()
 const route = useRoute()
 const filtersOpen = ref(false)
-onDeactivated(() => { filtersOpen.value = false })
+const loadMoreSentinel = ref<HTMLElement>()
+const searchInput = ref<InstanceType<typeof ElInput>>()
+const active = ref(false)
+const showBackTop = ref(false)
+
+function updateBackTop() { showBackTop.value = window.scrollY > 480 }
+function backToTop() {
+  searchInput.value?.input?.focus({ preventScroll: true })
+  window.scrollTo({ top: 0, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' })
+}
+function stopScrollListener() { window.removeEventListener('scroll', updateBackTop) }
+onActivated(() => {
+  active.value = true
+  updateBackTop()
+  window.addEventListener('scroll', updateBackTop, { passive: true })
+})
+onDeactivated(() => {
+  active.value = false
+  filtersOpen.value = false
+  stopScrollListener()
+})
+onUnmounted(stopScrollListener)
+watchEffect(onCleanup => {
+  if (!active.value || loading.value || loadingMore.value || loadMoreError.value || !hasMore.value || !loadMoreSentinel.value) return
+  const observer = new IntersectionObserver(entries => {
+    if (entries.some(entry => entry.isIntersecting)) void loadMore()
+  }, { rootMargin: '240px 0px' })
+  observer.observe(loadMoreSentinel.value)
+  onCleanup(() => observer.disconnect())
+})
 type ActiveFilter =
   | { key: 'categoryIds' | 'languages'; value: string; label: string }
   | { key: 'playerRanges'; value: CatalogPlayerRange; label: string }
@@ -133,6 +163,7 @@ async function addToCart(game: Game) {
       <div class="catalog-toolbar">
         <ElFormItem class="search-field" label="搜索游戏"
           ><ElInput
+            ref="searchInput"
             v-model="filters.keyword"
             type="search"
             name="game-name"
@@ -240,7 +271,7 @@ async function addToCart(game: Game) {
       </div>
     </ElForm>
   </section>
-  <section class="results-section" :aria-busy="loading" aria-labelledby="results-title">
+  <section class="results-section" :aria-busy="loading || loadingMore" aria-labelledby="results-title">
     <div class="results-heading">
       <h2 id="results-title">在架卡带</h2>
       <div class="results-meta">
@@ -326,18 +357,20 @@ async function addToCart(game: Game) {
       ><p>{{ emptyDescription }}</p>
       <ElButton v-if="hasActiveFilters" @click="resetFilters">清除所有条件</ElButton></ElEmpty
     >
-    <ElPagination
-      v-if="!errorMessage && total > 0"
-      aria-label="目录分页"
-      :current-page="page"
-      :page-size="12"
-      :total="total"
-      :disabled="loading"
-      :pager-count="5"
-      layout="total, prev, pager, next"
-      @current-change="changePage"
-    />
+    <div v-if="!errorMessage && items.length" ref="loadMoreSentinel" class="catalog-load-more">
+      <template v-if="loadMoreError">
+        <p role="alert">{{ loadMoreError }}</p>
+        <ElButton @click="loadMore">重新加载</ElButton>
+      </template>
+      <template v-else>
+        <p role="status">{{ loadingMore ? '正在加载更多卡带…' : hasMore ? `已显示 ${items.length} 款` : `已显示全部 ${items.length} 款卡带` }}</p>
+        <ElButton v-if="hasMore" :disabled="loading || loadingMore" @click="loadMore">加载更多</ElButton>
+      </template>
+    </div>
   </section>
+  <button v-if="active && showBackTop" type="button" class="catalog-back-top" aria-label="回到顶部" title="回到顶部" @click="backToTop">
+    <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 5h14M6 14l6-6 6 6M12 8v12" /></svg>
+  </button>
   <ElDialog
     v-model="detailOpen"
     title="卡带详情"
