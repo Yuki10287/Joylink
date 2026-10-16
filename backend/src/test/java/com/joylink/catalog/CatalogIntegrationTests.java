@@ -122,6 +122,163 @@ class CatalogIntegrationTests {
     }
 
     @Test
+    void catalogSortsAllMatchesBeforePagingWithStablePriceTies() throws Exception {
+        long category = category(true);
+        var expensiveInput = input(category, 2, true);
+        expensiveInput.setDailyRent(new BigDecimal("7.50"));
+        expensiveInput.setDeposit(new BigDecimal("100.00"));
+        var expensive = catalog.createGame(actorId, expensiveInput);
+        var cheapInput = input(category, 2, true);
+        cheapInput.setDailyRent(new BigDecimal("1.25"));
+        cheapInput.setDeposit(new BigDecimal("200.00"));
+        var cheap = catalog.createGame(actorId, cheapInput);
+        cheapInput.setDeposit(new BigDecimal("40.00"));
+        var cheapLater = catalog.createGame(actorId, cheapInput);
+        var middleInput = input(category, 2, true);
+        middleInput.setDailyRent(new BigDecimal("3.00"));
+        middleInput.setDeposit(new BigDecimal("40.00"));
+        var middle = catalog.createGame(actorId, middleInput);
+        var excludedInput = input(category, 2, false);
+        excludedInput.setDailyRent(new BigDecimal("0.10"));
+        excludedInput.setDeposit(new BigDecimal("0.10"));
+        var hidden = catalog.createGame(actorId, excludedInput);
+        excludedInput.setPublished(true);
+        excludedInput.setTotalStock(0);
+        catalog.createGame(actorId, excludedInput);
+
+        var expectedOrders = Map.of(
+                CatalogSort.DEFAULT, List.of(expensive, cheap, cheapLater, middle),
+                CatalogSort.DAILY_RENT_ASC, List.of(cheap, cheapLater, middle, expensive),
+                CatalogSort.DAILY_RENT_DESC, List.of(expensive, middle, cheap, cheapLater),
+                CatalogSort.DEPOSIT_ASC, List.of(cheapLater, middle, expensive, cheap),
+                CatalogSort.DEPOSIT_DESC, List.of(cheap, expensive, cheapLater, middle));
+        for (var entry : expectedOrders.entrySet()) {
+            for (int page = 1; page <= 2; page++) {
+                var expected = entry.getValue().subList((page - 1) * 2, page * 2)
+                        .stream().map(game -> game.id().toString()).toArray(String[]::new);
+                mvc.perform(get("/api/games").param("categoryIds", Long.toString(category))
+                                .param("name", "测试").param("languages", "中文").param("playerRanges", "ONE_TO_TWO")
+                                .param("available", "true").param("sort", entry.getKey().name())
+                                .param("page", Integer.toString(page)).param("pageSize", "2"))
+                        .andExpect(status().isOk()).andExpect(jsonPath("$.data.total").value(4))
+                        .andExpect(jsonPath("$.data.page").value(page))
+                        .andExpect(jsonPath("$.data.list[*].id").value(org.hamcrest.Matchers.contains(expected)));
+            }
+        }
+        mvc.perform(get("/api/admin/games").session(admin).param("categoryIds", Long.toString(category))
+                        .param("sort", CatalogSort.DEPOSIT_ASC.name()).param("pageSize", "1"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.data.total").value(6))
+                .andExpect(jsonPath("$.data.list[0].id").value(hidden.id().toString()));
+    }
+
+    @Test
+    void catalogRejectsUnsupportedSortsAndPublishesSortChoices() throws Exception {
+        for (String invalid : List.of("UNKNOWN", "daily_rent DESC", "")) {
+            mvc.perform(get("/api/games").param("sort", invalid)).andExpect(status().isBadRequest());
+        }
+        var document = json.readTree(mvc.perform(get("/v3/api-docs"))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
+        var parameters = document.at("/paths/~1api~1games/get/parameters");
+        var sort = java.util.stream.StreamSupport.stream(parameters.spliterator(), false)
+                .filter(parameter -> parameter.path("name").asText().equals("sort")).findFirst().orElseThrow();
+        assertThat(sort.path("required").asBoolean()).isFalse();
+        assertThat(sort.at("/schema/default").asText()).isEqualTo("DEFAULT");
+        assertThat(json.convertValue(sort.at("/schema/enum"), String[].class))
+                .containsExactly("DEFAULT", "DAILY_RENT_ASC", "DAILY_RENT_DESC", "DEPOSIT_ASC", "DEPOSIT_DESC");
+    }
+
+    @Test
+    void catalogCombinesMultiSelectGroupsAndMatchesCompletePlayerRangesBeforePaging() throws Exception {
+        long firstCategory = category(true);
+        long secondCategory = category(true);
+        long otherCategory = category(true);
+        var request = input(firstCategory, 2, true);
+        request.setLanguages(List.of("zh-CN"));
+        request.setPlayerCounts(List.of(2, 1));
+        var twoPlayers = catalog.createGame(actorId, request);
+        request.setCategoryId(secondCategory);
+        request.setLanguages(List.of("ja-JP"));
+        request.setPlayerCounts(List.of(4, 1, 3, 2));
+        request.setDeposit(new BigDecimal("20.00"));
+        var fourPlayers = catalog.createGame(actorId, request);
+        request.setCategoryId(firstCategory);
+        request.setLanguages(List.of("zh-CN"));
+        request.setPlayerCounts(List.of(1));
+        var singlePlayer = catalog.createGame(actorId, request);
+        request.setPlayerCounts(List.of(1, 2, 3, 4, 5, 6, 7, 8));
+        var eightPlayers = catalog.createGame(actorId, request);
+        request.setPlayerCounts(List.of(1, 4));
+        catalog.createGame(actorId, request);
+        request.setPlayerCounts(List.of(1, 2, 4, 8));
+        catalog.createGame(actorId, request);
+        request.setPlayerCounts(List.of(1, 2));
+        request.setLanguages(List.of("fr-FR"));
+        catalog.createGame(actorId, request);
+        request.setLanguages(List.of("zh-CN"));
+        request.setCategoryId(otherCategory);
+        catalog.createGame(actorId, request);
+        request.setCategoryId(firstCategory);
+        request.setPublished(false);
+        catalog.createGame(actorId, request);
+        request.setPublished(true);
+        request.setTotalStock(0);
+        catalog.createGame(actorId, request);
+
+        var expected = List.of(fourPlayers, twoPlayers);
+        for (int page = 1; page <= 2; page++) {
+            mvc.perform(get("/api/games")
+                            .param("categoryIds", Long.toString(firstCategory), Long.toString(secondCategory), Long.toString(firstCategory))
+                            .param("languages", "zh-CN", "ja-JP", "zh-CN")
+                            .param("playerRanges", "ONE_TO_TWO", "ONE_TO_FOUR")
+                            .param("available", "true").param("sort", "DEPOSIT_ASC")
+                            .param("pageSize", "1").param("page", Integer.toString(page)))
+                    .andExpect(status().isOk()).andExpect(jsonPath("$.data.total").value(2))
+                    .andExpect(jsonPath("$.data.list[0].id").value(expected.get(page - 1).id().toString()));
+        }
+        var rangeMatches = Map.of(
+                CatalogPlayerRange.SINGLE, singlePlayer,
+                CatalogPlayerRange.ONE_TO_TWO, twoPlayers,
+                CatalogPlayerRange.ONE_TO_FOUR, fourPlayers,
+                CatalogPlayerRange.ONE_TO_EIGHT, eightPlayers);
+        for (var entry : rangeMatches.entrySet()) {
+            mvc.perform(get("/api/games")
+                            .param("categoryIds", Long.toString(firstCategory), Long.toString(secondCategory))
+                            .param("languages", "zh-CN", "ja-JP").param("available", "true")
+                            .param("playerRanges", entry.getKey().name()))
+                    .andExpect(status().isOk()).andExpect(jsonPath("$.data.total").value(1))
+                    .andExpect(jsonPath("$.data.list[0].id").value(entry.getValue().id().toString()));
+        }
+    }
+
+    @Test
+    void catalogValidatesMultiSelectValuesAndPublishesArrayParameters() throws Exception {
+        for (String path : List.of("/api/games", "/api/admin/games")) {
+            for (String invalid : List.of("0", "-1", "abc")) {
+                mvc.perform(get(path).session(admin).param("categoryIds", "1", invalid))
+                        .andExpect(status().isBadRequest());
+            }
+            mvc.perform(get(path).session(admin).param("languages", "zh-CN", " "))
+                    .andExpect(status().isBadRequest());
+            mvc.perform(get(path).session(admin).param("playerRanges", "ONE_TO_TWO", "UNKNOWN"))
+                    .andExpect(status().isBadRequest());
+        }
+        var document = json.readTree(mvc.perform(get("/v3/api-docs"))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
+        var parameters = document.at("/paths/~1api~1games/get/parameters");
+        for (String name : List.of("categoryIds", "languages", "playerRanges")) {
+            var parameter = java.util.stream.StreamSupport.stream(parameters.spliterator(), false)
+                    .filter(value -> value.path("name").asText().equals(name)).findFirst().orElseThrow();
+            assertThat(parameter.at("/schema/type").asText()).isEqualTo("array");
+            assertThat(parameter.path("required").asBoolean()).isFalse();
+            assertThat(parameter.at("/schema/items/type").asText()).isEqualTo("string");
+            if (name.equals("playerRanges")) {
+                assertThat(json.convertValue(parameter.at("/schema/items/enum"), String[].class))
+                        .containsExactly("SINGLE", "ONE_TO_TWO", "ONE_TO_FOUR", "ONE_TO_EIGHT");
+            }
+        }
+    }
+
+    @Test
     void publicCatalogFiltersAndPaginatesWithStringIdsAndAmounts() throws Exception {
         long category = category(true);
         var first = game(category, 2, true);
@@ -129,8 +286,8 @@ class CatalogIntegrationTests {
         var hidden = game(category, 2, false);
         long disabled = category(false);
         game(disabled, 3, true);
-        mvc.perform(get("/api/games").param("categoryId", Long.toString(category))
-                        .param("pageSize", "1").param("name", "测试").param("language", "中文").param("playerCount", "2"))
+        mvc.perform(get("/api/games").param("categoryIds", Long.toString(category))
+                        .param("pageSize", "1").param("name", "测试").param("languages", "中文").param("playerRanges", "ONE_TO_TWO"))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.data.total").value(2))
                 .andExpect(jsonPath("$.data.pageSize").value(1))
                 .andExpect(jsonPath("$.data.list[0].id").value(first.id().toString()))
@@ -143,14 +300,14 @@ class CatalogIntegrationTests {
                 .andExpect(jsonPath("$.data.list[0].availableStock").value(2))
                 .andExpect(jsonPath("$.data.list[0].totalStock").doesNotExist())
                 .andExpect(jsonPath("$.data.list[0].occupiedStock").doesNotExist());
-        mvc.perform(get("/api/games").param("categoryId", Long.toString(category)).param("available", "false"))
+        mvc.perform(get("/api/games").param("categoryIds", Long.toString(category)).param("available", "false"))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.data.total").value(1))
                 .andExpect(jsonPath("$.data.list[0].id").value(second.id().toString()));
-        mvc.perform(get("/api/games").param("categoryId", Long.toString(category)).param("available", "true"))
+        mvc.perform(get("/api/games").param("categoryIds", Long.toString(category)).param("available", "true"))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.data.total").value(1));
-        mvc.perform(get("/api/games").param("language", "中文\" OR 1=1 --"))
+        mvc.perform(get("/api/games").param("languages", "中文\" OR 1=1 --"))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.data.total").value(0));
-        mvc.perform(get("/api/games").param("categoryId", Long.toString(disabled)))
+        mvc.perform(get("/api/games").param("categoryIds", Long.toString(disabled)))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.data.total").value(0));
         mvc.perform(get("/api/games/" + hidden.id())).andExpect(status().isNotFound());
         mvc.perform(get("/api/admin/games/" + hidden.id()).session(admin)).andExpect(status().isOk());
@@ -199,21 +356,21 @@ class CatalogIntegrationTests {
         var hidden = game(category, 2, false);
         long disabled = catalog.createCategory(actorId, new CategoryRequest("停用分类", false)).id();
         var disabledGame = game(disabled, 1, true);
-        mvc.perform(get("/api/games").param("categoryId", Long.toString(category))
-                        .param("page", "2").param("pageSize", "1").param("name", " ").param("language", "\u2003"))
+        mvc.perform(get("/api/games").param("categoryIds", Long.toString(category))
+                        .param("page", "2").param("pageSize", "1").param("name", " "))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.data.total").value(2))
                 .andExpect(jsonPath("$.data.page").value(2)).andExpect(jsonPath("$.data.pageSize").value(1))
                 .andExpect(jsonPath("$.data.list.length()").value(1))
                 .andExpect(jsonPath("$.data.list[0].id").value(second.id().toString()));
-        mvc.perform(get("/api/games").param("categoryId", Long.toString(category))
+        mvc.perform(get("/api/games").param("categoryIds", Long.toString(category))
                         .param("page", "3").param("pageSize", "1"))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.data.total").value(2))
                 .andExpect(jsonPath("$.data.page").value(3)).andExpect(jsonPath("$.data.list").isEmpty());
-        mvc.perform(get("/api/admin/games").session(admin).param("categoryId", Long.toString(category))
+        mvc.perform(get("/api/admin/games").session(admin).param("categoryIds", Long.toString(category))
                         .param("page", "3").param("pageSize", "1"))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.data.total").value(3))
                 .andExpect(jsonPath("$.data.list[0].id").value(hidden.id().toString()));
-        mvc.perform(get("/api/admin/games").session(admin).param("categoryId", Long.toString(disabled)))
+        mvc.perform(get("/api/admin/games").session(admin).param("categoryIds", Long.toString(disabled)))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.data.total").value(1))
                 .andExpect(jsonPath("$.data.list[0].id").value(disabledGame.id().toString()))
                 .andExpect(jsonPath("$.data.list[0].categoryName").value("停用分类"));
@@ -521,7 +678,7 @@ class CatalogIntegrationTests {
         }).when(games).selectCatalogPage(org.mockito.ArgumentMatchers.any(),
                 org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.anyBoolean());
         var query = new GameQuery();
-        query.setCategoryId(original);
+        query.setCategoryIds(List.of(original));
         var executor = Executors.newSingleThreadExecutor();
         try {
             var pending = submit(executor, () -> catalog.listGames(query, true));
@@ -679,7 +836,7 @@ class CatalogIntegrationTests {
         mvc.perform(get("/api/games/" + saved.id())).andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.coverUrl").value(coverUrl))
                 .andExpect(jsonPath("$.data.description").value(request.getDescription()));
-        mvc.perform(get("/api/games").param("categoryId", saved.categoryId().toString())).andExpect(status().isOk())
+        mvc.perform(get("/api/games").param("categoryIds", saved.categoryId().toString())).andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.list[0].coverUrl").value(coverUrl));
         for (String invalid : List.of("", " ", "/media/covers/missing.png", "https://example.test/image.png", "/media/covers/../secrets.png")) {
             request.setCoverUrl(invalid);

@@ -1,4 +1,4 @@
-import type { CancelReason, MailAttemptState, OrderStatus, PaymentResult, ReceiptSource, RefundResult, UserRole } from './enums'
+import type { CancelReason, CatalogPlayerRange, CatalogSort, MailAttemptState, OrderStatus, PaymentResult, ReceiptSource, RefundResult, UserRole } from './enums'
 export type Id = string
 export type Money = string
 export interface ApiResponse<T> { code: 'SUCCESS'; message: string; data: T; requestId: string }
@@ -16,8 +16,8 @@ export interface Game {
  dailyRent: Money; deposit: Money; availableStock: number; published: boolean;
 }
 export interface CatalogQuery {
- page?: number; pageSize?: number; name?: string; categoryId?: Id;
- language?: string; playerCount?: number | ''; available?: boolean;
+ page?: number; pageSize?: number; name?: string; categoryIds?: Id[];
+ languages?: string[]; playerRanges?: CatalogPlayerRange[]; available?: boolean; sort?: CatalogSort;
 }
 export interface CartItem { id: Id; name: string; coverUrl: string; dailyRent: Money; deposit: Money; availableStock: number; rentable: boolean }
 export interface Cart { rentalDays: number | null; items: CartItem[]; rentAmount: Money | null; depositAmount: Money; totalAmount: Money | null }

@@ -36,14 +36,22 @@
             <if test="@org.springframework.util.StringUtils@hasText(query.name)">
                 AND g.name LIKE CONCAT('%', #{query.name}, '%')
             </if>
-            <if test="query.categoryId != null">
-                AND g.category_id = #{query.categoryId}
+            <if test="!query.categoryIds.isEmpty()">
+                AND g.category_id IN
+                <foreach collection="query.categoryIds" item="categoryId" open="(" close=")" separator=",">#{categoryId}</foreach>
             </if>
-            <if test="@org.springframework.util.StringUtils@hasText(query.language)">
-                AND JSON_CONTAINS(g.languages, JSON_QUOTE(#{query.language}))
+            <if test="!query.languages.isEmpty()">
+                AND
+                <foreach collection="query.languages" item="language" open="(" close=")" separator=" OR ">
+                    JSON_CONTAINS(g.languages, JSON_QUOTE(#{language}))
+                </foreach>
             </if>
-            <if test="query.playerCount != null">
-                AND JSON_CONTAINS(g.player_counts, CAST(#{query.playerCount} AS JSON))
+            <if test="!query.playerRanges.isEmpty()">
+                AND
+                <foreach collection="query.playerRanges" item="range" open="(" close=")" separator=" OR ">
+                    (JSON_LENGTH(g.player_counts) = JSON_LENGTH(#{range.playerCountsJson})
+                    AND JSON_CONTAINS(g.player_counts, #{range.playerCountsJson}))
+                </foreach>
             </if>
             <if test="query.available != null">
                 <choose>
@@ -52,6 +60,13 @@
                 </choose>
             </if>
         </where>
-        ORDER BY g.id ASC
+        ORDER BY
+        <choose>
+            <when test="query.sort == @com.joylink.catalog.CatalogSort@DAILY_RENT_ASC">g.daily_rent ASC,</when>
+            <when test="query.sort == @com.joylink.catalog.CatalogSort@DAILY_RENT_DESC">g.daily_rent DESC,</when>
+            <when test="query.sort == @com.joylink.catalog.CatalogSort@DEPOSIT_ASC">g.deposit ASC,</when>
+            <when test="query.sort == @com.joylink.catalog.CatalogSort@DEPOSIT_DESC">g.deposit DESC,</when>
+        </choose>
+        g.id ASC
     </select>
 </mapper>

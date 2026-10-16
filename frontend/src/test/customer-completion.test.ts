@@ -133,14 +133,14 @@ it('改密失败保留会话；确认密码不一致不提交；成功后清空�
   expect(wrapper.get('input[name="password"]').element).toHaveProperty('value', '')
 })
 
-it('分类和语言显示名称并按接口编码查询，无库存卡带保持禁用', async () => {
+it('分类、语言和人数复选按重复参数查询，无库存卡带保持禁用', async () => {
   const paths: string[] = []
   http.defaults.adapter = async (config) => {
     paths.push(config.url ?? '')
     return response(
       config,
       config.url === '/api/categories'
-        ? [{ id: '42', name: '动作冒险', enabled: true }]
+        ? [{ id: '42', name: '动作冒险', enabled: true }, { id: '43', name: '聚会', enabled: true }]
         : config.url === '/api/cart'
           ? cart
           : page([{ ...game, availableStock: 0 }]),
@@ -153,31 +153,36 @@ it('分类和语言显示名称并按接口编码查询，无库存卡带保持�
     { attachTo: document.body, global: { plugins: [pinia, router] } },
   )
   await flushPromises()
-  const select = wrapper.getComponent(CatalogView).findComponent({ name: 'ElSelect' })
-  await select.find('[role="combobox"]').trigger('click')
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+  await wrapper.get('.filter-toggle').trigger('click')
+  await vi.advanceTimersByTimeAsync(0)
+  await wrapper.get('[aria-label="游戏分类"] button:nth-child(1)').trigger('click')
+  await wrapper.get('[aria-label="游戏分类"] button:nth-child(2)').trigger('click')
+  await wrapper.get('[aria-label="游戏语言"] button:nth-child(1)').trigger('click')
+  await wrapper.get('[aria-label="游戏语言"] button:nth-child(3)').trigger('click')
+  await wrapper.get('[aria-label="支持人数"] button:nth-child(1)').trigger('click')
+  await wrapper.get('[aria-label="支持人数"] button:nth-child(2)').trigger('click')
   await flushPromises()
-  const option = Array.from(document.querySelectorAll<HTMLElement>('[role="option"]')).find(
-    (item) => item.textContent === '动作冒险',
-  )
-  expect(option).toBeDefined()
-  option!.click()
-  await flushPromises()
-  await wrapper.get('[aria-label="游戏语言"]').trigger('click')
-  await flushPromises()
-  const languageOption = Array.from(document.querySelectorAll<HTMLElement>('[role="option"]')).find(
-    (item) => item.textContent === '简体中文',
-  )
-  expect(languageOption).toBeDefined()
-  languageOption!.click()
-  await flushPromises()
-  await wrapper.get('input[aria-label="支持人数"]').setValue('2')
   expect(wrapper.get('#results-title').text()).toBe('在架卡带')
-  await wrapper.get('.filter-form').trigger('submit')
+  const query = new URL(paths.at(-1)!, 'http://localhost').searchParams
+  expect(query.getAll('categoryIds')).toEqual(['42', '43'])
+  expect(query.getAll('languages')).toEqual(['zh-CN', 'en-US'])
+  expect(query.getAll('playerRanges')).toEqual(['SINGLE', 'ONE_TO_TWO'])
+  expect(wrapper.get('.filter-toggle').attributes('aria-expanded')).toBe('true')
+  expect(wrapper.findAll('[aria-label="支持人数"] button').map(label => label.text())).toEqual(['1 人', '1–2 人', '1–4 人', '1–8 人'])
+  expect(wrapper.findAll('.filter-choice[aria-pressed="true"]')).toHaveLength(6)
+  expect(wrapper.find('.filter-options input').exists()).toBe(false)
+  expect(wrapper.find('input[type="number"]').exists()).toBe(false)
+  await wrapper.get('button[aria-label="人数不限"]').trigger('click')
   await flushPromises()
-  expect(wrapper.get('#results-title').text()).toBe('筛选结果')
-  expect(paths.at(-1)).toContain('categoryId=42')
-  expect(paths.at(-1)).toContain('language=zh-CN')
-  expect(paths.at(-1)).toContain('playerCount=2')
+  const cleared = new URL(paths.at(-1)!, 'http://localhost').searchParams
+  expect(cleared.getAll('playerRanges')).toEqual([])
+  expect(cleared.getAll('categoryIds')).toEqual(['42', '43'])
+  expect(cleared.getAll('languages')).toEqual(['zh-CN', 'en-US'])
+  expect(wrapper.get('button[aria-label="人数不限"]').attributes('aria-pressed')).toBe('true')
+  await wrapper.get('[aria-label="游戏分类"] button:nth-child(1)').trigger('click')
+  await flushPromises()
+  expect(new URL(paths.at(-1)!, 'http://localhost').searchParams.getAll('categoryIds')).toEqual(['43'])
   expect(wrapper.get('.card-actions .el-button--primary').element).toHaveProperty('disabled', true)
 })
 
@@ -196,18 +201,116 @@ it('目录空结果可清除筛选，结果标题只反映已完成的查询', a
     { attachTo: document.body, global: { plugins: [pinia, router] } },
   )
   await flushPromises()
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
   await wrapper.get('input[type="search"]').setValue('missing')
   expect(wrapper.get('#results-title').text()).toBe('在架卡带')
-  await wrapper.get('.filter-form').trigger('submit')
+  await vi.advanceTimersByTimeAsync(300)
   await flushPromises()
   expect(wrapper.text()).toContain('没有匹配的卡带')
   await wrapper.get('input[type="search"]').setValue('')
-  expect(wrapper.get('#results-title').text()).toBe('筛选结果')
-  button('清除筛选').click()
+  expect(wrapper.get('#results-title').text()).toBe('在架卡带')
+  await wrapper.get('.el-empty button').trigger('click')
   await flushPromises()
   expect(paths.at(-1)).not.toContain('name=missing')
   expect(wrapper.get('#results-title').text()).toBe('在架卡带')
   expect(wrapper.findAll('.game-card')).toHaveLength(1)
+})
+
+it('筛选默认收起，收起后可逐项移除或清除筛选并保留搜索词', async () => {
+  const paths: string[] = []
+  http.defaults.adapter = async config => {
+    paths.push(config.url ?? '')
+    return response(config, config.url === '/api/categories' ? [] : page([game]))
+  }
+  const router = createAppRouter(pinia, createMemoryHistory())
+  await router.push('/catalog')
+  wrapper = mount(
+    defineComponent({ setup: () => () => h(KeepAlive, null, { default: () => h(CatalogView) }) }),
+    { attachTo: document.body, global: { plugins: [pinia, router] } },
+  )
+  await flushPromises()
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+  const search = wrapper.get('input[name="game-name"]')
+  const toggle = wrapper.get('.filter-toggle')
+  expect(search.attributes('aria-label')).toBe('搜索游戏')
+  expect(toggle.attributes('aria-expanded')).toBe('false')
+  expect(wrapper.find('.filter-options').exists()).toBe(false)
+  expect(wrapper.find('.active-filters').exists()).toBe(false)
+  const initialRequests = paths.length
+  await search.setValue('塞尔达')
+  await toggle.trigger('click')
+  await vi.advanceTimersByTimeAsync(0)
+  expect(toggle.attributes('aria-expanded')).toBe('true')
+  expect(wrapper.get('.filter-options').isVisible()).toBe(true)
+  expect(paths).toHaveLength(initialRequests)
+  await wrapper.get('input[name="available-only"]').setValue(true)
+  await flushPromises()
+  expect(paths).toHaveLength(initialRequests + 1)
+  await wrapper.get('[aria-label="支持人数"] button:nth-child(2)').trigger('click')
+  await flushPromises()
+  expect(toggle.text()).toBe('筛选 · 1')
+  await toggle.trigger('click')
+  await vi.advanceTimersByTimeAsync(0)
+  expect(toggle.attributes('aria-expanded')).toBe('false')
+  expect(wrapper.get('.active-filters').isVisible()).toBe(true)
+  await wrapper.get('button[aria-label="移除筛选：1–2 人"]').trigger('click')
+  await flushPromises()
+  expect(toggle.text()).toBe('筛选')
+  expect(paths.at(-1)).not.toContain('playerRanges=')
+  expect(paths.at(-1)).toContain('available=true')
+  await toggle.trigger('click')
+  await vi.advanceTimersByTimeAsync(0)
+  await wrapper.get('[aria-label="支持人数"] button:nth-child(1)').trigger('click')
+  await wrapper.get('.clear-filters').trigger('click')
+  await flushPromises()
+  expect(search.element).toHaveProperty('value', '塞尔达')
+  expect(decodeURIComponent(paths.at(-1)!)).toContain('name=塞尔达')
+  expect(paths.at(-1)).toContain('available=true')
+  expect(wrapper.find('.active-filters').exists()).toBe(false)
+  expect(toggle.text()).toBe('筛选')
+  const completedRequests = paths.length
+  await vi.advanceTimersByTimeAsync(300)
+  expect(paths).toHaveLength(completedRequests)
+})
+
+it('搜索输入法确认不提前查询，回车立即查询且更新期间保留列表', async () => {
+  const paths: string[] = []
+  http.defaults.adapter = async config => {
+    paths.push(config.url ?? '')
+    return response(config, config.url === '/api/categories' ? [] : config.url === '/api/cart' ? cart : page([game]))
+  }
+  const router = createAppRouter(pinia, createMemoryHistory())
+  await router.push('/catalog')
+  wrapper = mount(
+    defineComponent({ setup: () => () => h(KeepAlive, null, { default: () => h(CatalogView) }) }),
+    { global: { plugins: [pinia, router] } },
+  )
+  await flushPromises()
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+  const search = wrapper.get('input[type="search"]')
+  const initialRequests = paths.length
+  await search.trigger('compositionstart')
+  await search.setValue('zelda')
+  await search.trigger('keydown', { key: 'Enter', isComposing: true })
+  await vi.advanceTimersByTimeAsync(300)
+  expect(paths).toHaveLength(initialRequests)
+  await search.trigger('compositionend')
+  await search.setValue('塞尔达')
+  expect(wrapper.findAll('.game-card')).toHaveLength(1)
+  expect(wrapper.find('.catalog-loading').exists()).toBe(false)
+  expect(wrapper.get('.result-count').text()).toBe('正在更新…')
+  await search.trigger('keydown', { key: 'Enter' })
+  await flushPromises()
+  expect(paths).toHaveLength(initialRequests + 1)
+  expect(decodeURIComponent(paths.at(-1)!)).toContain('name=塞尔达')
+  await vi.advanceTimersByTimeAsync(300)
+  expect(paths).toHaveLength(initialRequests + 1)
+  expect(wrapper.text()).not.toContain('查询目录')
+  await wrapper.get('.filter-toggle').trigger('click')
+  await vi.advanceTimersByTimeAsync(0)
+  await wrapper.get('input[name="available-only"]').setValue(true)
+  await flushPromises()
+  expect(paths.at(-1)).toContain('available=true')
 })
 
 it.each(['.game-cover-button', '.game-title-button'])('精简列表通过 %s 打开完整卡带详情并读取最新资料', async entry => {

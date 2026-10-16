@@ -1168,29 +1168,58 @@ paths:
         required: false
         schema:
           type: string
-      - name: categoryId
+      - name: categoryIds
         in: query
         required: false
         schema:
-          type: string
-          pattern: ^[1-9][0-9]*$
-      - name: language
+          type: array
+          items:
+            type: string
+            pattern: ^[1-9][0-9]*$
+      - name: languages
         in: query
+        description: 可重复传入语言代码，匹配任一语言；省略或空数组表示不限。
         required: false
         schema:
-          type: string
-      - name: playerCount
+          type: array
+          description: 可重复传入语言代码，匹配任一语言；省略或空数组表示不限。
+          items:
+            type: string
+            description: 可重复传入语言代码，匹配任一语言；省略或空数组表示不限。
+      - name: playerRanges
         in: query
+        description: 按完整人数规格匹配任一选项，忽略存储顺序；省略或空数组表示不限。SINGLE=1人，ONE_TO_TWO=1至2人，ONE_TO_FOUR=1至4人，ONE_TO_EIGHT=1至8人。
         required: false
         schema:
-          type: integer
-          format: int32
-          exclusiveMinimum: 0
+          type: array
+          description: 按完整人数规格匹配任一选项，忽略存储顺序；省略或空数组表示不限。SINGLE=1人，ONE_TO_TWO=1至2人，ONE_TO_FOUR=1至4人，ONE_TO_EIGHT=1至8人。
+          items:
+            type: string
+            description: 按完整人数规格匹配任一选项，忽略存储顺序；省略或空数组表示不限。SINGLE=1人，ONE_TO_TWO=1至2人，ONE_TO_FOUR=1至4人，ONE_TO_EIGHT=1至8人。
+            enum:
+            - SINGLE
+            - ONE_TO_TWO
+            - ONE_TO_FOUR
+            - ONE_TO_EIGHT
       - name: available
         in: query
         required: false
         schema:
           type: boolean
+      - name: sort
+        in: query
+        description: 默认按游戏编号升序；日租金或押金相同时按编号升序。排序后分页。
+        required: false
+        schema:
+          type: string
+          default: DEFAULT
+          description: 默认按游戏编号升序；日租金或押金相同时按编号升序。排序后分页。
+          enum:
+          - DEFAULT
+          - DAILY_RENT_ASC
+          - DAILY_RENT_DESC
+          - DEPOSIT_ASC
+          - DEPOSIT_DESC
       - name: page
         in: query
         required: false
@@ -1458,29 +1487,58 @@ paths:
         required: false
         schema:
           type: string
-      - name: categoryId
+      - name: categoryIds
         in: query
         required: false
         schema:
-          type: string
-          pattern: ^[1-9][0-9]*$
-      - name: language
+          type: array
+          items:
+            type: string
+            pattern: ^[1-9][0-9]*$
+      - name: languages
         in: query
+        description: 可重复传入语言代码，匹配任一语言；省略或空数组表示不限。
         required: false
         schema:
-          type: string
-      - name: playerCount
+          type: array
+          description: 可重复传入语言代码，匹配任一语言；省略或空数组表示不限。
+          items:
+            type: string
+            description: 可重复传入语言代码，匹配任一语言；省略或空数组表示不限。
+      - name: playerRanges
         in: query
+        description: 按完整人数规格匹配任一选项，忽略存储顺序；省略或空数组表示不限。SINGLE=1人，ONE_TO_TWO=1至2人，ONE_TO_FOUR=1至4人，ONE_TO_EIGHT=1至8人。
         required: false
         schema:
-          type: integer
-          format: int32
-          exclusiveMinimum: 0
+          type: array
+          description: 按完整人数规格匹配任一选项，忽略存储顺序；省略或空数组表示不限。SINGLE=1人，ONE_TO_TWO=1至2人，ONE_TO_FOUR=1至4人，ONE_TO_EIGHT=1至8人。
+          items:
+            type: string
+            description: 按完整人数规格匹配任一选项，忽略存储顺序；省略或空数组表示不限。SINGLE=1人，ONE_TO_TWO=1至2人，ONE_TO_FOUR=1至4人，ONE_TO_EIGHT=1至8人。
+            enum:
+            - SINGLE
+            - ONE_TO_TWO
+            - ONE_TO_FOUR
+            - ONE_TO_EIGHT
       - name: available
         in: query
         required: false
         schema:
           type: boolean
+      - name: sort
+        in: query
+        description: 默认按游戏编号升序；日租金或押金相同时按编号升序。排序后分页。
+        required: false
+        schema:
+          type: string
+          default: DEFAULT
+          description: 默认按游戏编号升序；日租金或押金相同时按编号升序。排序后分页。
+          enum:
+          - DEFAULT
+          - DAILY_RENT_ASC
+          - DAILY_RENT_DESC
+          - DEPOSIT_ASC
+          - DEPOSIT_DESC
       - name: page
         in: query
         required: false

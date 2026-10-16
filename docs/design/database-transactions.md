@@ -45,7 +45,7 @@
 | `category` | `id BIGINT`；`name TEXT`；`enabled BOOLEAN` | PK `id`。删除前验证分类下没有游戏，由游戏外键兜底；名称允许重复。 |
 | `game` | `id BIGINT`；`category_id BIGINT`；`name TEXT`；`cover_url VARCHAR(2048)`；`description VARCHAR(2000)`；`languages JSON`；`player_counts JSON`；`daily_rent DECIMAL(12,2)`；`deposit DECIMAL(12,2)`；`total_stock INT`；`occupied_stock INT`；`published BOOLEAN` | PK `id`；FK `category_id → category.id`；INDEX `(category_id,published,id)`；`occupied_stock` 初值 0；CHECK `0 <= occupied_stock AND occupied_stock <= total_stock`，定价非负、布尔值合法。封面与简介的必填及内容校验由目录模块执行。 |
 
-`languages` 为去重语言值数组，`player_counts` 为支持的正整数人数集合，由目录模块验证格式。名称采用文本匹配，语言和人数按集合成员筛选；可租库存按游戏行上的计数计算，后续依据实际查询计划决定是否补充索引（FR-CAT-01/02）。
+`languages` 为去重语言值数组，`player_counts` 为支持的正整数人数集合，由目录模块验证格式。名称采用文本匹配；分类与语言按任一所选值匹配，人数规格按完整人数集合匹配并忽略存储顺序，不补齐缺失人数。各筛选组之间同时满足；可租库存按游戏行上的计数计算。默认按游戏编号升序，也可按日租金或押金升序、降序排列，同值按游戏编号升序；筛选和排序在分页前完成。后续依据实际查询计划决定是否补充索引（FR-CAT-01/02）。
 
 `cover_url` 只保存公开资源路径，文件放在独立持久化目录，不存二进制、不增加文件表。当前 DDL 对封面与简介两列声明 `NOT NULL DEFAULT ''`；这不能替代业务校验：新增和修改必须提交已存在的有效封面，以及 1～2000 个字符且非全空白的简介（FR-CAT-03/04、AC-86）。上传生成新文件，再随游戏保存引用；替换后保留旧文件，避免影响其他引用或事务回滚。当前不提供文件删除接口和自动清理任务。开发演示数据通过当前建表和演示脚本重新初始化，不维护旧版本数据迁移。
 

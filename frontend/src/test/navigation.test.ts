@@ -287,7 +287,7 @@ describe('独立布局、角色入口与顾客页面缓存', () => {
   await router.isReady(); await flushPromises()
   expect(wrapper.find('[aria-label="顾客端导航"]').exists()).toBe(true)
   expect(wrapper.find('[aria-label="管理端导航"]').exists()).toBe(false)
-  expect(wrapper.find('.site-footer').exists()).toBe(true)
+  expect(wrapper.find('footer').exists()).toBe(false)
   const selectors = { [SiteView.CATALOG]: '.filter-panel', [SiteView.CART]: '.cart-panel', [SiteView.ORDERS]: '.orders-panel' }
   for (const [pageView, selector] of Object.entries(selectors)) expect(wrapper.find(selector).exists()).toBe(pageView === view)
   expect(wrapper.find('.admin-orders').exists()).toBe(false)

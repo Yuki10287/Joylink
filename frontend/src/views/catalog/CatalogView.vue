@@ -8,20 +8,20 @@ import {
   ElForm,
   ElFormItem,
   ElInput,
-  ElInputNumber,
   ElOption,
   ElPagination,
+  ElPopover,
   ElSelect,
   ElSkeleton,
 } from 'element-plus'
-import { computed } from 'vue'
+import { computed, onDeactivated, ref } from 'vue'
 import { storeToRefs } from 'pinia'
 import { useRoute, useRouter } from 'vue-router'
 import { useCatalog } from './useCatalog'
 import GameCover from '../../components/GameCover.vue'
 import { useCartStore } from '../../stores/cart'
 import { useSessionStore } from '../../stores/session'
-import { SiteView, UserRole } from '../../domain/enums'
+import { CatalogPlayerRange, SiteView, UserRole, catalogPlayerRangeLabels, catalogSortLabels } from '../../domain/enums'
 import type { Game } from '../../domain/types'
 import { formatMoney, formatPlayers, formatLanguages, languageNames } from '../../shared/format'
 import './catalog.css'
@@ -31,10 +31,12 @@ const {
   categoriesError,
   loadCategories,
   filters,
+  sort,
   items,
   total,
   page,
   loading,
+  hasLoaded,
   errorMessage,
   detailOpen,
   detailLoading,
@@ -44,6 +46,7 @@ const {
   emptyTitle,
   emptyDescription,
   applyFilters,
+  queueFilters,
   resetFilters,
   changePage,
   loadGames,
@@ -57,6 +60,44 @@ const { cartNotice, cartError, cartAction } = storeToRefs(cartStore)
 const { isInCart, cartButtonLabel } = cartStore
 const router = useRouter()
 const route = useRoute()
+const filtersOpen = ref(false)
+onDeactivated(() => { filtersOpen.value = false })
+type ActiveFilter =
+  | { key: 'categoryIds' | 'languages'; value: string; label: string }
+  | { key: 'playerRanges'; value: CatalogPlayerRange; label: string }
+const activeFilters = computed(() => {
+  const selected: ActiveFilter[] = []
+  filters.categoryIds.forEach(value => selected.push({
+    key: 'categoryIds', value, label: categories.value.find(category => category.id === value)?.name ?? value,
+  }))
+  filters.languages.forEach(value => selected.push({ key: 'languages', value, label: languageNames[value] ?? value }))
+  filters.playerRanges.forEach(value => selected.push({ key: 'playerRanges', value, label: catalogPlayerRangeLabels[value] }))
+  return selected
+})
+function removeFilter(filter: ActiveFilter) {
+  if (filter.key === 'playerRanges') filters.playerRanges = filters.playerRanges.filter(value => value !== filter.value)
+  else filters[filter.key] = filters[filter.key].filter(value => value !== filter.value)
+  applyFilters()
+}
+function clearGroup(key: 'categoryIds' | 'languages' | 'playerRanges') {
+  filters[key] = []
+  applyFilters()
+}
+function toggleSelection<T>(values: T[], value: T) {
+  const index = values.indexOf(value)
+  if (index === -1) values.push(value)
+  else values.splice(index, 1)
+  applyFilters()
+}
+function clearRefinements() {
+  Object.assign(filters, { categoryIds: [], languages: [], playerRanges: [] })
+  applyFilters()
+}
+function submitFilterInput(event: Event | KeyboardEvent) {
+  if (event instanceof KeyboardEvent && event.isComposing) return
+  event.preventDefault()
+  applyFilters()
+}
 function cardLanguage(languages: string[]) {
   const chinese = ['zh-CN', 'zh-TW'].find(code => languages.includes(code))
   return chinese ? formatLanguages([chinese]) : formatLanguages(languages, 1)
@@ -80,10 +121,7 @@ async function addToCart(game: Game) {
 }
 </script>
 <template>
-  <section class="catalog-heading" aria-labelledby="page-title">
-    <h1 id="page-title">卡带库</h1>
-    <p>租期 3～30 天</p>
-  </section>
+  <h1 class="catalog-title">卡带库</h1>
 
   <ElAlert
     v-if="cartNotice || cartError"
@@ -98,89 +136,127 @@ async function addToCart(game: Game) {
     class="filter-panel"
     aria-label="筛选卡带"
   >
-    <ElForm class="filter-form" label-position="top" @submit.prevent="applyFilters">
-      <ElFormItem class="search-field" label="搜索游戏"
-        ><ElInput
-          v-model="filters.keyword"
-          type="search"
-          aria-label="关键词"
-          placeholder="按游戏名称搜索"
-          autocomplete="off"
-          clearable
+    <ElForm class="filter-form" role="search" aria-label="搜索和筛选卡带" label-position="top" @submit.prevent="applyFilters">
+      <div class="catalog-toolbar">
+        <ElFormItem class="search-field" label="搜索游戏"
+          ><ElInput
+            v-model="filters.keyword"
+            type="search"
+            name="game-name"
+            aria-label="搜索游戏"
+            placeholder="搜索游戏名称…"
+            autocomplete="off"
+            enterkeyhint="search"
+            clearable
+            @input="queueFilters"
+            @clear="applyFilters"
+            @keydown.enter="submitFilterInput"
+          >
+            <template #prefix>
+              <svg class="search-icon" aria-hidden="true" viewBox="0 0 24 24">
+                <circle cx="10.5" cy="10.5" r="6.5" />
+                <path d="m16 16 4 4" />
+              </svg>
+            </template>
+          </ElInput>
+        </ElFormItem>
+        <div class="catalog-filter-controls">
+        <ElCheckbox v-model="filters.availableOnly" class="stock-filter" name="available-only" @change="applyFilters">只看有库存</ElCheckbox>
+        <ElPopover
+          id="catalog-filter-options"
+          v-model:visible="filtersOpen"
+          trigger="click"
+          placement="bottom-end"
+          width="min(820px, calc(100vw - 32px))"
+          :show-arrow="false"
+          :teleported="false"
+          :hide-after="0"
+          :persistent="false"
+          focus-on-show
+          role="dialog"
+          aria-label="筛选卡带"
+          popper-class="catalog-filter-popover"
         >
-          <template #prefix>
-            <svg class="search-icon" aria-hidden="true" viewBox="0 0 24 24">
-              <circle cx="10.5" cy="10.5" r="6.5" />
-              <path d="m16 16 4 4" />
-            </svg>
+          <template #reference>
+            <ElButton class="filter-toggle" :class="{ 'is-active': filtersOpen || activeFilters.length > 0 }">
+              <svg class="filter-icon" aria-hidden="true" viewBox="0 0 24 24">
+                <path d="M4 7h6m4 0h6M4 17h10m4 0h2" />
+                <circle cx="12" cy="7" r="2" /><circle cx="16" cy="17" r="2" />
+              </svg>
+              <span>筛选<span v-if="activeFilters.length"> · {{ activeFilters.length }}</span></span>
+              <svg class="filter-chevron" :class="{ 'is-open': filtersOpen }" aria-hidden="true" viewBox="0 0 24 24"><path d="m7 10 5 5 5-5" /></svg>
+            </ElButton>
           </template>
-        </ElInput>
-      </ElFormItem>
-      <ElFormItem class="category-field" label="游戏分类">
-        <ElSelect
-          v-model="filters.categoryId"
-          aria-label="游戏分类"
-          placeholder="全部"
-          clearable
-          filterable
-          :loading="categoriesLoading"
-        >
-          <ElOption
-            v-for="category in categories"
-            :key="category.id"
-            :label="category.name"
-            :value="category.id"
-          />
-        </ElSelect>
-      </ElFormItem>
-      <ElFormItem class="language-field" label="游戏语言">
-        <ElSelect
-          v-model="filters.languageCode"
-          aria-label="游戏语言"
-          placeholder="全部"
-          filterable
-          clearable
-          allow-create
-          default-first-option
-        >
-          <ElOption
-            v-for="(name, code) in languageNames"
-            :key="code"
-            :label="name"
-            :value="code"
-          />
-        </ElSelect>
-      </ElFormItem>
-      <ElFormItem class="players-field" label="支持人数"
-        ><ElInputNumber
-          :model-value="filters.players === '' ? undefined : filters.players"
-          aria-label="支持人数"
-          :min="1"
-          :step="1"
-          step-strictly
-          :controls="false"
-          placeholder="不限"
-          @update:model-value="filters.players = $event ?? ''"
-      /></ElFormItem>
-      <div class="form-actions">
-        <ElCheckbox v-model="filters.availableOnly">只看有库存</ElCheckbox>
-        <ElButton type="primary" native-type="submit" :loading="loading">查询目录</ElButton
-        ><ElButton text :disabled="loading" @click="resetFilters">重置</ElButton>
+          <div class="filter-options">
+            <div class="filter-group">
+              <span class="filter-group-label">游戏分类</span>
+              <div class="filter-group-options">
+                <button class="filter-any" type="button" :aria-pressed="!filters.categoryIds.length" aria-label="分类不限" @click="clearGroup('categoryIds')">不限</button>
+                <div class="filter-choices" role="group" aria-label="游戏分类">
+                  <button v-for="category in categories" :key="category.id" type="button" class="filter-choice" :aria-pressed="filters.categoryIds.includes(category.id)" @click="toggleSelection(filters.categoryIds, category.id)">{{ category.name }}</button>
+                </div>
+                <span v-if="categoriesLoading" class="filter-group-status" role="status">正在读取分类…</span>
+                <ElAlert v-else-if="categoriesError" :title="categoriesError" type="error" :closable="false">
+                  <ElButton text @click="loadCategories">重新读取分类</ElButton>
+                </ElAlert>
+                <span v-else-if="!categories.length" class="filter-group-status">暂无分类</span>
+              </div>
+            </div>
+            <div class="filter-group">
+              <span class="filter-group-label">游戏语言</span>
+              <div class="filter-group-options">
+                <button class="filter-any" type="button" :aria-pressed="!filters.languages.length" aria-label="语言不限" @click="clearGroup('languages')">不限</button>
+                <div class="filter-choices" role="group" aria-label="游戏语言">
+                  <button v-for="(name, code) in languageNames" :key="code" type="button" class="filter-choice" :aria-pressed="filters.languages.includes(code)" @click="toggleSelection(filters.languages, code)">{{ name }}</button>
+                </div>
+              </div>
+            </div>
+            <div class="filter-group">
+              <span class="filter-group-label">支持人数</span>
+              <div class="filter-group-options">
+                <button class="filter-any" type="button" :aria-pressed="!filters.playerRanges.length" aria-label="人数不限" @click="clearGroup('playerRanges')">不限</button>
+                <div class="filter-choices" role="group" aria-label="支持人数">
+                  <button v-for="(label, value) in catalogPlayerRangeLabels" :key="value" type="button" class="filter-choice" :aria-pressed="filters.playerRanges.includes(value)" @click="toggleSelection(filters.playerRanges, value)">{{ label }}</button>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="filter-panel-footer">
+            <div class="filter-panel-actions">
+              <ElButton text :disabled="!activeFilters.length" @click="clearRefinements">清除筛选</ElButton>
+              <ElButton text type="primary" @click="filtersOpen = false">收起筛选</ElButton>
+            </div>
+          </div>
+        </ElPopover>
+        </div>
+        <ElFormItem class="sort-field" label="排序">
+          <ElSelect v-model="sort" name="catalog-sort" aria-label="排序" @change="applyFilters">
+            <ElOption v-for="(label, value) in catalogSortLabels" :key="value" :label="label" :value="value" />
+          </ElSelect>
+        </ElFormItem>
       </div>
-      <ElAlert v-if="categoriesError" :title="categoriesError" type="error" :closable="false">
-        <ElButton text @click="loadCategories">重新读取分类</ElButton>
-      </ElAlert>
+      <div v-if="activeFilters.length" class="active-filters" aria-label="已选筛选条件">
+        <button
+          v-for="filter in activeFilters" :key="`${filter.key}:${filter.value}`" type="button" class="filter-chip"
+          :aria-label="`移除筛选：${filter.label}`" @click="removeFilter(filter)"
+        >
+          <span>{{ filter.label }}</span>
+          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m7 7 10 10M7 17 17 7" /></svg>
+        </button>
+        <ElButton class="clear-filters" type="primary" text @click="clearRefinements">清除筛选</ElButton>
+      </div>
     </ElForm>
   </section>
-  <section class="results-section" aria-live="polite" aria-labelledby="results-title">
+  <section class="results-section" :aria-busy="loading" aria-labelledby="results-title">
     <div class="results-heading">
-      <h2 id="results-title">
-        {{ hasActiveFilters ? '筛选结果' : '在架卡带' }}
-      </h2>
-      <p v-if="!loading && !errorMessage" class="result-count">共 {{ total }} 条</p>
+      <h2 id="results-title">在架卡带</h2>
+      <div class="results-meta">
+        <p class="catalog-rental-note">租期 3～30 天</p>
+        <p v-if="!errorMessage" class="result-count" role="status" aria-atomic="true">{{ loading ? '正在更新…' : `共 ${total} 条` }}</p>
+      </div>
     </div>
     <div
-      v-if="loading"
+      v-if="loading && !hasLoaded"
       class="game-grid catalog-loading"
       aria-label="正在读取目录"
       aria-busy="true"
@@ -255,14 +331,15 @@ async function addToCart(game: Game) {
     </div>
     <ElEmpty v-else :description="emptyTitle" :image-size="90"
       ><p>{{ emptyDescription }}</p>
-      <ElButton v-if="hasActiveFilters" @click="resetFilters">清除筛选</ElButton></ElEmpty
+      <ElButton v-if="hasActiveFilters" @click="resetFilters">清除所有条件</ElButton></ElEmpty
     >
     <ElPagination
-      v-if="!loading && !errorMessage && total > 0"
+      v-if="!errorMessage && total > 0"
       aria-label="目录分页"
       :current-page="page"
       :page-size="12"
       :total="total"
+      :disabled="loading"
       :pager-count="5"
       layout="total, prev, pager, next"
       @current-change="changePage"

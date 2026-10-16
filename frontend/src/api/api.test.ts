@@ -8,7 +8,7 @@ import { fetchGames } from './catalog'
 import { fetchCurrentUser, login, logout, register } from './auth'
 import { addCartItem, updateCart } from './cart'
 import { createAddress, fetchAddresses, updateAddress, deleteAddress } from './address'
-import { ErrorCode, OrderStatus } from '../domain/enums'
+import { CatalogPlayerRange, ErrorCode, OrderStatus } from '../domain/enums'
 import { address, customer, delivery, order, page, rawResponse, rejectResponse, response } from '../test/fixtures'
 const original = http.defaults.adapter
 beforeEach(() => { document.cookie = 'XSRF-TOKEN=test-token; path=/' })
@@ -20,8 +20,8 @@ it('使用会话凭据、当前分页字段和目录筛选参数', async () => {
   urls.push(config.url ?? ''); return response(config, page([]))
  }
  await fetchAdminOrders({ status: OrderStatus.PENDING_SHIPMENT, page: 2 })
- await fetchGames({ name: 'Switch & 中文', available: true, categoryId: '9007199254740993', language: '中文', playerCount: 4, pageSize: 12 })
- expect(urls).toEqual(['/api/admin/orders?page=2&pageSize=10&status=PENDING_SHIPMENT', '/api/games?name=Switch+%26+%E4%B8%AD%E6%96%87&available=true&categoryId=9007199254740993&language=%E4%B8%AD%E6%96%87&playerCount=4&pageSize=12'])
+ await fetchGames({ name: 'Switch & 中文', available: true, categoryIds: ['9007199254740993', '42'], languages: ['中文', 'en-US'], playerRanges: [CatalogPlayerRange.ONE_TO_FOUR, CatalogPlayerRange.ONE_TO_EIGHT], pageSize: 12 })
+ expect(urls).toEqual(['/api/admin/orders?page=2&pageSize=10&status=PENDING_SHIPMENT', '/api/games?name=Switch+%26+%E4%B8%AD%E6%96%87&available=true&categoryIds=9007199254740993&categoryIds=42&languages=%E4%B8%AD%E6%96%87&languages=en-US&playerRanges=ONE_TO_FOUR&playerRanges=ONE_TO_EIGHT&pageSize=12'])
 })
 it('发货只提交单号，保留字符串编号和取消信号', async () => {
  const signal = new AbortController().signal

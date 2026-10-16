@@ -1,5 +1,20 @@
 // 与后端 JSON 编码保持一致，不使用数值序号。
 export enum UserRole { CUSTOMER = 'CUSTOMER', ADMIN = 'ADMIN' }
+export enum CatalogPlayerRange { SINGLE = 'SINGLE', ONE_TO_TWO = 'ONE_TO_TWO', ONE_TO_FOUR = 'ONE_TO_FOUR', ONE_TO_EIGHT = 'ONE_TO_EIGHT' }
+export const catalogPlayerRangeLabels: Record<CatalogPlayerRange, string> = {
+ [CatalogPlayerRange.SINGLE]: '1 人',
+ [CatalogPlayerRange.ONE_TO_TWO]: '1–2 人',
+ [CatalogPlayerRange.ONE_TO_FOUR]: '1–4 人',
+ [CatalogPlayerRange.ONE_TO_EIGHT]: '1–8 人',
+}
+export enum CatalogSort { DEFAULT = 'DEFAULT', DAILY_RENT_ASC = 'DAILY_RENT_ASC', DAILY_RENT_DESC = 'DAILY_RENT_DESC', DEPOSIT_ASC = 'DEPOSIT_ASC', DEPOSIT_DESC = 'DEPOSIT_DESC' }
+export const catalogSortLabels: Record<CatalogSort, string> = {
+ [CatalogSort.DEFAULT]: '默认排序',
+ [CatalogSort.DAILY_RENT_ASC]: '日租金从低到高',
+ [CatalogSort.DAILY_RENT_DESC]: '日租金从高到低',
+ [CatalogSort.DEPOSIT_ASC]: '押金从低到高',
+ [CatalogSort.DEPOSIT_DESC]: '押金从高到低',
+}
 export enum OrderStatus {
  PENDING_PAYMENT = 'PENDING_PAYMENT', PENDING_SHIPMENT = 'PENDING_SHIPMENT', SHIPPED = 'SHIPPED',
  RENTING = 'RENTING', RETURNING = 'RETURNING', COMPLETED = 'COMPLETED', CANCELLED = 'CANCELLED',

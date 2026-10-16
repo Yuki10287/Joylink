@@ -66,15 +66,5 @@ const isWorkspace = computed(() => activeView.value !== SiteView.HOME && activeV
         <KeepAlive><component :is="Component" /></KeepAlive>
       </RouterView>
     </main>
-    <footer class="site-footer">
-      <RouterLink class="footer-brand" :to="{ name: SiteView.HOME }"
-        >JoyLink<span>让好游戏，连接下一份快乐。</span></RouterLink
-      >
-      <p>Switch 卡带租赁平台 · 课程项目</p>
-      <RouterLink v-if="isAdmin" :to="{ name: SiteView.ADMIN }">管理后台 ↗</RouterLink>
-      <RouterLink v-else :to="{ name: currentUser ? SiteView.ACCOUNT : SiteView.LOGIN }">{{
-        currentUser ? '账户与收货地址 ↗' : '登录账户 ↗'
-      }}</RouterLink>
-    </footer>
   </div>
 </template>
