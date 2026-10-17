@@ -8,6 +8,7 @@ import { createAppRouter } from '../router'
 import { ErrorCode, SiteView } from '../domain/enums'
 import { deferred, game, page, rejectResponse, response } from './fixtures'
 import App from '../App.vue'
+import GameCover from '../components/GameCover.vue'
 
 const second = { ...game, id: '2', name: '双人合作卡带', minPlayers: 2, maxPlayers: 2, availableStock: 0 }
 const originalAdapter = http.defaults.adapter
@@ -30,7 +31,7 @@ beforeEach(() => {
     return response(config, page(catalogGames))
   }
 })
-afterEach(() => { wrapper?.unmount(); disposePinia(pinia); http.defaults.adapter = originalAdapter; vi.restoreAllMocks() })
+afterEach(() => { wrapper?.unmount(); disposePinia(pinia); http.defaults.adapter = originalAdapter; vi.restoreAllMocks(); vi.useRealTimers() })
 
 async function start(path = '/') {
   await router.push(path)
@@ -39,7 +40,7 @@ async function start(path = '/') {
   return wrapper
 }
 
-it('手柄切换首尾卡带，资料和封面互换，Home 返回第一款', async () => {
+it('手柄切换首尾卡带，资料和菜单互换，Home 返回第一款', async () => {
   const view = await start()
   expect(view.get('.showcase-caption').text()).toBe(game.name)
   await view.get('.key-right').trigger('click')
@@ -54,9 +55,9 @@ it('手柄切换首尾卡带，资料和封面互换，Home 返回第一款', as
   expect(view.get('.showcase-caption').text()).toBe(game.name)
   await view.get('.key-y').trigger('click')
   expect(view.get('.showcase-caption').text()).toBe(second.name)
-  await view.get('.key-up').trigger('click')
+  await view.get('.console-plus').trigger('click')
   expect(view.find('.screen-info').exists()).toBe(true)
-  await view.get('.key-down').trigger('click')
+  await view.get('.console-minus').trigger('click')
   expect(view.find('.screen-cover').exists()).toBe(true)
   await view.get('.console-home').trigger('click')
   expect(view.get('.showcase-caption').text()).toBe(game.name)
@@ -64,28 +65,65 @@ it('手柄切换首尾卡带，资料和封面互换，Home 返回第一款', as
   expect(view.get('.showcase-caption').text()).toBe(second.name)
 })
 
-it('键盘仅在机器内响应；打开封面资料及返回时保留可用焦点', async () => {
+it('键盘仅在机器内响应；打开卡带资料及返回时保留可用焦点', async () => {
   const view = await start()
   const device = view.get('.console-device')
   document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }))
   expect(view.get('.showcase-caption').text()).toBe(game.name)
   await device.trigger('keydown', { key: 'ArrowRight' })
   expect(view.get('.showcase-caption').text()).toBe(second.name)
-  await view.get('.screen-cover').trigger('click')
+  await view.get('.screen-cover.is-selected').trigger('keydown', { key: 'a' })
   await flushPromises()
   expect(document.activeElement).toBe(view.get('.screen-info').element)
   await view.get('.screen-info').trigger('keydown', { key: 'b' })
-  expect(document.activeElement).toBe(device.element)
-  const cover = view.get('.screen-cover')
-  ;(cover.element as HTMLButtonElement).focus()
+  expect(document.activeElement).toBe(view.get('.screen-cover.is-selected').element)
+  const cover = view.get('.screen-cover.is-selected')
+  ;(cover.element as HTMLElement).focus()
   await cover.trigger('keydown', { key: 'A' })
   await flushPromises()
   expect(document.activeElement).toBe(view.get('.screen-info').element)
   await device.trigger('keydown', { key: 'b', ctrlKey: true })
   expect(view.find('.screen-info').exists()).toBe(true)
   await view.get('.screen-info').trigger('keydown', { key: 'b' })
-  expect(document.activeElement).toBe(device.element)
+  expect(document.activeElement).toBe(view.get('.screen-cover.is-selected').element)
   expect(view.find('.screen-cover').exists()).toBe(true)
+})
+
+it('手柄选卡同步价格库存和详情入口，键盘切换后焦点跟随选中卡带', async () => {
+  const view = await start()
+  const tiles = view.findAll('.screen-cover')
+  expect(tiles).toHaveLength(2)
+  expect(tiles[0]!.attributes('tabindex')).toBe('0')
+  expect(tiles[1]!.attributes('tabindex')).toBe('-1')
+  await view.get('.key-right').trigger('click')
+  expect(view.get('.screen-cover.is-selected').attributes('aria-label')).toContain(second.name)
+  expect(view.get('.screen-footer').text()).toContain('暂无库存')
+  expect(view.get('.showcase-game').attributes('href')).toBe('/catalog?game=2')
+  const selected = view.get('.screen-cover.is-selected')
+  ;(selected.element as HTMLElement).focus()
+  await selected.trigger('keydown', { key: 'ArrowLeft' })
+  await flushPromises()
+  expect(view.get('.showcase-caption').text()).toBe(game.name)
+  expect(document.activeElement).toBe(view.get('.screen-cover.is-selected').element)
+  await view.get('.screen-action[aria-label="查看当前卡带资料"]').trigger('click')
+  await flushPromises()
+  expect(document.activeElement).toBe(view.get('.screen-info').element)
+  await view.get('.screen-action[aria-label="返回卡带菜单"]').trigger('click')
+  expect(view.find('.screen-menu').exists()).toBe(true)
+})
+
+it.each([game, second])('点击《$name》封面一次就打开带封面的屏幕内资料，留在首页', async selectedGame => {
+  const view = await start()
+  const cover = view.get(`.screen-cover[aria-label="查看《${selectedGame.name}》资料"]`)
+  await cover.trigger('click')
+  await flushPromises()
+  expect(router.currentRoute.value.path).toBe('/')
+  expect(view.get('.screen-info h2').text()).toBe(selectedGame.name)
+  expect(view.getComponent(GameCover).props()).toMatchObject({ name: selectedGame.name, src: selectedGame.coverUrl })
+  expect(document.activeElement).toBe(view.get('.screen-info').element)
+  expect(view.get('.showcase-game').attributes('href')).toBe(`/catalog?game=${selectedGame.id}`)
+  await view.get('.key-b').trigger('click')
+  expect(view.get('.showcase-caption').text()).toBe(selectedGame.name)
 })
 
 it('展示链接打开所选卡带最新详情，访客加入仍能进入登录并保留详情地址', async () => {
@@ -100,6 +138,99 @@ it('展示链接打开所选卡带最新详情，访客加入仍能进入登录�
   await flushPromises()
   expect(router.currentRoute.value.name).toBe(SiteView.LOGIN)
   expect(router.currentRoute.value.query.redirect).toBe('/catalog?game=2')
+})
+
+it('菜单滚轮按方向选卡并限制连续切换，资料滚动和缩放手势不选卡', async () => {
+  const view = await start()
+  async function wheel(selector: string, time: number, deltaX: number, deltaY: number, ctrlKey = false) {
+    const event = new WheelEvent('wheel', { deltaX, deltaY, ctrlKey, bubbles: true, cancelable: true })
+    Object.defineProperty(event, 'timeStamp', { value: time })
+    Object.defineProperty(event, 'ctrlKey', { value: ctrlKey })
+    view.get(selector).element.dispatchEvent(event)
+    await flushPromises()
+    return event
+  }
+  expect((await wheel('.screen-menu', 1000, 0, 120)).defaultPrevented).toBe(true)
+  expect(view.get('.showcase-caption').text()).toBe(second.name)
+  await wheel('.screen-menu', 1040, 0, 120)
+  expect(view.get('.showcase-caption').text()).toBe(second.name)
+  await wheel('.screen-menu', 1200, -120, 0)
+  expect(view.get('.showcase-caption').text()).toBe(game.name)
+  expect((await wheel('.screen-menu', 1400, 0, 120, true)).defaultPrevented).toBe(false)
+  expect(view.get('.showcase-caption').text()).toBe(game.name)
+  await view.get('.screen-cover.is-selected').trigger('click')
+  expect((await wheel('.screen-info', 1600, 0, 120)).defaultPrevented).toBe(false)
+  expect(view.get('.screen-info h2').text()).toBe(game.name)
+})
+
+it('菜单每四秒轮播，悬停、设备焦点、手动暂停和查看资料时停止', async () => {
+  vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] })
+  const view = await start()
+  vi.spyOn(view.get('.console-device').element, 'getBoundingClientRect').mockReturnValue({ top: 100, bottom: 400 } as DOMRect)
+  await vi.advanceTimersByTimeAsync(4000)
+  expect(view.get('.showcase-caption').text()).toBe(second.name)
+  await view.get('.console-device').trigger('pointerenter')
+  await vi.advanceTimersByTimeAsync(4000)
+  expect(view.get('.showcase-caption').text()).toBe(second.name)
+  await view.get('.console-device').trigger('pointerleave')
+  ;(view.get('.screen-cover.is-selected').element as HTMLElement).focus()
+  await vi.advanceTimersByTimeAsync(4000)
+  expect(view.get('.showcase-caption').text()).toBe(second.name)
+  const pause = view.get('.console-autoplay')
+  ;(pause.element as HTMLElement).focus()
+  await pause.trigger('click')
+  await vi.advanceTimersByTimeAsync(4000)
+  expect(view.get('.showcase-caption').text()).toBe(second.name)
+  await pause.trigger('click')
+  await vi.advanceTimersByTimeAsync(4000)
+  expect(view.get('.showcase-caption').text()).toBe(game.name)
+  await view.get('.console-plus').trigger('click')
+  ;(pause.element as HTMLElement).focus()
+  await vi.advanceTimersByTimeAsync(4000)
+  expect(view.get('.screen-info h2').text()).toBe(game.name)
+})
+
+it('手柄和键盘能选择全部功能入口，A 确认所选入口，B 返回当前卡带', async () => {
+  const view = await start()
+  await view.get('.key-down').trigger('click')
+  expect(document.activeElement).toBe(view.get('[data-menu-action="0"]').element)
+  await view.get('.key-a').trigger('click')
+  expect(document.activeElement).toBe(view.get('.screen-cover.is-selected').element)
+  await view.get('.key-down').trigger('click')
+  await view.get('.key-right').trigger('click')
+  expect(view.get('.screen-action.is-current').text()).toBe('卡带资料')
+  await view.get('.key-a').trigger('click')
+  expect(view.find('.screen-info').exists()).toBe(true)
+  const scrollBy = vi.fn()
+  Object.defineProperty(view.get('.screen-info').element, 'scrollBy', { value: scrollBy })
+  await view.get('.key-down').trigger('click')
+  expect(scrollBy).toHaveBeenCalledWith({ top: 64 })
+  await view.get('.key-b').trigger('click')
+  await view.get('.console-device').trigger('keydown', { key: 'ArrowDown' })
+  await view.get('.console-device').trigger('keydown', { key: 'ArrowRight' })
+  expect(document.activeElement).toBe(view.get('[data-menu-action="2"]').element)
+  await view.get('.key-up').trigger('click')
+  expect(document.activeElement).toBe(view.get('.screen-cover.is-selected').element)
+  await view.get('.key-down').trigger('click')
+  await view.get('.console-device').trigger('keydown', { key: 'a' })
+  await flushPromises()
+  expect(router.currentRoute.value.query.game).toBe(game.id)
+  expect(router.currentRoute.value.name).toBe(SiteView.CATALOG)
+})
+
+it('左右摇杆点按不执行操作，键盘加减号打开资料和返回菜单', async () => {
+  const view = await start()
+  await view.get('.joycon-left .console-stick').trigger('click')
+  expect(view.find('.screen-menu').exists()).toBe(true)
+  await view.get('.joycon-right .console-stick').trigger('click')
+  expect(view.find('.screen-menu').exists()).toBe(true)
+  await view.get('.console-device').trigger('keydown', { key: '+' })
+  expect(view.find('.screen-info').exists()).toBe(true)
+  await view.get('.joycon-left .console-stick').trigger('click')
+  await view.get('.joycon-right .console-stick').trigger('click')
+  expect(view.find('.screen-info').exists()).toBe(true)
+  await view.get('.console-device').trigger('keydown', { key: '-' })
+  expect(view.find('.screen-menu').exists()).toBe(true)
 })
 
 it('直接打开已下架或不存在的卡带时显示错误，仍可关闭详情', async () => {
@@ -130,8 +261,12 @@ it('单款目录不切换；返回首页重新读取上架数据，已下架选�
   catalogGames = [game]
   await router.push('/'); await flushPromises()
   expect(view.get('.showcase-caption').text()).toBe(game.name)
-  expect(view.get('.key-right').attributes('disabled')).toBeDefined()
-  expect(view.get('.key-left').attributes('disabled')).toBeDefined()
+  expect(view.get('.key-x').attributes('disabled')).toBeDefined()
+  expect(view.get('.key-y').attributes('disabled')).toBeDefined()
+  await view.get('.key-right').trigger('click')
+  await view.get('.key-down').trigger('click')
+  await view.get('.key-right').trigger('click')
+  expect(view.get('.screen-action.is-current').text()).toBe('卡带资料')
   expect(view.get('.screen-position').text()).toBe('1 / 1')
 })
 
