@@ -1,6 +1,6 @@
 # 文档导航
 
-**版本：** 1.13 · **更新日期：** 2026-10-17
+**版本：** 1.14 · **更新日期：** 2026-10-18
 
 ## 当前规格
 
@@ -15,7 +15,7 @@
 
 | 文档 | 用途 |
 | --- | --- |
-| [系统架构设计 1.8](design/system-architecture.md) | 技术选择、模块职责与依赖、部署边界及架构决策。 |
+| [系统架构设计 1.9](design/system-architecture.md) | 技术选择、模块职责与依赖、部署边界及架构决策。 |
 | [界面设计约定 1.0](../DESIGN.md) | 已确认的配色、布局、文案、动效和交互原则，以及顾客端与管理端的应用边界。 |
 | [数据库模型、事务与并发设计 1.6](design/database-transactions.md) | 表结构、数据归属、事务、锁与幂等规则。 |
 | [公共响应与异常规范](design/response-and-error-contract.md) | 响应字段、分页、错误码、字段校验提示及异常处理范围；不包含具体 API 设计。 |
@@ -25,7 +25,7 @@ HTTP 接口由代码生成，可通过 Swagger UI 或仓库中的 [OpenAPI YAML�
 
 ## 运行说明
 
-- [Docker 开发与联调](../deploy/README.md)
+- [开发、联调与服务器部署](../deploy/README.md)
 - [后端](../backend/README.md)
 - [前端](../frontend/README.md)
 - [数据库初始化与演示数据](../deploy/mysql/README.md)

@@ -9,11 +9,11 @@ services:
       MYSQL_USER: joylink_app
       MYSQL_PASSWORD: ${MYSQL_PASSWORD:?请在 .env 中填写 MYSQL_PASSWORD}
       TZ: Asia/Shanghai
-    command: ["--character-set-server=utf8mb4", "--collation-server=utf8mb4_0900_ai_ci", "--default-time-zone=+08:00"]
     ports:
       - "127.0.0.1:3307:3306"
     volumes:
       - mysql-data:/var/lib/mysql
+      - ../mysql/my.cnf:/etc/mysql/conf.d/joylink.cnf:ro
       - ../mysql/schema.sql:/docker-entrypoint-initdb.d/10-schema.sql:ro
     healthcheck:
       test:

@@ -2,7 +2,7 @@
 
 **第一部分：总体架构与技术选型**
 
-**版本：** 1.8 · **更新日期：** 2026-10-17
+**版本：** 1.9 · **更新日期：** 2026-10-18
 
 设计依据：[需求基线](../requirements.md)、[SRS](../requirements/srs.md)及[验收场景](../requirements/acceptance.md)。
 
@@ -140,18 +140,20 @@ Spring `@Scheduled` 在后端周期扫描两类订单期限，MySQL 保存截止
 
 ## 6. 部署与持久化
 
-系统部署在单宿主机上，由入口 Nginx、前端静态服务、单实例后端和 MySQL 四个容器组成。后端调用外部邮件平台，数据库与后端不直接暴露给业务客户端。
+系统部署在单宿主机上。生产环境沿用宿主机 Nginx，Compose 只启动前端静态服务、单实例后端和 MySQL 三个容器；前后端端口仅绑定宿主机回环地址，MySQL 不映射宿主机端口。本机联调环境另用入口 Nginx 容器。后端调用外部邮件平台，数据库与后端不直接暴露给业务客户端。
 
 ```mermaid
 flowchart TB
     Client["Web / 未来 Android"]
     MailApi["外部邮件 HTTP API"]
 
-    subgraph Host["单宿主机 · Docker Compose"]
-        Gateway["入口 Nginx"]
-        Frontend["前端静态服务"]
-        App["Spring Boot 单实例"]
-        MySQL["MySQL"]
+    subgraph Host["生产环境：单宿主机"]
+        Gateway["宿主机 Nginx"]
+        subgraph Containers["Docker Compose"]
+            Frontend["前端静态服务"]
+            App["Spring Boot 单实例"]
+            MySQL["MySQL"]
+        end
         Data[("数据库持久化存储")]
         Covers[("封面持久化目录")]
 

@@ -1,4 +1,4 @@
-name: CI
+name: CI/CD
 
 on: [push, pull_request]
 
@@ -69,3 +69,20 @@ jobs:
           docker build --tag "$registry/joylink-frontend:latest" frontend
           docker push "$registry/joylink-backend:latest"
           docker push "$registry/joylink-frontend:latest"
+
+  deploy:
+    name: Deploy to server
+    needs: publish
+    runs-on: ubuntu-latest
+    steps:
+      - name: Update containers over SSH
+        uses: appleboy/ssh-action@v1.2.5
+        with:
+          host: ${{ secrets.SERVER_HOST }}
+          username: ${{ secrets.SERVER_USER }}
+          key: ${{ secrets.SERVER_SSH_KEY }}
+          script: |
+            set -e
+            cd ~/joylink
+            docker compose -f docker-compose.yml pull
+            docker compose -f docker-compose.yml up -d --wait

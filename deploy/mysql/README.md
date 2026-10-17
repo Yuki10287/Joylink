@@ -1,17 +1,20 @@
 # MySQL 初始化与演示数据
 
-**版本：** 1.8 · **更新日期：** 2026-10-17
+**版本：** 1.9 · **更新日期：** 2026-10-18
 
-本目录由开发、测试部署和本机 MySQL 共用；后端集成测试也直接读取这里的脚本。
+本目录由开发、测试、生产部署和本机 MySQL 共用；后端集成测试也直接读取这里的 SQL 脚本。
 
 | 文件 | 用途与执行方式 |
 | --- | --- |
-| [schema.sql](schema.sql) | 目标 12 表的建表脚本。两份 Compose 配置挂载同一文件，由 MySQL 在全新数据卷初始化时执行；本机 MySQL 手动执行。 |
+| [my.cnf](my.cnf) | 三个 Compose 环境共用的 MySQL 配置，设置服务端和命令行客户端字符集、服务端排序规则及北京时间。 |
+| [schema.sql](schema.sql) | 目标 12 表的建表脚本。三份 Compose 配置挂载同一文件，由 MySQL 在全新数据卷初始化时执行；本机 MySQL 手动执行。 |
 | [catalog-demo.sql](catalog-demo.sql) | 6 个分类、91 款游戏；开发 Compose 在空数据卷建表后自动导入，其他环境按需导入。 |
 | [accounts-demo.sql](../dev/accounts-demo.sql) | 1 个管理员、2 个顾客；仅开发 Compose 在空数据卷中自动导入。 |
 | [addresses-demo.sql](../dev/addresses-demo.sql) | 两位演示顾客的 3 条虚构地址，首次导入各预设一条默认地址；开发 Compose 自动导入。 |
 
 ## 数据库初始化
+
+容器将 `my.cnf` 只读挂载到 `/etc/mysql/conf.d/joylink.cnf`。服务端及 `mysql` 命令行客户端统一使用 `utf8mb4`，服务端排序规则保持 `utf8mb4_0900_ai_ci`，时区为 `+08:00`。首次增加挂载后，在对应部署目录执行 `docker compose up -d mysql` 重建 MySQL 容器，保留原数据卷；此后修改文件内容需重启 MySQL 生效。配置不会转换已有表的字符集，也不会修复已经写入的乱码数据。
 
 `schema.sql` 对应[数据库设计 1.6](../../docs/design/database-transactions.md)的 12 张表：`account`、`address`、`category`、`game`、`rental_cart`、`cart_item`、`checkout_confirmation`、`rental_order`、`order_item`、`shipment_notice`、`mail_attempt`、`operation_log`。
 

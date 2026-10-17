@@ -1,6 +1,6 @@
 # JoyLink｜Switch 卡带租赁平台
 
-**版本：** 1.5 · **更新日期：** 2026-10-18
+**版本：** 1.6 · **更新日期：** 2026-10-18
 
 JoyLink 是单店运营的 Switch 卡带租赁平台，提供游戏查询、在线租赁、订单履约和运营管理功能。Web 顾客端与管理端共用一个 Vue 工程，后端采用 Spring Boot 模块化单体，业务数据保存在 MySQL。
 
@@ -27,9 +27,9 @@ JoyLink 是单店运营的 Switch 卡带租赁平台，提供游戏查询、在�
 | [前端说明](frontend/README.md) | 页面入口、工程组织、开发与构建。 |
 | [数据库说明](deploy/mysql/README.md) | 建表、演示数据导入及开发库重建。 |
 
-## 持续集成
+## 持续集成与部署
 
-[GitHub Actions 工作流](.github/workflows/ci.yml) 在推送和 PR 创建或更新时运行两项检查：
+[GitHub Actions 工作流](.github/workflows/CICD.yml) 在推送和 PR 创建或更新时运行两项检查：
 
 | 检查名称 | 内容 |
 | --- | --- |
@@ -41,4 +41,4 @@ JoyLink 是单店运营的 Switch 卡带租赁平台，提供游戏查询、在�
 - `ghcr.io/<仓库所有者>/joylink-backend:latest`
 - `ghcr.io/<仓库所有者>/joylink-frontend:latest`
 
-发布使用 GitHub 自动提供的 `GITHUB_TOKEN`，无需额外配置仓库密码。结果查看 Actions 日志；工作流不连接服务器执行部署，通过检查不代表完成全部业务验收。
+发布使用 GitHub 自动提供的 `GITHUB_TOKEN`。镜像发布成功后，工作流通过 SSH 进入服务器的 `~/joylink`，拉取镜像并更新容器，等待健康检查通过。SSH Secrets 和服务器准备步骤见[自动部署配置](deploy/README.md#自动部署cd)。结果查看 Actions 日志；通过检查不代表完成全部业务验收。
