@@ -190,6 +190,7 @@ async function addToCart(game: Game) {
           id="catalog-filter-options"
           v-model:visible="filtersOpen"
           trigger="click"
+          transition="el-zoom-in-top"
           placement="bottom-end"
           width="min(820px, calc(100vw - 32px))"
           :show-arrow="false"
@@ -360,11 +361,14 @@ async function addToCart(game: Game) {
     <div v-if="!errorMessage && items.length" ref="loadMoreSentinel" class="catalog-load-more">
       <template v-if="loadMoreError">
         <p role="alert">{{ loadMoreError }}</p>
-        <ElButton @click="loadMore">重新加载</ElButton>
+        <ElButton class="catalog-load-button" @click="loadMore">重新加载</ElButton>
       </template>
       <template v-else>
         <p role="status">{{ loadingMore ? '正在加载更多卡带…' : hasMore ? `已显示 ${items.length} 款` : `已显示全部 ${items.length} 款卡带` }}</p>
-        <ElButton v-if="hasMore" :disabled="loading || loadingMore" @click="loadMore">加载更多</ElButton>
+        <ElButton v-if="hasMore" class="catalog-load-button" :disabled="loading || loadingMore" :loading="loadingMore" @click="loadMore">
+          加载更多
+          <svg v-if="!loadingMore" aria-hidden="true" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6" /></svg>
+        </ElButton>
       </template>
     </div>
   </section>

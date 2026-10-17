@@ -1,16 +1,37 @@
 /* 目录以封面和名称为主，完整资料在卡带详情中展示。 */
 .catalog-load-more {
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
-  flex-wrap: wrap;
-  gap: 12px;
+  gap: 8px;
   min-height: 80px;
   margin-top: 24px;
   color: var(--jl-muted);
-  font-size: 14px;
+  font-size: 13px;
 }
 .catalog-load-more p { margin: 0; }
+.catalog-load-button.el-button {
+  --el-button-text-color: var(--jl-primary-strong);
+  --el-button-bg-color: var(--jl-primary-soft);
+  --el-button-border-color: transparent;
+  --el-button-hover-text-color: var(--jl-primary-hover);
+  --el-button-hover-bg-color: var(--el-color-primary-light-8);
+  --el-button-hover-border-color: transparent;
+  --el-button-active-text-color: var(--jl-primary-hover);
+  --el-button-active-bg-color: var(--el-color-primary-light-8);
+  --el-button-active-border-color: transparent;
+  --el-button-disabled-text-color: var(--jl-muted);
+  --el-button-disabled-bg-color: var(--jl-subtle);
+  --el-button-disabled-border-color: transparent;
+  order: -1;
+  min-width: 152px;
+  height: 44px;
+  padding-inline: 24px;
+}
+.catalog-load-button > span { gap: 8px; }
+.catalog-load-button:focus-visible { outline: 2px solid var(--jl-focus); outline-offset: 3px; }
+.catalog-load-button svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 .catalog-back-top {
   position: fixed;
   z-index: 20;
@@ -27,6 +48,11 @@
   cursor: pointer;
 }
 .catalog-back-top:hover { background: var(--jl-primary-soft); }
+.catalog-back-top:active {
+  border-color: var(--jl-primary-strong);
+  background: var(--jl-primary-strong);
+  color: var(--jl-surface);
+}
 .catalog-back-top:focus-visible { outline: 2px solid var(--jl-primary-strong); outline-offset: 3px; }
 .catalog-back-top svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .catalog-title,
@@ -70,6 +96,23 @@
   width: 150px;
   flex-shrink: 0;
 }
+.catalog-toolbar .el-form-item :is(.el-input__wrapper, .el-select__wrapper) {
+  border: 1px solid var(--jl-border);
+  box-shadow: none;
+}
+.catalog-toolbar :is(.el-input__wrapper, .el-select__wrapper):is(:hover, .is-focus, .is-focused, :focus-within) {
+  border-color: var(--el-color-primary-light-7);
+}
+.catalog-toolbar .el-select__wrapper:is(:hover, .is-focused, :focus-within) {
+  background-color: var(--jl-primary-soft);
+}
+.catalog-toolbar :is(.el-input__wrapper, .el-select__wrapper):is(.is-focus, .is-focused, :focus-within) {
+  outline: none;
+  border-color: var(--jl-primary-strong);
+}
+.catalog-toolbar :is(.el-input__wrapper, .el-select__wrapper):is(:hover, .is-focus, .is-focused, :focus-within) :is(.el-input__prefix, .el-select__caret, .el-select__placeholder) {
+  color: var(--jl-primary-strong);
+}
 .stock-filter {
   flex-shrink: 0;
 }
@@ -100,6 +143,8 @@
 .filter-chevron {
   width: 14px;
   height: 14px;
+  transform: rotate(0);
+  transition: transform var(--el-transition-duration);
 }
 .filter-chevron.is-open {
   transform: rotate(180deg);
