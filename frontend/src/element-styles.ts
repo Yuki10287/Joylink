@@ -1,5 +1,6 @@
 // 使用组件样式入口，同时加载滚动条和下拉菜单等依赖样式。
 import 'element-plus/es/components/alert/style/css'
+import 'element-plus/es/components/message/style/css'
 import 'element-plus/es/components/button/style/css'
 import 'element-plus/es/components/checkbox/style/css'
 import 'element-plus/es/components/empty/style/css'

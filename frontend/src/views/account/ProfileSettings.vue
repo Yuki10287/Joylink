@@ -14,6 +14,7 @@ import { isCancelled } from '../../api/http'
 import { useSessionStore } from '../../stores/session'
 import { useSessionScope } from '../../shared/sessionScope'
 import { authErrorMessage } from '../../shared/errors'
+import { showMessage } from '../../shared/message'
 import { formatOrderDate } from '../../shared/format'
 
 const emit = defineEmits<{ passwordChanged: [] }>()
@@ -23,15 +24,13 @@ const passwords = reactive({ currentPassword: '', newPassword: '', confirmPasswo
 const profileForm = ref<FormInstance>(),
   passwordForm = ref<FormInstance>()
 const saving = ref(false),
-  error = ref(''),
-  notice = ref('')
+  error = ref('')
 function clearPasswords() {
   Object.assign(passwords, { currentPassword: '', newPassword: '', confirmPassword: '' })
 }
 const scope = useSessionScope(() => {
   clearPasswords()
   error.value = ''
-  notice.value = ''
   saving.value = false
 })
 watch(
@@ -82,12 +81,11 @@ async function saveProfile() {
   const request = scope.request()
   saving.value = true
   error.value = ''
-  notice.value = ''
   try {
     const user = await updateProfile({ ...profile }, request.signal)
     if (request.valid()) {
       session.currentUser = user
-      notice.value = '资料已保存，登录用户名保持不变。'
+      showMessage('资料已保存，登录用户名保持不变。')
     }
   } catch (cause) {
     if (request.valid() && !isCancelled(cause)) error.value = authErrorMessage(cause)
@@ -101,7 +99,6 @@ async function savePassword() {
   const request = scope.request()
   saving.value = true
   error.value = ''
-  notice.value = ''
   try {
     await changePassword(
       { currentPassword: passwords.currentPassword, newPassword: passwords.newPassword },
@@ -132,7 +129,6 @@ async function savePassword() {
       }}
     </p>
     <ElAlert v-if="error" :title="error" type="error" :closable="false" show-icon />
-    <ElAlert v-if="notice" :title="notice" type="success" :closable="false" show-icon />
     <ElForm
       ref="profileForm"
       class="profile-form"

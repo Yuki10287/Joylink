@@ -17,7 +17,7 @@ import { formatMoney } from '../../shared/format'
 import CheckoutPanel from './CheckoutPanel.vue'
 const { currentUser } = storeToRefs(useSessionStore())
 const cartStore = useCartStore()
-const { cart, cartItemCount, cartItems, cartAction, cartError, cartNotice, cartLoading } =
+const { cart, cartItemCount, cartItems, cartAction, cartError, cartLoading } =
   storeToRefs(cartStore)
 const { loadCart, setRentalDays, removeFromCart } = cartStore
 </script>
@@ -103,8 +103,6 @@ const { loadCart, setRentalDays, removeFromCart } = cartStore
       </ElEmpty>
     </template>
 
-    <ElAlert v-if="cartError && cart" :title="cartError" type="error" :closable="false" show-icon />
-    <ElAlert v-if="cartNotice" :title="cartNotice" type="success" :closable="false" show-icon />
   </section>
 
   <CheckoutPanel v-if="currentUser?.role === UserRole.CUSTOMER" :key="currentUser.id" />

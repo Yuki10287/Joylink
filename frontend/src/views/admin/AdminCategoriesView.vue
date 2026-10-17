@@ -19,13 +19,13 @@ import { deleteCategory, fetchAdminCategories, saveCategory } from '../../api/ad
 import type { Category, Id } from '../../domain/types'
 import { useSessionScope } from '../../shared/sessionScope'
 import { errorMessage } from '../../shared/errors'
+import { showMessage } from '../../shared/message'
 import { isCancelled } from '../../api/http'
 
 const panelTrigger = ref<HTMLElement | null>(null)
 const items = ref<Category[]>([])
 const busy = ref(false),
   error = ref(''),
-  notice = ref(''),
   editorOpen = ref(false)
 const editingId = ref<Id | null>(null),
   form = ref<FormInstance>()
@@ -38,13 +38,11 @@ const scope = useSessionScope(() => {
   editorOpen.value = false
   busy.value = false
   error.value = ''
-  notice.value = ''
 })
 async function perform(task: (signal: AbortSignal) => Promise<void>) {
   if (busy.value) return
   busy.value = true
   error.value = ''
-  notice.value = ''
   const request = scope.request()
   try {
     await task(request.signal)
@@ -68,7 +66,6 @@ function edit(category?: Category) {
     category ? { name: category.name, enabled: category.enabled } : { name: '', enabled: true },
   )
   error.value = ''
-  notice.value = ''
   editorOpen.value = true
 }
 async function save() {
@@ -77,13 +74,13 @@ async function save() {
     await saveCategory(editingId.value, { name: draft.name.trim(), enabled: draft.enabled }, signal)
     if (signal.aborted) return
     editorOpen.value = false
-    notice.value = '分类已保存。'
+    showMessage('分类已保存。')
   })
 }
 function remove(category: Category) {
   return perform(async (signal) => {
     await deleteCategory(category.id, signal)
-    if (!signal.aborted) notice.value = `分类“${category.name}”已删除。`
+    if (!signal.aborted) showMessage(`分类“${category.name}”已删除。`)
   })
 }
 onMounted(load)
@@ -101,7 +98,6 @@ onMounted(load)
         停用分类后，其中游戏不能新加入租赁车或建单，已有订单继续履约。只有空分类可以删除。
       </p>
       <ElAlert v-if="error && !editorOpen" :title="error" type="error" :closable="false" show-icon />
-      <ElAlert v-if="notice" :title="notice" type="success" :closable="false" show-icon />
       <ElButton :loading="busy" class="refresh-categories" @click="load">刷新分类</ElButton>
       <ElTable :data="items" row-key="id" :empty-text="busy ? '正在读取分类…' : '暂无分类'">
         <ElTableColumn prop="name" label="分类名称" min-width="170" />

@@ -111,6 +111,23 @@
 .el-alert .el-button {
   margin-top: 8px;
 }
+.joylink-message.el-message {
+  max-width: min(480px, calc(100vw - 32px));
+  padding: 12px 16px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--jl-surface);
+  box-shadow: 0 8px 28px rgb(41 39 36 / 16%);
+}
+.joylink-message .el-message__content {
+  min-width: 0;
+  color: var(--jl-ink);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+@media (prefers-reduced-motion: reduce) {
+  .joylink-message.el-message { transition: none; }
+}
 .el-pagination {
   justify-content: center;
   flex-wrap: wrap;

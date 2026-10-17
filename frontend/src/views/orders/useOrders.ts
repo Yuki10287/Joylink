@@ -9,6 +9,7 @@ import type { Id, Order, OrderSummary } from '../../domain/types'
 import { useSessionStore } from '../../stores/session'
 import { useSessionScope } from '../../shared/sessionScope'
 import { orderErrorMessage } from '../../shared/errors'
+import { showMessage } from '../../shared/message'
 import { formatOrderDate, orderStatusLabel } from '../../shared/format'
 
 type OrderAction = 'payment' | 'receipt' | 'cancellation' | 'return'
@@ -19,8 +20,7 @@ export function useOrders() {
   const { currentUser } = storeToRefs(session)
   const orderList = ref<OrderSummary[]>([])
   const ordersLoading = ref(false),
-    ordersError = ref(''),
-    orderNotice = ref('')
+    ordersError = ref('')
   const orderPage = ref(1),
     orderTotal = ref(0)
   const status = ref<OrderStatus | ''>(''),
@@ -56,7 +56,6 @@ export function useOrders() {
     orderList.value = []
     ordersLoading.value = false
     ordersError.value = ''
-    orderNotice.value = ''
     action.value = null
     orderPage.value = 1
     orderTotal.value = 0
@@ -83,7 +82,6 @@ export function useOrders() {
     ordersLoading.value = true
     if (!silent) {
       ordersError.value = ''
-      orderNotice.value = ''
     }
     try {
       const result = await fetchOrders(
@@ -142,7 +140,6 @@ export function useOrders() {
     const request = scope.request()
     action.value = { id: order.id, kind }
     ordersError.value = ''
-    orderNotice.value = ''
     try {
       const result =
         kind === 'payment'
@@ -155,14 +152,15 @@ export function useOrders() {
       if (!request.valid()) return
       applyOrder(result)
       receiptConfirmId.value = null
-      orderNotice.value =
+      showMessage(
         kind === 'receipt' && result.status === OrderStatus.RENTING
           ? '订单 ' +
             result.id +
             ' 已确认收货，租期已开始。请于 ' +
             formatOrderDate(result.returnDueAt) +
             ' 前归还。'
-          : '订单 ' + result.id + ' 操作结果已确认，当前状态为' + orderStatusLabel(result.status) + '。'
+          : '订单 ' + result.id + ' 操作结果已确认，当前状态为' + orderStatusLabel(result.status) + '。',
+      )
     } catch (cause) {
       if (!request.valid() || isCancelled(cause)) return
       ordersError.value = orderErrorMessage(cause)
@@ -170,8 +168,7 @@ export function useOrders() {
         const saved = await fetchOrder(order.id, request.signal)
         if (request.valid()) {
           applyOrder(saved)
-          orderNotice.value =
-            '已重新读取订单，当前状态为' + orderStatusLabel(saved.status) + '，请以下方保存结果为准。'
+          showMessage('已重新读取订单，当前状态为' + orderStatusLabel(saved.status) + '，请以下方保存结果为准。', 'info')
         }
       } catch (readFailure) {
         if (request.valid() && !isCancelled(readFailure))
@@ -222,7 +219,7 @@ export function useOrders() {
         status.value = ''
         overdueOnly.value = false
         orderPage.value = 1
-        orderNotice.value = '订单 ' + created + ' 已创建，请核对下方订单状态。'
+        showMessage('订单 ' + created + ' 已创建，请核对下方订单状态。')
         void loadOrders({ silent: true, page: 1 })
         void router.replace({ query: { ...route.query, created: undefined } })
       }
@@ -231,7 +228,6 @@ export function useOrders() {
   )
   return {
     currentUser,
-    orderNotice,
     ordersError,
     ordersLoading,
     orderList,

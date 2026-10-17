@@ -250,10 +250,6 @@ h1 {
   font-size: 1rem;
 }
 
-.cart-success {
-  color: #4d7b5e;
-}
-
 .address-panel {
   margin-top: 20px;
   padding: 28px;
@@ -406,10 +402,6 @@ h1 {
   gap: 3px;
 }
 
-.address-success {
-  color: #4d7b5e;
-}
-
 .order-panel,
 .orders-panel {
   margin-top: 20px;
@@ -533,10 +525,6 @@ h1 {
 
 .order-error {
   color: #a94d42;
-}
-
-.order-success {
-  color: #4d7b5e;
 }
 
 .orders-list {

@@ -12,12 +12,12 @@ import type { Address, AddressInput, Id } from '../../domain/types'
 import { useSessionStore } from '../../stores/session'
 import { useSessionScope } from '../../shared/sessionScope'
 import { addressErrorMessage } from '../../shared/errors'
+import { showMessage } from '../../shared/message'
 export function useAddresses() {
   const session = useSessionStore()
   const addresses = ref<Address[]>([])
   const addressLoading = ref(false),
     addressError = ref(''),
-    addressNotice = ref(''),
     addressAction = ref('')
   const addressFormOpen = ref(false),
     addressEditingId = ref<Id | null>(null)
@@ -53,7 +53,6 @@ export function useAddresses() {
   }
   function clearAddressMessages() {
     addressError.value = ''
-    addressNotice.value = ''
   }
   function resetAddressForm() {
     Object.assign(addressForm, createEmptyAddressForm())
@@ -91,7 +90,7 @@ export function useAddresses() {
   async function loadAddresses({ silent = false } = {}) {
     if (session.currentUser?.role !== UserRole.CUSTOMER) {
       reset()
-      if (!silent) addressNotice.value = '请先登录后管理收货地址。'
+      if (!silent) showMessage('请先登录后管理收货地址。', 'info')
       return
     }
     listRequest?.abort()
@@ -126,7 +125,7 @@ export function useAddresses() {
     try {
       await task(request.signal)
       if (request.valid()) {
-        addressNotice.value = notice
+        showMessage(notice)
         closeAddressForm()
         await loadAddresses({ silent: true })
       }
@@ -173,7 +172,6 @@ export function useAddresses() {
     addressFormTitle,
     addressLoading,
     addressError,
-    addressNotice,
     addressAction,
     addressFormOpen,
     addressForm,

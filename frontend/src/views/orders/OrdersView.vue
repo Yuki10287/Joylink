@@ -31,7 +31,6 @@ import OrderDetails from '../../components/OrderDetails.vue'
 import { useOrders } from './useOrders'
 const {
   currentUser,
-  orderNotice,
   ordersError,
   ordersLoading,
   orderList,
@@ -74,7 +73,6 @@ async function submitReturn() {
 }
 </script>
 <template>
-  <ElAlert v-if="orderNotice" :title="orderNotice" type="info" :closable="false" show-icon />
   <ElAlert v-if="ordersError && !returnOrder" :title="ordersError" type="error" :closable="false" show-icon />
   <section v-if="currentUser?.role === UserRole.CUSTOMER" v-show="!returnOrder" class="orders-panel" aria-labelledby="orders-title">
     <div class="section-heading orders-heading">

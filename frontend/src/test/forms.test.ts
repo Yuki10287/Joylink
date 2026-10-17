@@ -85,7 +85,7 @@ it('注册表单校验确认密码，成功后回到登录且不自动建立会�
   expect(paths).toEqual(['/api/auth/register'])
   expect(router.currentRoute.value.name).toBe(SiteView.LOGIN)
   expect(router.currentRoute.value.query.redirect).toBe('/orders')
-  expect(wrapper.text()).toContain('注册成功')
+  expect(document.querySelector('.el-message')?.textContent).toContain('注册成功')
   expect(wrapper.find('input[name="confirmPassword"]').exists()).toBe(false)
   expect(useSessionStore(pinia).currentUser).toBeNull()
 })
@@ -137,5 +137,5 @@ it('地址表单校验手机号后才提交，保留现有字段和刷新流程'
   expect(writes).toEqual([
     { recipientName: '演示收件人', phone: '13800000000', addressText: '演示地址 1 号', isDefault: false },
   ])
-  expect(wrapper.text()).toContain('收货地址已添加')
+  expect(document.querySelector('.el-message')?.textContent).toContain('收货地址已添加')
 })

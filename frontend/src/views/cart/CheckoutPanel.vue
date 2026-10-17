@@ -20,14 +20,12 @@ const { cart, cartItems, cartItemCount, cartAction, cartLoading } = storeToRefs(
 const { addressList, addressLoading, addressError, selectedAddress, selectedAddressId, loadAddresses } =
   useAddresses()
 const ordersError = ref(''),
-  orderNotice = ref(''),
   orderAction = ref('')
 const router = useRouter(),
   route = useRoute()
 let confirmation: CheckoutInput | null = null
 const scope = useSessionScope(() => {
   ordersError.value = ''
-  orderNotice.value = ''
   orderAction.value = ''
   confirmation = null
 })
@@ -77,7 +75,6 @@ watch(
 async function createPendingOrder() {
   if (orderAction.value || cartAction.value || cartLoading.value) return
   ordersError.value = ''
-  orderNotice.value = ''
   // 刷新或上次响应丢失后，先读取已保存结果，再决定是否创建订单。
   if (typeof route.query.confirmation === 'string') {
     await recoverConfirmation()
@@ -214,6 +211,5 @@ async function createPendingOrder() {
     </template>
 
     <ElAlert v-if="ordersError" :title="ordersError" type="error" :closable="false" show-icon />
-    <ElAlert v-if="orderNotice" :title="orderNotice" type="success" :closable="false" show-icon />
   </section>
 </template>

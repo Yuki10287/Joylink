@@ -22,7 +22,6 @@ const {
   addressFormTitle,
   addressLoading,
   addressError,
-  addressNotice,
   addressAction,
   addressFormOpen,
   addressForm,
@@ -158,6 +157,5 @@ async function save() {
         >重新读取地址</ElButton
       ></ElAlert
     >
-    <ElAlert v-if="addressNotice" :title="addressNotice" type="success" show-icon :closable="false" />
   </section>
 </template>

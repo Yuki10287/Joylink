@@ -32,6 +32,7 @@ import {
 import OrderDetails from '../../components/OrderDetails.vue'
 import { useSessionStore } from '../../stores/session'
 import { errorInfo, errorMessage } from '../../shared/errors'
+import { showMessage } from '../../shared/message'
 import {
   MailAttemptState,
   ErrorCode,
@@ -55,7 +56,6 @@ watch(
     mailTotal.value = 0
     total.value = 0
     form.tracking = ''
-    notice.value = ''
     forbidden.value = true
   },
   { flush: 'sync' },
@@ -73,7 +73,6 @@ const mailHistory = ref<MailAttempt[]>([]),
 const form = reactive({ tracking: '' })
 const busy = ref(false)
 const error = ref('')
-const notice = ref('')
 const forbidden = ref(false)
 const statuses = orderStatusLabels
 let controller: AbortController | undefined
@@ -90,7 +89,6 @@ function handleError(rawCause: unknown) {
     mailTotal.value = 0
     total.value = 0
     form.tracking = ''
-    notice.value = ''
     forbidden.value = true
     if (cause.status === 401) session.clear(true)
     else void session.refresh()
@@ -132,7 +130,6 @@ function load(targetPage = 1) {
     delivery.value = null
     mailHistory.value = []
     mailTotal.value = 0
-    notice.value = ''
     await readList(targetPage, signal)
   })
 }
@@ -166,7 +163,6 @@ function openOrder(id: Id) {
     delivery.value = null
     mailHistory.value = []
     mailTotal.value = 0
-    notice.value = ''
     const detail = await fetchAdminOrder(id, signal)
     if (disposed) return
     selected.value = detail
@@ -181,12 +177,11 @@ function ship() {
   if (!selected.value || selected.value.status !== OrderStatus.PENDING_SHIPMENT) return
   const orderId = selected.value.id
   return perform(async (signal) => {
-    notice.value = ''
     try {
       const result = await shipAdminOrder(orderId, form, signal)
       if (disposed) return
       selected.value = result
-      notice.value = '订单 ' + result.id + ' 已发货。'
+      showMessage('订单 ' + result.id + ' 已发货。')
     } catch (cause) {
       if (disposed) return
       const failure = errorInfo(cause)
@@ -197,9 +192,9 @@ function ship() {
         if (disposed) return
         selected.value = saved
         error.value = errorMessage(cause)
-        notice.value = saved.shippedAt
+        showMessage(saved.shippedAt
           ? '已核实订单已发货，请继续核对邮件结果。'
-          : '订单尚未发货，请核对后再操作。'
+          : '订单尚未发货，请核对后再操作。', 'info')
       } catch (readFailure) {
         throw new Error(errorMessage(cause) + '；订单结果核对失败：' + errorMessage(readFailure))
       }
@@ -215,19 +210,18 @@ function completeReturn() {
   if (selected.value?.status !== OrderStatus.RETURNING) return
   const orderId = selected.value.id
   return perform(async (signal) => {
-    notice.value = ''
     try {
       const result = await completeOrderReturn(orderId, signal)
       if (disposed) return
       selected.value = result
-      notice.value = '已确认整单收齐，订单已完成；原押金的模拟退款结果见订单详情。'
+      showMessage('已确认整单收齐，订单已完成；原押金的模拟退款结果见订单详情。')
     } catch (cause) {
       if (disposed) return
       error.value = errorMessage(cause)
       const saved = await fetchAdminOrder(orderId, signal)
       if (disposed) return
       selected.value = saved
-      notice.value = '已重新读取订单，请核对完成状态和模拟退款结果。'
+      showMessage('已重新读取订单，请核对完成状态和模拟退款结果。', 'info')
     }
     await readList(page.value, signal)
   })
@@ -309,7 +303,6 @@ async function submitShipment() {
       <ElFormItem><ElButton native-type="submit" :loading="busy">刷新订单</ElButton></ElFormItem>
     </ElForm>
     <ElAlert v-if="error" :title="error" type="error" show-icon :closable="false" />
-    <ElAlert v-if="notice" :title="notice" type="success" show-icon :closable="false" />
     <div v-if="!forbidden" class="admin-workspace">
       <div class="admin-list-pane">
         <ElTable

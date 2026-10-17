@@ -33,6 +33,7 @@ import type { Category, Id } from '../../domain/types'
 import GameCover from '../../components/GameCover.vue'
 import { useSessionScope } from '../../shared/sessionScope'
 import { errorMessage } from '../../shared/errors'
+import { showMessage } from '../../shared/message'
 import { isCancelled } from '../../api/http'
 import { formatMoney } from '../../shared/format'
 
@@ -44,7 +45,6 @@ const page = ref(1),
   keyword = ref(''),
   loading = ref(false)
 const error = ref(''),
-  notice = ref(''),
   editorOpen = ref(false),
   editingId = ref<Id | null>(null)
 const saving = ref(false),
@@ -76,7 +76,6 @@ const scope = useSessionScope(() => {
   categories.value = []
   editorOpen.value = false
   error.value = ''
-  notice.value = ''
   Object.assign(draft, emptyForm())
   stockGame.value = null
   stockOpen.value = false
@@ -152,7 +151,6 @@ function edit(game?: AdminGame) {
     game ? { ...game, languages: [...game.languages] } : emptyForm(),
   )
   error.value = ''
-  notice.value = ''
   editorOpen.value = true
 }
 async function upload(options: UploadRequestOptions) {
@@ -195,7 +193,7 @@ async function save() {
     await saveGame(editingId.value, input, request.signal)
     if (request.valid()) {
       editorOpen.value = false
-      notice.value = '游戏资料已保存。'
+      showMessage('游戏资料已保存。')
       await load()
     }
   } catch (cause) {
@@ -233,7 +231,7 @@ async function saveStock() {
     await updateGameStock(stockGame.value.id, totalStock.value, request.signal)
     if (request.valid()) {
       stockOpen.value = false
-      notice.value = '总库存已更新。'
+      showMessage('总库存已更新。')
       await load()
     }
   } catch (cause) {
@@ -260,7 +258,6 @@ onMounted(load)
         ><ElButton native-type="submit" :loading="loading">查询</ElButton></ElForm
       >
       <ElAlert v-if="error && !editorOpen" :title="error" type="error" :closable="false" show-icon />
-      <ElAlert v-if="notice" :title="notice" type="success" :closable="false" show-icon />
       <p class="section-hint">编辑资料可设置上下架；总库存单独调整，游戏仅支持下架，不提供删除。</p>
       <ElTable :data="items" row-key="id" :empty-text="loading ? '正在读取游戏…' : '没有符合条件的游戏'">
         <ElTableColumn label="封面" width="110"

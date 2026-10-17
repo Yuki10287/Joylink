@@ -112,7 +112,7 @@ it('发货返回 503 后只读取已保存订单和通知，不再次发货或�
  await wrapper.get('.admin-shipment-form input').setValue('SHIP-101')
  await wrapper.get('.admin-shipment-form').trigger('submit'); await flushPromises()
  expect(writes).toEqual(['/api/admin/orders/101/shipment'])
- expect(wrapper.text()).toContain('已核实订单已发货')
+ expect(document.querySelector('.el-message')?.textContent).toContain('已核实订单已发货')
  expect(wrapper.text()).toContain('邮件服务未配置')
  expect(wrapper.text()).toContain('核实邮件结果')
  expect(wrapper.text()).not.toContain('重试发货邮件')
@@ -152,7 +152,7 @@ it('收货确认弹层不直接写入，确认后只提交一次并更新订单'
  await expect.poll(confirmButton).toBeDefined()
  confirmButton()!.click(); await flushPromises()
  expect(writes).toEqual(['/api/orders/101/receipt'])
- expect(wrapper.text()).toContain('已确认收货，租期已开始')
+ expect(document.querySelector('.el-message')?.textContent).toContain('已确认收货，租期已开始')
  expect(wrapper.text()).toContain('租赁中')
 })
 

@@ -1,12 +1,17 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { onMounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import { ElAlert, ElButton, ElForm, ElFormItem, ElInput, ElSkeleton, type FormInstance, type FormRules } from 'element-plus'
 import { AuthMode, SiteView } from '../../domain/enums'
 import AuthLayout from '../../layouts/AuthLayout.vue'
 import { useAuth } from './useAuth'
+import { showMessage } from '../../shared/message'
 const { authChecking, authForm, authLoading, authError, submitAuth } = useAuth(AuthMode.LOGIN)
-defineProps<{ passwordChanged?: boolean; registered?: boolean }>()
+const props = defineProps<{ passwordChanged?: boolean; registered?: boolean }>()
+onMounted(() => {
+  if (props.passwordChanged) showMessage('密码已修改，所有旧登录会话已失效，请使用新密码重新登录。')
+  else if (props.registered) showMessage('注册成功，请使用新账户登录。')
+})
 const form = ref<FormInstance>()
 const route = useRoute()
 const rules: FormRules = {
@@ -19,16 +24,6 @@ async function submit() {
 </script>
 <template>
   <AuthLayout title="登录 JoyLink">
-    <ElAlert
-      v-if="passwordChanged"
-      title="密码已修改，所有旧登录会话已失效，请使用新密码重新登录。"
-      type="success" show-icon :closable="false"
-    />
-    <ElAlert
-      v-else-if="registered"
-      title="注册成功，请使用新账户登录。"
-      type="success" show-icon :closable="false"
-    />
     <ElSkeleton v-if="authChecking" :rows="3" animated aria-label="正在确认登录状态" />
     <ElForm
       v-else ref="form" :model="authForm" :rules="rules" label-position="top"

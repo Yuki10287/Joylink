@@ -128,7 +128,7 @@ it('改密失败保留会话；确认密码不一致不提交；成功后清空�
   expect(useSessionStore(pinia).currentUser).toBeNull()
   expect(cartStore.cartItems).toHaveLength(0)
   expect(router.currentRoute.value.path).toBe('/login')
-  expect(wrapper.text()).toContain('密码已修改，所有旧登录会话已失效')
+  expect(document.querySelector('.el-message')?.textContent).toContain('密码已修改，所有旧登录会话已失效')
   expect(wrapper.find('.password-form').exists()).toBe(false)
   expect(wrapper.get('input[name="password"]').element).toHaveProperty('value', '')
 })
@@ -524,7 +524,7 @@ it.each(['payment', 'cancellation', 'return'] as const)(
     }
     expect(calls).toEqual(['post /api/orders/101/' + kind, 'get /api/orders/101'])
     expect(model.orderList.value[0]).toEqual(saved)
-    expect(model.orderNotice.value).toContain('已重新读取订单')
+    expect(document.querySelector('.el-message')?.textContent).toContain('已重新读取订单')
   },
 )
 
@@ -627,5 +627,5 @@ it('建单返回订单页时清除历史状态、逾期和分页条件，显示�
   expect(model.orderPage.value).toBe(1)
   expect(paths.at(-1)).toBe('/api/orders?page=1&pageSize=10')
   expect(model.orderList.value[0]?.id).toBe(order.id)
-  expect(model.orderNotice.value).toContain('订单 101 已创建')
+  expect(document.querySelector('.el-message')?.textContent).toContain('订单 101 已创建')
 })

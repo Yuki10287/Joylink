@@ -50,7 +50,7 @@ const {
 const cartStore = useCartStore()
 const session = useSessionStore()
 const isAdmin = computed(() => session.currentUser?.role === UserRole.ADMIN)
-const { cartNotice, cartError, cartAction } = storeToRefs(cartStore)
+const { cartAction } = storeToRefs(cartStore)
 const { isInCart, cartButtonLabel } = cartStore
 const router = useRouter()
 const route = useRoute()
@@ -137,14 +137,6 @@ async function addToCart(game: Game) {
 <template>
   <h1 class="catalog-title">卡带库</h1>
 
-  <ElAlert
-    v-if="cartNotice || cartError"
-    :title="cartError || cartNotice"
-    :type="cartError ? 'error' : 'success'"
-    :closable="false"
-    show-icon
-    ><a class="inline-link" href="#/cart">查看租赁车</a></ElAlert
-  >
   <section
     id="catalog-browse"
     class="filter-panel"

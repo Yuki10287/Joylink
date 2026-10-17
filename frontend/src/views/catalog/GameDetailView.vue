@@ -18,7 +18,7 @@ const route = useRoute()
 const router = useRouter()
 const session = useSessionStore()
 const cart = useCartStore()
-const { cartAction, cartError, cartNotice } = storeToRefs(cart)
+const { cartAction } = storeToRefs(cart)
 const game = ref<Game | null>(null)
 const loading = ref(false)
 const error = ref('')
@@ -41,7 +41,6 @@ watch([() => route.params.gameId, active, reload], async ([id, isActive], _, onC
   languagesExpanded.value = false
   error.value = ''
   loading.value = true
-  cart.clearCartMessages()
   try {
     const result = await fetchGameById(id, request.signal)
     if (!request.signal.aborted) game.value = result
@@ -125,8 +124,6 @@ async function addToCart() {
             >{{ game.availableStock <= 0 ? '暂无库存' : cart.cartButtonLabel(game) }}</ElButton>
             <RouterLink v-if="cart.isInCart(game)" class="inline-link" :to="{ name: SiteView.CART }">前往租赁车</RouterLink>
           </div>
-          <ElAlert v-if="cartError || cartNotice" :title="cartError || cartNotice"
-            :type="cartError ? 'error' : 'success'" :closable="false" show-icon />
         </div>
         <ul class="game-rental-terms">
           <li>
