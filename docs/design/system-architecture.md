@@ -2,9 +2,9 @@
 
 **第一部分：总体架构与技术选型**
 
-**版本：** 1.5 · **更新日期：** 2026-10-17
+**版本：** 1.8 · **更新日期：** 2026-10-17
 
-设计依据：[需求基线](../requirements.md)、[SRS](../requirements/srs.md)及[验收场景](../requirements/acceptance.md)。本版纳入公开封面的本地持久化方案及开发库重新初始化边界（DEC-042）。
+设计依据：[需求基线](../requirements.md)、[SRS](../requirements/srs.md)及[验收场景](../requirements/acceptance.md)。
 
 数据模型、事务与幂等规则见[数据库详细设计](database-transactions.md)。HTTP 接口文档由 Springdoc 随代码生成。
 
@@ -36,12 +36,12 @@ JoyLink 面向单店整单租赁，建单与库存预扣、取消与退款、归
 | Java 17 + Spring Boot 3.x | 后端运行平台与应用集成 | 延续现有 Java 基础，承载完整租赁流程。 |
 | Maven | 依赖管理、测试和打包 | 沿用后端构建方式，固定依赖及构建产物。 |
 | Spring MVC + 内嵌 Tomcat | HTTP 请求处理与 Servlet 运行环境 | 满足同步业务 API 和原生 Session 的需要。 |
-| Jakarta Bean Validation（Boot Validation Starter） | 通过注解校验请求字段 | 使用 `@Valid` 配合必填、长度、格式和数值范围约束，减少重复输入判断。 |
-| Lombok | 编译期生成访问方法、构造器等样板代码 | 按需使用 `@Getter`、`@Setter`、`@RequiredArgsConstructor`；简单不可变 DTO 可继续使用 Java record。 |
+| Jakarta Bean Validation | 请求字段校验 | 集中声明输入约束，与业务规则校验分工。 |
+| Lombok | 减少 Java 样板代码 | 简化数据对象和依赖注入代码。 |
 | Spring Security | 统一认证、授权和 Web 安全处理 | 集中维护身份与角色校验，业务层结合对象归属授权。 |
 | Servlet HttpSession + Cookie | 单实例内存登录态 | 适合第一阶段 Web 和单实例部署。 |
 | BCryptPasswordEncoder | 密码哈希与比对 | 满足 FR-AUTH-02/08 的密码安全要求。 |
-| MyBatis-Plus + 分页插件 | 常规持久化访问、分页，复杂查询使用自定义 SQL | 配套引入 `mybatis-plus-jsqlparser` 并注册 MySQL 分页拦截器；保留库存更新、订单查询和统计所需的 SQL 控制。 |
+| MyBatis-Plus | 持久化访问与分页 | 复用常规数据访问能力，保留复杂查询与并发库存操作所需的 SQL 控制。 |
 | RESTful JSON API | 客户端与后端业务通信 | 支持 Web 和未来 Android 复用业务接口。 |
 | Springdoc OpenAPI | 从 Controller、DTO 及必要注解生成接口文档 | 通过 Swagger UI 支持前后端协作和接口核对，不另行维护 Markdown 接口清单。 |
 | MySQL 8.x | 持久化业务数据、期限及追溯记录 | 支撑事务一致性、任务恢复和历史统计。 |
@@ -54,16 +54,12 @@ JoyLink 面向单店整单租赁，建单与库存预扣、取消与退款、归
 | 技术 | 职责 | 选择依据 |
 | --- | --- | --- |
 | Docker + Docker Compose | 容器运行与服务编排 | 从第一版统一联调、演示和部署环境。 |
-| Nginx | 静态资源、反向代理及 HTTPS | 为 Web 和 API 提供同源入口。 |
+| Nginx | 前端页面服务、反向代理及 HTTPS | 为 Web 和后端提供同源入口。 |
 | Docker Volume | MySQL 数据持久化 | 容器重建后保留业务数据。 |
 | Spring Boot 标准外部配置 + Compose 环境配置 | 注入数据库、邮件 API 地址与密钥等配置 | 分离构建产物与环境参数，密钥仅供后端使用。 |
 | Git + GitHub | 版本管理与交付追溯 | 满足 NFR-REPO-01 的代码仓库要求。 |
 
-实施时锁定兼容的具体版本，MyBatis-Plus 和 Springdoc 与 Spring Boot 3.x 配套。
-
-输入字段的必填、长度、格式及数值范围优先声明为 Bean Validation 注解，由请求入口触发；服务方法需要支持其他调用入口时，显式启用方法校验。权限、数据归属、唯一性、库存、状态迁移和幂等判断仍由业务模块及数据库约束保证。输入规范化与校验分别处理，不把截断、默认值或业务分支机械替换成校验注解。具体字段约束按对应 SRS 切片落实。
-
-分页查询传入 `IPage`/`Page` 时由插件处理物理分页，SQL 不再重复写 `LIMIT`；复杂查询可指定计数 SQL。接口分页参数及返回体由业务契约定义，不直接暴露框架分页对象。Lombok 仅参与编译，不打入应用运行包；敏感对象避免自动生成包含密码或凭据的 `toString()`。
+依赖版本和框架使用规则见[编码约束](../reviews/coding-constraints.md)，工程配置见各端 README。
 
 ## 3. 系统总体架构图
 
@@ -127,7 +123,7 @@ Spring `@Scheduled` 在后端周期扫描两类订单期限，MySQL 保存截止
 
 ### 5.2 邮件 API 接入与人工操作
 
-发货通知模块使用 Spring `RestClient` 调用指定邮件 HTTP API。客户端负责请求认证、JSON 通信与有限的连接和响应超时；通知 Service 负责提交资格、幂等、状态和记录。采用一个具体的 API 客户端即可，不引入多供应商适配框架、邮件工作队列或专用调度器。
+发货通知模块使用 Spring `RestClient` 调用指定邮件 HTTP API。通知模块负责提交资格、幂等、状态和记录；外部平台负责邮件投递。协议和客户端配置见[邮件接入指南](../integrations/mail-api.md)。
 
 首次合法发货时，订单、通知、固定收件邮箱与内容、首次请求标识及对应操作记录在同一事务中保存。事务成功提交后触发一次 API 提交；提交与查询均在数据库事务之外执行，结果使用短事务保存。邮件失败不撤销发货，不改变库存、发货时间或自动收货期限，HTTP 等待也不占用订单定时任务的执行线程。
 
@@ -142,43 +138,42 @@ Spring `@Scheduled` 在后端周期扫描两类订单期限，MySQL 保存截止
 
 请求标识、固定内容、平台邮件标识和已知结果以数据库为准，同一通知最多有一个未结束的发送请求。单实例下通知 Service 串行处理实际 API 调用，数据库只在登记和结果保存时使用短事务。进程中断后由管理员依据原记录核实，不以内存队列或自动补发机制恢复。字段见[数据库设计 §2.5](database-transactions.md#25-发货通知与发送请求)，并发条件及调用历史见[§6.3](database-transactions.md#63-邮件提交查询与结果保存)。
 
-## 6. Docker Compose 部署
+## 6. 部署与持久化
 
-第一版在单宿主机上运行 Nginx、Spring Boot 和 MySQL 三个常驻容器，由后端连接外部邮件 HTTP API。
+系统部署在单宿主机上，由入口 Nginx、前端静态服务、单实例后端和 MySQL 四个容器组成。后端调用外部邮件平台，数据库与后端不直接暴露给业务客户端。
 
 ```mermaid
 flowchart TB
     Client["Web / 未来 Android"]
-    Build["Vite 静态构建产物"]
     MailApi["外部邮件 HTTP API"]
 
     subgraph Host["单宿主机 · Docker Compose"]
-        subgraph Network["Compose 服务网络"]
-            Nginx["Nginx 容器<br/>静态资源 · HTTPS · 反向代理"]
-            App["Spring Boot 容器 × 1<br/>内嵌 Tomcat · Session · 订单期限任务"]
-            MySQL["MySQL 8.x 容器"]
-            Nginx -->|内部 HTTP| App
-            App -->|数据库连接| MySQL
-        end
-        Volume[("Docker Volume<br/>MySQL 数据")]
-        MySQL --- Volume
+        Gateway["入口 Nginx"]
+        Frontend["前端静态服务"]
+        App["Spring Boot 单实例"]
+        MySQL["MySQL"]
+        Data[("数据库持久化存储")]
+        Covers[("封面持久化目录")]
+
+        Gateway -->|页面资源| Frontend
+        Gateway -->|业务接口与封面请求| App
+        App --> MySQL
+        MySQL --- Data
+        App -->|上传与读取| Covers
     end
 
-    Client -->|HTTPS| Nginx
-    Build -.->|部署| Nginx
+    Client -->|HTTPS| Gateway
     App -->|HTTPS：提交与查询| MailApi
 ```
 
-- **入口与产物**：Nginx 公开提供 HTTPS，服务 Vue 静态资源并支持前端路由刷新；后端运行 Maven 构建产物，后端与数据库通过内部网络通信。
-- **公开游戏封面**：目录模块提供管理员上传入口，使用现有 Session/CSRF 保护，校验实际 JPG/PNG 内容后重新编码并以随机文件名保存。`/media/covers/` 公开读取，不要求顾客登录。测试部署中后端可写、Nginx 只读挂载同一个 `game-covers` 持久化卷；Nginx 直接提供文件。本机开发由 Spring MVC 静态资源处理器提供，Vite 代理相同路径。替换时使用新文件名；数据库和封面目录需一并备份。
-- **配置与恢复**：通过外部配置提供数据库参数、邮件 API 地址与密钥、HTTP 超时和入口 HTTPS 证书，配置服务就绪检查及重启策略。数据库就绪后，后端恢复业务访问和订单期限扫描。
-- **邮件接入**：后端通过 HTTPS 携带 API 密钥提交和查询，前端只访问 JoyLink 的管理接口。发件地址及名称由平台固定，部署不再配置 SMTP 主机、邮箱密码或自定义发件人。平台限流、额度和认证错误向管理员说明，不触发自动重发。
-- **数据持久化**：MySQL 使用 Volume 和受限应用账号，容器更新保留数据卷，持续保存历史订单、邮件记录及关键日志。
-- **数据库初始化**：课程演示项目采用 SQL 完成建表、预置管理员和测试数据准备。MySQL 镜像在全新数据目录执行初始化脚本，正常重启沿用已有数据。当前开发数据可重建，结构或整套演示数据变更后重新初始化开发库，不维护旧版本升级脚本；操作见[数据库说明](../../deploy/mysql/README.md#重新初始化开发库)。[初始化机制](https://hub.docker.com/_/mysql)
+- **访问入口**：Nginx 统一接收客户端请求，将页面请求交给前端静态服务，将业务接口和封面请求转发给后端。
+- **封面存储**：封面由后端统一管理，管理员上传、访客公开读取。图片独立于应用构建产物持久保存，目录仅向后端开放。
+- **数据持久化**：业务数据保存在 MySQL；容器重建保留数据库和封面文件，两者一并备份。
+- **配置与安全**：运行参数和密钥通过外部配置提供；后端使用受限数据库账号，管理端点仅供内部运维使用。
+- **故障恢复**：后端重启后依据数据库继续处理到期订单；内存会话失效，用户重新登录。邮件异常由管理员核实和重试。
+- **初始化**：使用 SQL 准备数据库结构和演示数据，普通重启保留持久化数据。
 
-邮件 API 的可用性与额度、服务器、证书及校园网可达性按[部署准备事项](../requirements/open-questions.md)核对，满足 NFR-AVA-01 的访问要求；接入包中的真实密钥不进入仓库、前端或日志。
-
-本节描述部署目标。本机开发与联调的具体组织见 [deploy 运行说明](../../deploy/README.md)：开发时前后端在本机运行，MySQL 可使用本机服务或开发容器，连接均为 `localhost:3306`；测试环境按 CampusHub 的方式拆为入口 Nginx、前端静态服务、后端和 MySQL 四个容器，入口配置位于 `deploy/test/nginx/`，前端配置只负责静态文件。测试库内部使用 `3306`、对外映射 `3307`。应用配置统一使用 `application.yml`、本机私有覆盖文件和 Compose 环境变量，不拆分运行环境 Profile。新数据卷执行初始化 SQL，普通重启保留数据。
+部署所需的服务器、证书、邮件平台额度及网络条件见[部署准备事项](../requirements/open-questions.md)。本机调试、容器启动、配置填写和数据准备步骤见[部署说明](../../deploy/README.md)。
 
 ## 7. 暂不采用的技术
 
@@ -190,7 +185,7 @@ flowchart TB
 | Spring Session JDBC 及其他 Spring Session 存储 | 单实例使用原生 HttpSession，接受重启后重新登录。 |
 | Flyway 等数据库迁移框架 | 课程演示没有生产数据升级迁移需求，采用 SQL 初始化。 |
 | RabbitMQ、Kafka、Quartz | 两类订单期限任务由 Spring 定时扫描与 MySQL 支撑；邮件由业务请求触发，平台负责投递。 |
-| Kubernetes、K3s | Compose 足以管理单宿主机的三个容器。 |
+| Kubernetes、K3s | Compose 满足单宿主机部署需要。 |
 
 ## 8. 架构决策记录（ADR）
 

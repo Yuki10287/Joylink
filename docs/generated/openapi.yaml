@@ -18,9 +18,9 @@ info:
     406 无法满足 Accept 时允许空响应体；不使用 204。
 
     '
-  version: '1.3'
+  version: '1.4'
 servers:
-- url: http://localhost:8080
+- url: http://localhost:8080/api
   description: Generated server url
 tags:
 - name: 收货地址
@@ -44,7 +44,7 @@ tags:
 - name: 认证
   description: 访客可访问；具体操作范围见接口说明。
 paths:
-  /api/checkout-confirmations/{key}:
+  /checkout-confirmations/{key}:
     get:
       tags:
       - 顾客订单
@@ -118,7 +118,7 @@ paths:
           $ref: '#/components/responses/Error401'
       security:
       - sessionCookie: []
-  /api/cart/rental-days:
+  /cart/rental-days:
     put:
       tags:
       - 租赁车
@@ -152,7 +152,7 @@ paths:
           $ref: '#/components/responses/Error401'
       security:
       - sessionCookie: []
-  /api/cart/items/{gameId}:
+  /cart/items/{gameId}:
     put:
       tags:
       - 租赁车
@@ -219,7 +219,7 @@ paths:
           $ref: '#/components/responses/Error401'
       security:
       - sessionCookie: []
-  /api/admin/games/{id}:
+  /admin/games/{id}:
     get:
       tags:
       - 目录管理
@@ -295,7 +295,7 @@ paths:
           $ref: '#/components/responses/Error401'
       security:
       - sessionCookie: []
-  /api/admin/games/{id}/stock:
+  /admin/games/{id}/stock:
     put:
       tags:
       - 目录管理
@@ -339,7 +339,7 @@ paths:
           $ref: '#/components/responses/Error401'
       security:
       - sessionCookie: []
-  /api/admin/categories/{id}:
+  /admin/categories/{id}:
     put:
       tags:
       - 目录管理
@@ -416,7 +416,7 @@ paths:
           $ref: '#/components/responses/Error401'
       security:
       - sessionCookie: []
-  /api/account/profile:
+  /account/profile:
     put:
       tags:
       - 账户资料
@@ -450,7 +450,7 @@ paths:
           $ref: '#/components/responses/Error403'
       security:
       - sessionCookie: []
-  /api/account/password:
+  /account/password:
     put:
       tags:
       - 账户资料
@@ -484,7 +484,7 @@ paths:
           $ref: '#/components/responses/Error403'
       security:
       - sessionCookie: []
-  /api/account/addresses/{addressId}:
+  /account/addresses/{addressId}:
     get:
       tags:
       - 收货地址
@@ -591,7 +591,7 @@ paths:
           $ref: '#/components/responses/Error401'
       security:
       - sessionCookie: []
-  /api/account/addresses/{addressId}/default:
+  /account/addresses/{addressId}/default:
     put:
       tags:
       - 收货地址
@@ -625,7 +625,7 @@ paths:
           $ref: '#/components/responses/Error401'
       security:
       - sessionCookie: []
-  /api/orders:
+  /orders:
     get:
       tags:
       - 顾客订单
@@ -725,7 +725,7 @@ paths:
           $ref: '#/components/responses/Error401'
       security:
       - sessionCookie: []
-  /api/orders/{orderId}/return:
+  /orders/{orderId}/return:
     post:
       tags:
       - 顾客订单
@@ -771,7 +771,7 @@ paths:
           $ref: '#/components/responses/Error401'
       security:
       - sessionCookie: []
-  /api/orders/{orderId}/receipt:
+  /orders/{orderId}/receipt:
     post:
       tags:
       - 顾客订单
@@ -809,7 +809,7 @@ paths:
           $ref: '#/components/responses/Error401'
       security:
       - sessionCookie: []
-  /api/orders/{orderId}/payment:
+  /orders/{orderId}/payment:
     post:
       tags:
       - 顾客订单
@@ -847,7 +847,7 @@ paths:
           $ref: '#/components/responses/Error401'
       security:
       - sessionCookie: []
-  /api/orders/{orderId}/cancellation:
+  /orders/{orderId}/cancellation:
     post:
       tags:
       - 顾客订单
@@ -885,7 +885,7 @@ paths:
           $ref: '#/components/responses/Error401'
       security:
       - sessionCookie: []
-  /api/auth/register:
+  /auth/register:
     post:
       tags:
       - 认证
@@ -917,7 +917,7 @@ paths:
           $ref: '#/components/responses/Error415'
         '403':
           $ref: '#/components/responses/Error403'
-  /api/auth/logout:
+  /auth/logout:
     post:
       tags:
       - 认证
@@ -941,7 +941,7 @@ paths:
           $ref: '#/components/responses/Error403'
       security:
       - sessionCookie: []
-  /api/auth/login:
+  /auth/login:
     post:
       tags:
       - 认证
@@ -973,7 +973,7 @@ paths:
           $ref: '#/components/responses/Error415'
         '403':
           $ref: '#/components/responses/Error403'
-  /api/admin/orders/{orderId}/shipment:
+  /admin/orders/{orderId}/shipment:
     post:
       tags:
       - 订单管理
@@ -1024,7 +1024,7 @@ paths:
           $ref: '#/components/responses/Error401'
       security:
       - sessionCookie: []
-  /api/admin/orders/{orderId}/shipment-notice/attempts/{attemptId}/verification:
+  /admin/orders/{orderId}/shipment-notice/attempts/{attemptId}/verification:
     post:
       tags:
       - 发货通知
@@ -1066,7 +1066,7 @@ paths:
           $ref: '#/components/responses/Error401'
       security:
       - sessionCookie: []
-  /api/admin/orders/{orderId}/shipment-notice/attempts/{attemptId}/retry:
+  /admin/orders/{orderId}/shipment-notice/attempts/{attemptId}/retry:
     post:
       tags:
       - 发货通知
@@ -1110,7 +1110,7 @@ paths:
           $ref: '#/components/responses/Error401'
       security:
       - sessionCookie: []
-  /api/admin/orders/{orderId}/return-completion:
+  /admin/orders/{orderId}/return-completion:
     post:
       tags:
       - 订单管理
@@ -1155,7 +1155,7 @@ paths:
           $ref: '#/components/responses/Error401'
       security:
       - sessionCookie: []
-  /api/admin/games:
+  /admin/games:
     get:
       tags:
       - 目录管理
@@ -1292,7 +1292,7 @@ paths:
           $ref: '#/components/responses/Error401'
       security:
       - sessionCookie: []
-  /api/admin/game-covers:
+  /admin/game-covers:
     post:
       tags:
       - 目录管理
@@ -1333,7 +1333,7 @@ paths:
           $ref: '#/components/responses/Error401'
       security:
       - sessionCookie: []
-  /api/admin/categories:
+  /admin/categories:
     get:
       tags:
       - 目录管理
@@ -1388,7 +1388,7 @@ paths:
           $ref: '#/components/responses/Error401'
       security:
       - sessionCookie: []
-  /api/account/addresses:
+  /account/addresses:
     get:
       tags:
       - 收货地址
@@ -1443,7 +1443,7 @@ paths:
           $ref: '#/components/responses/Error401'
       security:
       - sessionCookie: []
-  /api/orders/{orderId}:
+  /orders/{orderId}:
     get:
       tags:
       - 顾客订单
@@ -1476,7 +1476,7 @@ paths:
           $ref: '#/components/responses/Error401'
       security:
       - sessionCookie: []
-  /api/games:
+  /games:
     get:
       tags:
       - 公开目录
@@ -1572,7 +1572,7 @@ paths:
           $ref: '#/components/responses/Error500'
         '400':
           $ref: '#/components/responses/Error400'
-  /api/games/{id}:
+  /games/{id}:
     get:
       tags:
       - 公开目录
@@ -1599,7 +1599,7 @@ paths:
           $ref: '#/components/responses/Error500'
         '400':
           $ref: '#/components/responses/Error400'
-  /api/categories:
+  /categories:
     get:
       tags:
       - 公开目录
@@ -1615,7 +1615,7 @@ paths:
                 $ref: '#/components/schemas/ApiResponseListCategoryView'
         '500':
           $ref: '#/components/responses/Error500'
-  /api/cart:
+  /cart:
     get:
       tags:
       - 租赁车
@@ -1637,7 +1637,7 @@ paths:
           $ref: '#/components/responses/Error401'
       security:
       - sessionCookie: []
-  /api/auth/csrf:
+  /auth/csrf:
     get:
       tags:
       - 认证
@@ -1653,7 +1653,7 @@ paths:
                 $ref: '#/components/schemas/ApiResponseVoid'
         '500':
           $ref: '#/components/responses/Error500'
-  /api/admin/statistics:
+  /admin/statistics:
     get:
       tags:
       - 运营查询
@@ -1675,7 +1675,7 @@ paths:
           $ref: '#/components/responses/Error401'
       security:
       - sessionCookie: []
-  /api/admin/orders:
+  /admin/orders:
     get:
       tags:
       - 订单管理
@@ -1736,7 +1736,7 @@ paths:
           $ref: '#/components/responses/Error401'
       security:
       - sessionCookie: []
-  /api/admin/orders/{orderId}:
+  /admin/orders/{orderId}:
     get:
       tags:
       - 订单管理
@@ -1769,7 +1769,7 @@ paths:
           $ref: '#/components/responses/Error401'
       security:
       - sessionCookie: []
-  /api/admin/orders/{orderId}/shipment-notice:
+  /admin/orders/{orderId}/shipment-notice:
     get:
       tags:
       - 发货通知
@@ -1802,7 +1802,7 @@ paths:
           $ref: '#/components/responses/Error401'
       security:
       - sessionCookie: []
-  /api/admin/orders/{orderId}/shipment-notice/attempts:
+  /admin/orders/{orderId}/shipment-notice/attempts:
     get:
       tags:
       - 发货通知
@@ -1853,7 +1853,7 @@ paths:
           $ref: '#/components/responses/Error401'
       security:
       - sessionCookie: []
-  /api/admin/operation-logs:
+  /admin/operation-logs:
     get:
       tags:
       - 运营查询
@@ -1948,7 +1948,7 @@ paths:
           $ref: '#/components/responses/Error401'
       security:
       - sessionCookie: []
-  /api/account:
+  /account:
     get:
       tags:
       - 账户资料
@@ -2190,7 +2190,7 @@ components:
           description: 必填；上传接口返回的公开资源路径。服务端校验文件存在，不接受外链。
           maxLength: 2048
           minLength: 0
-          pattern: /media/covers/[a-zA-Z0-9-]+\.(png|jpg)
+          pattern: /api/media/covers/[a-zA-Z0-9-]+\.(png|jpg)
         description:
           type: string
           description: 必填，1～2000 个字符，不能全部为空白。
@@ -3030,7 +3030,7 @@ components:
           description: 必填；上传接口返回的公开资源路径。服务端校验文件存在，不接受外链。
           maxLength: 2048
           minLength: 0
-          pattern: /media/covers/[a-zA-Z0-9-]+\.(png|jpg)
+          pattern: /api/media/covers/[a-zA-Z0-9-]+\.(png|jpg)
         description:
           type: string
           description: 必填，1～2000 个字符，不能全部为空白。
@@ -3599,18 +3599,6 @@ components:
       - message
       - requestId
   responses:
-    Error409:
-      description: 业务条件冲突；具体原因见 code 和接口说明。
-      content:
-        application/json:
-          schema:
-            $ref: '#/components/schemas/ErrorResponse'
-    Error503:
-      description: 服务暂不可用或邮件结果核实失败。
-      content:
-        application/json:
-          schema:
-            $ref: '#/components/schemas/ErrorResponse'
     Error413:
       description: 上传文件或请求体超过大小限制。
       content:
@@ -3649,6 +3637,18 @@ components:
             $ref: '#/components/schemas/ErrorResponse'
     Error500:
       description: 未预期的服务端错误。
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    Error409:
+      description: 业务条件冲突；具体原因见 code 和接口说明。
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    Error503:
+      description: 服务暂不可用或邮件结果核实失败。
       content:
         application/json:
           schema:

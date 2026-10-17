@@ -30,7 +30,7 @@ public class GameRequest {
 
     @NotBlank(message = "请上传游戏封面")
     @Size(max = 2048, message = "封面地址最多 2048 个字符")
-    @Pattern(regexp = "/media/covers/[a-zA-Z0-9-]+\\.(png|jpg)", message = "请选择已上传的游戏封面")
+    @Pattern(regexp = "/api/media/covers/[a-zA-Z0-9-]+\\.(png|jpg)", message = "请选择已上传的游戏封面")
     @Schema(description = "必填；上传接口返回的公开资源路径。服务端校验文件存在，不接受外链。")
     private String coverUrl;
 

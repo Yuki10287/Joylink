@@ -109,7 +109,7 @@ it('管理员编辑游戏使用上传后的封面，简介为空不提交，保�
     if (config.url === '/api/admin/categories')
       return response(config, [{ id: game.categoryId, name: '冒险', enabled: true }])
     if (config.url === '/api/admin/game-covers')
-      return response(config, { coverUrl: '/media/covers/new.png' })
+      return response(config, { coverUrl: '/api/media/covers/new.png' })
     if (config.method === 'put') {
       writes.push(JSON.parse(config.data))
       return response(config, game)
@@ -153,7 +153,7 @@ it('管理员编辑游戏使用上传后的封面，简介为空不提交，保�
     {
       categoryId: game.categoryId,
       name: game.name,
-      coverUrl: '/media/covers/new.png',
+      coverUrl: '/api/media/covers/new.png',
       description: '更新后的简介',
       languages: game.languages,
       minPlayers: 2,

@@ -1,6 +1,6 @@
 # MySQL 初始化与演示数据
 
-**版本：** 1.3 · **更新日期：** 2026-10-17
+**版本：** 1.6 · **更新日期：** 2026-10-17
 
 本目录由开发、测试部署和本机 MySQL 共用；后端集成测试也直接读取这里的脚本。
 
@@ -15,21 +15,19 @@
 
 `schema.sql` 对应[数据库设计 1.6](../../docs/design/database-transactions.md)的 12 张表：`account`、`address`、`category`、`game`、`rental_cart`、`cart_item`、`checkout_confirmation`、`rental_order`、`order_item`、`shipment_notice`、`mail_attempt`、`operation_log`。
 
-邮件两表采用 HTTP API 模型：`shipment_notice` 保存固定邮箱和内容；`mail_attempt` 保存唯一请求标识、平台邮件编号及当前状态，不包含轮次、次数或下次重试时间。实际调用历史由业务服务向 `operation_log` 追加保存。
-
 仅在新的空数据库中执行。开发和测试统一使用 MySQL 8.0，最低要求 8.0.16。脚本不删除表、不清数据；同名表已存在时会报错。当前开发数据均为可重建的演示数据，结构变更后重新初始化开发库，不维护旧版本数据库的升级脚本，步骤见下文。
 
-已有 MySQL 8.4 数据卷不能直接交给 8.0 使用；可重建的开发库按下文重新初始化，需要保留的数据须先备份并通过逻辑导出、导入迁移。
+更换 MySQL 主版本前先备份数据，并按目标版本的导入要求迁移；不要直接复用其他主版本的数据目录。
 
-表使用 InnoDB、`utf8mb4`；用户名按大小写不敏感方式唯一，业务枚举列区分大小写。引用列为有符号 BIGINT，外键默认限制删除和主键修改。时间使用 `DATETIME(6)`。旧库中的 UTC 时间不会自动转换，切换时按下文重新初始化可重建的开发库。
+表使用 InnoDB、`utf8mb4`；用户名按大小写不敏感方式唯一，业务枚举列区分大小写。引用列为有符号 BIGINT，外键默认限制删除和主键修改。时间使用 `DATETIME(6)`。
 
-脚本定义外键、唯一键及金额、库存、租期、时间关系等数据库约束。JSON 元素校验、合法状态迁移、库存与有效订单的一致性及历史只追加等规则由业务服务保证；建表成功不代表业务验收通过。通用建表脚本不写入凭据；开发演示账号由独立脚本创建，其他环境的管理员仍由账户模块通过外部配置初始化，见[后端账户与初始化说明](../../backend/README.md#认证与账户)。
+表字段及约束以[数据库设计](../../docs/design/database-transactions.md)为准。通用建表脚本不写入凭据；开发演示账号由独立脚本创建，其他环境的管理员仍由账户模块通过外部配置初始化，见[后端账户与初始化说明](../../backend/README.md#认证与账户)。
 
 ## 开发演示数据
 
 `catalog-demo.sql` 适用于上述 12 表模型，包含 6 个启用分类、24 款真实 Switch 游戏：22 款在架（19 款有库存、3 款缺货）、2 款下架。分类为动作冒险、家庭派对、运动竞速、角色扮演、益智解谜、休闲探索。语言按官方资料使用语言代码，语言保存为 JSON 数组，同机游玩人数保存为 `min_players` 与 `max_players` 两个整数；库存与上下架状态用于联调，缺货通过总量为 0 表达，不伪造订单占用。
 
-24 款游戏均附玩法简介和从任天堂官方目录取得的游戏图片。22 款参考对应卡带的公开租赁报价，另外两款参考通用单卡套餐；查询日期、报价适用范围和图片来源见 [catalog-demo-sources.md](catalog-demo-sources.md)。图片随后端打包，启动时只复制尚不存在的内置图片到封面目录，页面运行不依赖外站；管理员上传的图片保留在同一持久化目录。
+24 款游戏均附玩法简介和从任天堂官方目录取得的游戏图片。22 款参考对应卡带的公开租赁报价，另外两款参考通用单卡套餐；查询日期、报价适用范围和图片来源见 [catalog-demo-sources.md](catalog-demo-sources.md)。配套图片位于 `deploy/covers/`，目录配置见[部署说明](../README.md#封面目录)。
 
 开发 Compose 在全新数据卷中依次执行建表、目录演示数据、演示账号、演示地址脚本。已有数据卷不会因为 `docker compose up` 或重启而重新执行脚本。测试 Compose 仍只自动建表，不自动创建固定密码账号。
 
@@ -52,7 +50,7 @@ docker compose -f deploy/dev/docker-compose.yml down -v
 docker compose -f deploy/dev/docker-compose.yml up -d --wait
 ```
 
-上述命令删除并重建 `joylink-dev` 项目的开发数据库卷，重新执行建表、目录、账号和地址脚本，演示账号恢复初始密码。数据库就绪后重新启动本机后端。普通停止或重启仍保留数据；测试环境的数据卷不受这组开发命令影响。
+上述命令删除并重建 `joylink-dev` 项目的开发数据库卷，重新执行建表、目录、账号和地址脚本，演示账号恢复初始密码。数据库就绪后，按[本机调试步骤](../README.md#本机调试环境)启动后端。普通停止或重启仍保留数据；测试环境的数据卷不受这组开发命令影响。
 
 使用本机 MySQL 时，通过 IDEA 的 Database 工具删除并重建开发用 `joylink` schema，再依次执行 `schema.sql`、`catalog-demo.sql`、`deploy/dev/accounts-demo.sql`、`deploy/dev/addresses-demo.sql`。
 
@@ -63,6 +61,16 @@ docker compose -f deploy/dev/docker-compose.yml up -d --wait
 3. 确认数据库已用当前 `schema.sql` 初始化后执行目录脚本。测试环境管理员由后端初始化配置创建。
 
 开发和测试环境使用独立数据卷，导入前核对所选数据库。
+
+## 旧封面地址更新
+
+仅当已有记录仍使用 `/media/covers/` 时，在对应数据库执行以下语句。它只增加地址前缀，不修改图片文件：
+
+```sql
+UPDATE game
+SET cover_url = CONCAT('/api', cover_url)
+WHERE cover_url LIKE '/media/covers/%';
+```
 
 ## 集成测试
 

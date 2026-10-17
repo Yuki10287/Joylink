@@ -4,6 +4,8 @@ spring:
   datasource:
     password: "" # 本机 MySQL 的应用账号密码；使用开发容器时填 deploy/dev/.env 的 MYSQL_PASSWORD
 joylink:
+  catalog:
+    cover-directory: ../deploy/covers # 相对 backend 工作目录，也可填写绝对路径。
   mail:
     api-base: "" # 邮件平台 API 根地址，包含 /api；见 docs/integrations/mail-api.md。
     api-key: "" # 仅在本机私有配置填写，禁止提交或放入前端。

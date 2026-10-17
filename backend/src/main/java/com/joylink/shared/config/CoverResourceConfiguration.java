@@ -15,7 +15,7 @@ public class CoverResourceConfiguration implements WebMvcConfigurer {
 
     @Override
     public void addResourceHandlers(ResourceHandlerRegistry registry) {
-        registry.addResourceHandler(CoverStorage.PREFIX + "**")
+        registry.addResourceHandler("/media/covers/**")
                 .addResourceLocations(covers.directory().toUri().toString())
                 .setCacheControl(CacheControl.maxAge(Duration.ofDays(30)).cachePublic());
     }

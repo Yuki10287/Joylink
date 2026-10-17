@@ -1,6 +1,11 @@
 package com.joylink.order;
 
 import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.io.TempDir;
+import java.awt.image.BufferedImage;
+import java.io.IOException;
+import java.nio.file.Path;
+import javax.imageio.ImageIO;
 import com.joylink.notification.LocalMailApiServer;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.context.DynamicPropertyRegistry;
@@ -74,11 +79,13 @@ import org.springframework.transaction.support.TransactionTemplate;
 })
 @DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_CLASS)
 class InventoryConsistencyIntegrationTests {
+    @TempDir static Path coverDirectory;
     private static final LocalMailApiServer mailApi =
             new LocalMailApiServer();
 
     @DynamicPropertySource
-    static void mailConfiguration(DynamicPropertyRegistry properties) {
+    static void testConfiguration(DynamicPropertyRegistry properties) {
+        properties.add("joylink.catalog.cover-directory", () -> coverDirectory.toString());
         properties.add("joylink.mail.api-base", mailApi::baseUrl);
         properties.add("joylink.mail.api-key", () -> "local-test-key");
     }
@@ -99,7 +106,9 @@ class InventoryConsistencyIntegrationTests {
     private Account customer;
 
     @BeforeEach
-    void prepareAccounts() {
+    void prepareAccounts() throws IOException {
+        ImageIO.write(new BufferedImage(8, 8, BufferedImage.TYPE_INT_RGB), "jpeg",
+                coverDirectory.resolve("zelda-tears-of-the-kingdom.jpg").toFile());
         accounts.initializeAdmin(registration("inventory_admin"));
         admin = accountMapper.selectOne(Wrappers.<Account>lambdaQuery().eq(Account::getUsername, "inventory_admin"));
         customer = customer();
@@ -313,7 +322,7 @@ class InventoryConsistencyIntegrationTests {
             var request = new CreateGameRequest();
             request.setCategoryId(category.id());
             request.setName("库存一致性游戏");
-            request.setCoverUrl("/media/covers/zelda-tears-of-the-kingdom.jpg");
+            request.setCoverUrl("/api/media/covers/zelda-tears-of-the-kingdom.jpg");
             request.setDescription("用于库存一致性测试的游戏简介。");
             request.setLanguages(List.of("中文"));
             request.setMinPlayers(1);

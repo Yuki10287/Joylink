@@ -38,8 +38,9 @@ services:
     build:
       context: ../../backend
     restart: unless-stopped
+    user: "${JOYLINK_UID:-1000}:${JOYLINK_GID:-1000}"
     volumes:
-      - game-covers:/app/runtime/covers
+      - ../covers:/app/runtime/covers
     environment:
       TZ: Asia/Shanghai
       JOYLINK_DB_URL: jdbc:mysql://mysql:3306/joylink?connectionTimeZone=Asia/Shanghai&sslMode=DISABLED&allowPublicKeyRetrieval=true
@@ -70,7 +71,6 @@ services:
       - "127.0.0.1:80:80"
     volumes:
       - ./nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
-      - game-covers:/srv/covers:ro
     depends_on:
       frontend:
         condition: service_healthy
@@ -83,4 +83,3 @@ services:
       retries: 5
 volumes:
   mysql-data:
-  game-covers:

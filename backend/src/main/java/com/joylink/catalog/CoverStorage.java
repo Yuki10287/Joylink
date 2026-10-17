@@ -9,32 +9,24 @@ import java.nio.file.Path;
 import java.util.UUID;
 import javax.imageio.ImageIO;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.core.io.support.PathMatchingResourcePatternResolver;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Component;
 
 /** 游戏封面专用存储；公开读取，写入只允许管理员。 */
 @Component
 public class CoverStorage {
-    public static final String PREFIX = "/media/covers/";
+    public static final String PREFIX = "/api/media/covers/";
     private final Path directory;
 
     public CoverStorage(@Value("${joylink.catalog.cover-directory}") Path directory) throws IOException {
         this.directory = directory.toAbsolutePath().normalize();
         Files.createDirectories(this.directory);
-        // 随应用分发的官方游戏图片复制到同一持久化目录供 Nginx 读取。
-        for (var resource : new PathMatchingResourcePatternResolver().getResources("classpath:/demo-covers/*.jpg")) {
-            var target = this.directory.resolve(resource.getFilename());
-            if (!Files.exists(target)) {
-                try (var input = resource.getInputStream()) { Files.copy(input, target); }
-            }
-        }
     }
 
     public Path directory() { return directory; }
 
     public void requireExisting(String url) {
-        if (url == null || !url.matches("/media/covers/[a-zA-Z0-9-]+\\.(png|jpg)")
+        if (url == null || !url.matches("/api/media/covers/[a-zA-Z0-9-]+\\.(png|jpg)")
                 || !Files.isRegularFile(directory.resolve(url.substring(PREFIX.length())))) {
             throw new BusinessException(ErrorCode.INVALID_REQUEST, "请选择已上传的游戏封面");
         }

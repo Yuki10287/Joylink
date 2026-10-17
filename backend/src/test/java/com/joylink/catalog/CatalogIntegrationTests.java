@@ -36,6 +36,13 @@ import com.joylink.shared.error.ErrorCode;
 import jakarta.servlet.http.Cookie;
 import jakarta.validation.ConstraintViolationException;
 import java.math.BigDecimal;
+import java.awt.image.BufferedImage;
+import java.io.IOException;
+import java.nio.file.Path;
+import javax.imageio.ImageIO;
+import org.junit.jupiter.api.io.TempDir;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -82,6 +89,13 @@ import org.springframework.transaction.support.TransactionTemplate;
 @AutoConfigureMockMvc(print = MockMvcPrint.NONE)
 @Import(MockMvcContextConfiguration.class)
 class CatalogIntegrationTests {
+    @TempDir static Path coverDirectory;
+
+    @DynamicPropertySource
+    static void coverConfiguration(DynamicPropertyRegistry properties) {
+        properties.add("joylink.catalog.cover-directory", () -> coverDirectory.toString());
+    }
+
     @Autowired CatalogService catalog;
     @Autowired InventoryService inventory;
     @MockitoSpyBean GameMapper games;
@@ -100,7 +114,10 @@ class CatalogIntegrationTests {
     private TransactionTemplate transaction;
 
     @BeforeEach
-    void setup() {
+    void setup() throws IOException {
+        for (String name : List.of("zelda-tears-of-the-kingdom.jpg", "mario-party-superstars.jpg")) {
+            ImageIO.write(new BufferedImage(8, 8, BufferedImage.TYPE_INT_RGB), "jpeg", coverDirectory.resolve(name).toFile());
+        }
         realGames = sqlSession.getMapper(GameMapper.class);
         transaction = new TransactionTemplate(transactions);
         var account = new Account();
@@ -874,8 +891,8 @@ class CatalogIntegrationTests {
                 .file(file).session(admin).cookie(csrf).header("X-XSRF-TOKEN", csrf.getValue()))
                 .andExpect(status().isCreated()).andReturn();
         String coverUrl = json.readTree(uploaded.getResponse().getContentAsByteArray()).at("/data/coverUrl").asText();
-        assertThat(coverUrl).matches("/media/covers/[a-f0-9-]+\\.png");
-        mvc.perform(get("/api" + coverUrl)).andExpect(status().isOk())
+        assertThat(coverUrl).matches("/api/media/covers/[a-f0-9-]+\\.png");
+        mvc.perform(get(coverUrl)).andExpect(status().isOk())
                 .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.content().contentType("image/png"));
         useAdmin();
         var request = input(category(true), 2, true);
@@ -887,7 +904,7 @@ class CatalogIntegrationTests {
                 .andExpect(jsonPath("$.data.description").value(request.getDescription()));
         mvc.perform(get("/api/games").param("categoryIds", saved.categoryId().toString())).andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.list[0].coverUrl").value(coverUrl));
-        for (String invalid : List.of("", " ", "/media/covers/missing.png", "https://example.test/image.png", "/media/covers/../secrets.png")) {
+        for (String invalid : List.of("", " ", "/api/media/covers/missing.png", "https://example.test/image.png", "/api/media/covers/../secrets.png")) {
             request.setCoverUrl(invalid);
             write(put("/api/admin/games/" + saved.id()).session(admin), request).andExpect(status().isBadRequest());
         }
@@ -897,12 +914,12 @@ class CatalogIntegrationTests {
             write(post("/api/admin/games").session(admin), request).andExpect(status().isBadRequest());
         }
         request.setDescription("更新后的完整简介");
-        request.setCoverUrl("/media/covers/mario-party-superstars.jpg");
+        request.setCoverUrl("/api/media/covers/mario-party-superstars.jpg");
         write(put("/api/admin/games/" + saved.id()).session(admin), request).andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.coverUrl").value(request.getCoverUrl()));
         assertThat(games.selectById(saved.id()).getDescription()).isEqualTo(request.getDescription());
         // 上传新文件不替换旧文件，保存失败或其他游戏引用原封面时仍可访问。
-        mvc.perform(get("/api" + coverUrl)).andExpect(status().isOk());
+        mvc.perform(get(coverUrl)).andExpect(status().isOk());
     }
 
     @Test
@@ -927,7 +944,7 @@ class CatalogIntegrationTests {
         var input = new CreateGameRequest();
         input.setCategoryId(category);
         input.setName("测试游戏");
-        input.setCoverUrl("/media/covers/zelda-tears-of-the-kingdom.jpg");
+        input.setCoverUrl("/api/media/covers/zelda-tears-of-the-kingdom.jpg");
         input.setDescription("用于目录接口测试的游戏简介。");
         input.setLanguages(List.of("中文", "English"));
         input.setMinPlayers(1);

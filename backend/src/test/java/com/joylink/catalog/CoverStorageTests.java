@@ -35,21 +35,18 @@ class CoverStorageTests {
     }
 
     @Test
-    void newStorageInstancePreservesUploadedFilesAndDemoResources() throws Exception {
+    void newStorageInstancePreservesExistingAndUploadedFiles() throws Exception {
         var storage = new CoverStorage(directory);
         var bytes = new ByteArrayOutputStream();
         ImageIO.write(new BufferedImage(8, 8, BufferedImage.TYPE_INT_RGB), "jpeg", bytes);
+        Files.write(directory.resolve("existing.jpg"), bytes.toByteArray());
         String url = storage.upload(bytes.toByteArray());
         var uploaded = Files.readAllBytes(directory.resolve(url.substring(CoverStorage.PREFIX.length())));
         var restarted = new CoverStorage(directory);
         restarted.requireExisting(url);
-        restarted.requireExisting("/media/covers/zelda-tears-of-the-kingdom.jpg");
-        try (var files = Files.list(directory)) {
-            var bundled = files.filter(path -> !path.getFileName().toString().equals(url.substring(CoverStorage.PREFIX.length()))).toList();
-            assertThat(bundled).hasSize(24);
-            for (var cover : bundled) assertThat(ImageIO.read(cover.toFile())).as(cover.toString()).isNotNull();
-        }
+        restarted.requireExisting("/api/media/covers/existing.jpg");
+        try (var files = Files.list(directory)) { assertThat(files.count()).isEqualTo(2); }
         assertThat(Files.readAllBytes(directory.resolve(url.substring(CoverStorage.PREFIX.length())))).isEqualTo(uploaded);
-        assertThatThrownBy(() -> restarted.requireExisting("/media/covers/../secret.png")).isInstanceOf(BusinessException.class);
+        assertThatThrownBy(() -> restarted.requireExisting("/api/media/covers/../secret.png")).isInstanceOf(BusinessException.class);
     }
 }
