@@ -1,6 +1,6 @@
 # JoyLink 后端
 
-**版本：** 1.8 · **更新日期：** 2026-10-17
+**版本：** 1.10 · **更新日期：** 2026-10-18
 
 Java 17、Spring Boot 3.x、Spring Security、MyBatis-Plus 和 Maven 工程，提供租赁业务 API、订单期限任务及发货邮件接入。
 
@@ -69,14 +69,14 @@ HTTPS 部署启用 `JOYLINK_SESSION_COOKIE_SECURE=true`。本机直连不信任�
 JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64 sh ./mvnw -B -ntp clean verify
 ```
 
-未提供专用数据库配置时，真实 MySQL 测试跳过。执行完整测试需 Docker、Maven、OpenSSL 和 Java 17，在仓库根目录运行：
+未提供专用数据库配置时，真实 MySQL 测试跳过。执行完整测试需 Docker、OpenSSL 和 Java 17；脚本使用仓库的 Maven Wrapper，首次运行需要下载 Maven 和依赖。在仓库根目录运行：
 
 ```bash
 bash backend/test-mysql.sh
 # 依赖已缓存时可追加 -o
 ```
 
-脚本创建随机本机端口的一次性 MySQL 容器，加载建表与测试数据，结束时删除临时容器。邮件测试使用本地 HTTP 模拟服务，不使用真实平台密钥。测试配置清空本机私有配置导入。
+脚本创建随机本机端口的一次性 MySQL 容器，加载建表与测试数据，结束时删除临时容器。邮件测试使用本地 HTTP 模拟服务，不使用真实平台密钥。测试配置清空本机私有配置导入。[CI](../README.md#持续集成) 使用同一脚本。
 
 需要自行提供独立测试库时，使用以下变量；三者共用 `JOYLINK_TEST_DB_USERNAME`、`JOYLINK_TEST_DB_PASSWORD`：
 

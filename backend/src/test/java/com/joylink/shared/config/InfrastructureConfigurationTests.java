@@ -100,7 +100,7 @@ class InfrastructureConfigurationTests {
                 .andExpect(jsonPath("$.components").doesNotExist());
         mvc.perform(get("/api/v3/api-docs")).andExpect(status().isOk())
                 .andExpect(jsonPath("$.info.title").value("JoyLink API"))
-                .andExpect(jsonPath("$.info.version").value("1.3"))
+                .andExpect(jsonPath("$.info.version").value("1.4"))
                 .andExpect(jsonPath("$.components.schemas.AccountProfile.properties.id.type").value("string"))
                 .andExpect(jsonPath("$.components.schemas.AddressView.properties.id.type").value("string"))
                 .andExpect(jsonPath("$.components.schemas.CategoryView.properties.id.type").value("string"))

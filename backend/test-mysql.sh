@@ -84,5 +84,5 @@ export JOYLINK_TEST_DB_USERNAME=root
 export JOYLINK_TEST_DB_PASSWORD="$test_password"
 export TZ=Asia/Shanghai
 export JAVA_HOME="${JAVA_HOME:-/usr/lib/jvm/java-17-openjdk-amd64}"
-mvn -B -ntp -f "$task_root/backend/pom.xml" -Djoylink.order.expiry-cron=- \
+sh "$task_root/backend/mvnw" -B -ntp -f "$task_root/backend/pom.xml" -Djoylink.order.expiry-cron=- \
     -Djoylink.order.receipt-cron=- "$@" clean verify
