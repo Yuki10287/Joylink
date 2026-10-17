@@ -31,7 +31,7 @@ import org.springframework.web.bind.annotation.RestController;
 @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "403", ref = "#/components/responses/Error403")
 @RestController
 @RequiredArgsConstructor
-@RequestMapping(value = "/api/admin/orders/{orderId}/shipment-notice", produces = MediaType.APPLICATION_JSON_VALUE)
+@RequestMapping(value = "/admin/orders/{orderId}/shipment-notice", produces = MediaType.APPLICATION_JSON_VALUE)
 public class ShipmentNoticeController {
     private final ShipmentNoticeService notices;
 

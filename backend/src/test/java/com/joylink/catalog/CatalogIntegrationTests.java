@@ -30,6 +30,7 @@ import com.joylink.catalog.service.InventoryService;
 import com.joylink.shared.audit.OperationLog;
 import com.joylink.shared.audit.OperationLogMapper;
 import com.joylink.shared.audit.enums.OperationAction;
+import com.joylink.shared.config.MockMvcContextConfiguration;
 import com.joylink.shared.error.BusinessException;
 import com.joylink.shared.error.ErrorCode;
 import jakarta.servlet.http.Cookie;
@@ -55,6 +56,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.autoconfigure.web.servlet.MockMvcPrint;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.mock.web.MockHttpSession;
@@ -78,6 +80,7 @@ import org.springframework.transaction.support.TransactionTemplate;
         "spring.datasource.password=${JOYLINK_TEST_DB_PASSWORD:}"
 })
 @AutoConfigureMockMvc(print = MockMvcPrint.NONE)
+@Import(MockMvcContextConfiguration.class)
 class CatalogIntegrationTests {
     @Autowired CatalogService catalog;
     @Autowired InventoryService inventory;
@@ -176,9 +179,9 @@ class CatalogIntegrationTests {
         for (String invalid : List.of("UNKNOWN", "daily_rent DESC", "")) {
             mvc.perform(get("/api/games").param("sort", invalid)).andExpect(status().isBadRequest());
         }
-        var document = json.readTree(mvc.perform(get("/v3/api-docs"))
+        var document = json.readTree(mvc.perform(get("/api/v3/api-docs"))
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
-        var parameters = document.at("/paths/~1api~1games/get/parameters");
+        var parameters = document.at("/paths/~1games/get/parameters");
         var sort = java.util.stream.StreamSupport.stream(parameters.spliterator(), false)
                 .filter(parameter -> parameter.path("name").asText().equals("sort")).findFirst().orElseThrow();
         assertThat(sort.path("required").asBoolean()).isFalse();
@@ -270,9 +273,9 @@ class CatalogIntegrationTests {
             mvc.perform(get(path).session(admin).param("playerRanges", "ONE_TO_TWO", "UNKNOWN"))
                     .andExpect(status().isBadRequest());
         }
-        var document = json.readTree(mvc.perform(get("/v3/api-docs"))
+        var document = json.readTree(mvc.perform(get("/api/v3/api-docs"))
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
-        var parameters = document.at("/paths/~1api~1games/get/parameters");
+        var parameters = document.at("/paths/~1games/get/parameters");
         for (String name : List.of("categoryIds", "languages", "playerRanges")) {
             var parameter = java.util.stream.StreamSupport.stream(parameters.spliterator(), false)
                     .filter(value -> value.path("name").asText().equals(name)).findFirst().orElseThrow();
@@ -872,7 +875,7 @@ class CatalogIntegrationTests {
                 .andExpect(status().isCreated()).andReturn();
         String coverUrl = json.readTree(uploaded.getResponse().getContentAsByteArray()).at("/data/coverUrl").asText();
         assertThat(coverUrl).matches("/media/covers/[a-f0-9-]+\\.png");
-        mvc.perform(get(coverUrl)).andExpect(status().isOk())
+        mvc.perform(get("/api" + coverUrl)).andExpect(status().isOk())
                 .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.content().contentType("image/png"));
         useAdmin();
         var request = input(category(true), 2, true);
@@ -899,7 +902,7 @@ class CatalogIntegrationTests {
                 .andExpect(jsonPath("$.data.coverUrl").value(request.getCoverUrl()));
         assertThat(games.selectById(saved.id()).getDescription()).isEqualTo(request.getDescription());
         // 上传新文件不替换旧文件，保存失败或其他游戏引用原封面时仍可访问。
-        mvc.perform(get(coverUrl)).andExpect(status().isOk());
+        mvc.perform(get("/api" + coverUrl)).andExpect(status().isOk());
     }
 
     @Test

@@ -1,15 +1,16 @@
 package com.joylink.operations;
 
 import com.joylink.notification.LocalMailApiServer;
+import org.springframework.context.annotation.Import;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.context.DynamicPropertyRegistry;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import static org.assertj.core.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.JsonNodeFactory;
 import com.joylink.account.AccountRole;
 import com.joylink.account.entity.Account;
@@ -28,6 +29,7 @@ import com.joylink.order.service.OrderService;
 import com.joylink.order.service.OrderStatisticsService;
 import com.joylink.shared.audit.*;
 import com.joylink.shared.audit.enums.*;
+import com.joylink.shared.config.MockMvcContextConfiguration;
 import com.joylink.shared.error.BusinessException;
 import jakarta.servlet.http.Cookie;
 import jakarta.validation.ConstraintViolationException;
@@ -66,6 +68,7 @@ import org.springframework.transaction.support.TransactionTemplate;
         "spring.datasource.username=${JOYLINK_TEST_DB_USERNAME:root}", "spring.datasource.password=${JOYLINK_TEST_DB_PASSWORD:}"
 })
 @AutoConfigureMockMvc(print = MockMvcPrint.NONE)
+@Import(MockMvcContextConfiguration.class)
 @DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_CLASS)
 class OperationsIntegrationTests {
     private static final LocalMailApiServer mailApi =
@@ -279,10 +282,10 @@ class OperationsIntegrationTests {
                 .andExpect(status().isBadRequest());
         var response = mvc.perform(get("/api/admin/statistics").session(session(admin))).andReturn().getResponse();
         assertThat(json.readTree(response.getContentAsString()).path("data").path("simulatedRentIncome").isTextual()).isTrue();
-        var openapi = json.readTree(mvc.perform(get("/v3/api-docs")).andExpect(status().isOk())
+        var openapi = json.readTree(mvc.perform(get("/api/v3/api-docs")).andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString());
-        assertThat(openapi.path("paths").path("/api/admin/statistics").has("get")).isTrue();
-        assertThat(openapi.path("paths").path("/api/admin/operation-logs").has("get")).isTrue();
+        assertThat(openapi.path("paths").path("/admin/statistics").has("get")).isTrue();
+        assertThat(openapi.path("paths").path("/admin/operation-logs").has("get")).isTrue();
         assertThat(openapi.path("components").path("schemas").path("OrderStatistics").path("properties")
                 .path("simulatedRentIncome").path("type").asText()).isEqualTo("string");
     }

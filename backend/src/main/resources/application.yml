@@ -33,6 +33,7 @@ server:
   # 本机直连不处理转发头；Compose 在 Nginx 后启用 framework。
   forward-headers-strategy: ${JOYLINK_FORWARD_HEADERS_STRATEGY:none}
   servlet:
+    context-path: /api
     session:
       cookie:
         http-only: true

@@ -66,6 +66,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RestController;
+import io.swagger.v3.oas.annotations.Hidden;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -79,7 +80,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @SpringBootTest(properties = "spring.config.import=")
 @ActiveProfiles("test")
 @AutoConfigureMockMvc
-@Import(InfrastructureConfigurationTests.ProbeController.class)
+@Import({InfrastructureConfigurationTests.ProbeController.class, MockMvcContextConfiguration.class})
 @MockitoBean(types = {ShipmentNoticeService.class,
         OrderStatisticsService.class, AddressService.class, CatalogService.class, InventoryService.class, OperationLogService.class,
         CartService.class, OrderService.class})
@@ -94,10 +95,10 @@ class InfrastructureConfigurationTests {
 
     @Test
     void bootSuppliesHealthAndApiMetadata() throws Exception {
-        mvc.perform(get("/actuator/health")).andExpect(status().isOk())
+        mvc.perform(get("/api/actuator/health")).andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("UP"))
                 .andExpect(jsonPath("$.components").doesNotExist());
-        mvc.perform(get("/v3/api-docs")).andExpect(status().isOk())
+        mvc.perform(get("/api/v3/api-docs")).andExpect(status().isOk())
                 .andExpect(jsonPath("$.info.title").value("JoyLink API"))
                 .andExpect(jsonPath("$.info.version").value("1.3"))
                 .andExpect(jsonPath("$.components.schemas.AccountProfile.properties.id.type").value("string"))
@@ -114,16 +115,15 @@ class InfrastructureConfigurationTests {
 
     @Test
     void openApiDescribesSessionCsrfAndActualErrorResponses() throws Exception {
-        var api = mapper.readTree(mvc.perform(get("/v3/api-docs")).andExpect(status().isOk())
+        var api = mapper.readTree(mvc.perform(get("/api/v3/api-docs")).andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString());
         var session = api.at("/components/securitySchemes/sessionCookie");
         assertThat(session.path("type").asText()).isEqualTo("apiKey");
         assertThat(session.path("in").asText()).isEqualTo("cookie");
         assertThat(session.path("name").asText()).isEqualTo("JSESSIONID");
-        var publicOperations = Set.of("get /api/auth/csrf", "post /api/auth/register",
-                "post /api/auth/login", "get /api/categories", "get /api/games", "get /api/games/{id}");
+        var publicOperations = Set.of("get /auth/csrf", "post /auth/register",
+                "post /auth/login", "get /categories", "get /games", "get /games/{id}");
         api.path("paths").properties().forEach(path -> {
-            if (!path.getKey().startsWith("/api/")) return;
             path.getValue().properties().forEach(entry -> {
                 var operation = entry.getValue();
                 boolean publicAccess = publicOperations.contains(entry.getKey() + " " + path.getKey());
@@ -144,9 +144,9 @@ class InfrastructureConfigurationTests {
                 });
             });
         });
-        assertThat(api.at("/paths/~1api~1auth~1register/post/responses").has("409")).isTrue();
-        assertThat(api.at("/paths/~1api~1orders~1{orderId}~1payment/post/responses").has("409")).isTrue();
-        var shipmentUnavailable = api.at("/paths/~1api~1admin~1orders~1{orderId}~1shipment/post/responses/503");
+        assertThat(api.at("/paths/~1auth~1register/post/responses").has("409")).isTrue();
+        assertThat(api.at("/paths/~1orders~1{orderId}~1payment/post/responses").has("409")).isTrue();
+        var shipmentUnavailable = api.at("/paths/~1admin~1orders~1{orderId}~1shipment/post/responses/503");
         assertThat(shipmentUnavailable.path("description").asText())
                 .contains("发货事务已提交且不会回滚", "GET /api/admin/orders/{orderId}",
                         "GET /api/admin/orders/{orderId}/shipment-notice", "不能直接判定发货失败或自动重放发货请求");
@@ -161,10 +161,10 @@ class InfrastructureConfigurationTests {
 
     @Test
     void openApiDescribesFlatQueriesValidationAndResponseShapes() throws Exception {
-        var api = mapper.readTree(mvc.perform(get("/v3/api-docs")).andExpect(status().isOk())
+        var api = mapper.readTree(mvc.perform(get("/api/v3/api-docs")).andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString());
-        for (String path : List.of("/api/games", "/api/admin/games", "/api/orders", "/api/admin/orders",
-                "/api/admin/operation-logs", "/api/admin/orders/{orderId}/shipment-notice/attempts")) {
+        for (String path : List.of("/games", "/admin/games", "/orders", "/admin/orders",
+                "/admin/operation-logs", "/admin/orders/{orderId}/shipment-notice/attempts")) {
             var parameters = api.path("paths").path(path).path("get").path("parameters");
             assertThat(parameters.findValuesAsText("name")).doesNotContain("query").contains("page", "pageSize");
             parameters.forEach(parameter -> {
@@ -214,7 +214,7 @@ class InfrastructureConfigurationTests {
 
     @Test
     void openApiRequiredFieldsAndNullsMatchSerializedResponseDtos() throws Exception {
-        var api = mapper.readTree(mvc.perform(get("/v3/api-docs")).andExpect(status().isOk())
+        var api = mapper.readTree(mvc.perform(get("/api/v3/api-docs")).andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString());
         var schemas = api.at("/components/schemas");
         var stringListType = new TypeReference<List<String>>() {};
@@ -272,11 +272,10 @@ class InfrastructureConfigurationTests {
 
     @Test
     void openApiUsesStableOperationNamesAndApplicableQueryConstraints() throws Exception {
-        var api = mapper.readTree(mvc.perform(get("/v3/api-docs")).andExpect(status().isOk())
+        var api = mapper.readTree(mvc.perform(get("/api/v3/api-docs")).andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString());
         var ids = new java.util.HashSet<String>();
         api.path("paths").properties().forEach(path -> {
-            if (!path.getKey().startsWith("/api/")) return;
             path.getValue().forEach(operation -> {
                 var id = operation.path("operationId").asText();
                 assertThat(id).matches("[a-z][a-zA-Z]+");
@@ -291,8 +290,8 @@ class InfrastructureConfigurationTests {
                 });
             });
         });
-        assertThat(api.at("/paths/~1api~1games~1{id}/get/operationId").asText()).isEqualTo("getPublicGame");
-        assertThat(api.at("/paths/~1api~1admin~1orders/get/operationId").asText()).isEqualTo("listAdminOrders");
+        assertThat(api.at("/paths/~1games~1{id}/get/operationId").asText()).isEqualTo("getPublicGame");
+        assertThat(api.at("/paths/~1admin~1orders/get/operationId").asText()).isEqualTo("listAdminOrders");
         assertThat(api.at("/components/schemas/TrackingRequest/properties/tracking/minLength").asInt()).isEqualTo(1);
     }
 
@@ -361,15 +360,15 @@ class InfrastructureConfigurationTests {
 
     @Test
     void nativeSessionRestoresIdentityAndMethodSecurityEnforcesPermissions() throws Exception {
-        mvc.perform(get("/__config-test/protected")).andExpect(status().isUnauthorized())
+        mvc.perform(get("/api/__config-test/protected")).andExpect(status().isUnauthorized())
                 .andExpect(header().doesNotExist("Location")).andExpect(header().doesNotExist("WWW-Authenticate"));
-        mvc.perform(get("/__config-test/protected").session(session("TEST_CUSTOMER")))
+        mvc.perform(get("/api/__config-test/protected").session(session("TEST_CUSTOMER")))
                 .andExpect(status().isOk()).andExpect(content().string("ok"));
-        mvc.perform(get("/__config-test/admin").session(session("TEST_CUSTOMER")))
+        mvc.perform(get("/api/__config-test/admin").session(session("TEST_CUSTOMER")))
                 .andExpect(status().isForbidden());
-        mvc.perform(get("/__config-test/admin").session(session("TEST_ADMIN")))
+        mvc.perform(get("/api/__config-test/admin").session(session("TEST_ADMIN")))
                 .andExpect(status().isOk());
-        mvc.perform(get("/login")).andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/login")).andExpect(status().isUnauthorized());
     }
 
     @Test
@@ -379,10 +378,10 @@ class InfrastructureConfigurationTests {
         assertThat(token.getPath()).isEqualTo("/");
         assertThat(token.getAttribute("SameSite")).isEqualTo("Lax");
         MockHttpSession session = session("TEST_CUSTOMER");
-        mvc.perform(post("/__config-test/protected").session(session)).andExpect(status().isForbidden());
-        mvc.perform(post("/__config-test/protected").session(session).cookie(token)
+        mvc.perform(post("/api/__config-test/protected").session(session)).andExpect(status().isForbidden());
+        mvc.perform(post("/api/__config-test/protected").session(session).cookie(token)
                 .header("X-XSRF-TOKEN", "wrong")).andExpect(status().isForbidden());
-        mvc.perform(post("/__config-test/protected").session(session).cookie(token)
+        mvc.perform(post("/api/__config-test/protected").session(session).cookie(token)
                 .header("X-XSRF-TOKEN", token.getValue())).andExpect(status().isOk());
     }
 
@@ -403,7 +402,7 @@ class InfrastructureConfigurationTests {
     }
 
     private Cookie csrfCookie() throws Exception {
-        Cookie cookie = mvc.perform(get("/actuator/health")).andExpect(status().isOk())
+        Cookie cookie = mvc.perform(get("/api/actuator/health")).andExpect(status().isOk())
                 .andReturn().getResponse().getCookie("XSRF-TOKEN");
         assertThat(cookie).isNotNull();
         return cookie;
@@ -425,6 +424,7 @@ class InfrastructureConfigurationTests {
 
     enum TestState { READY, FINISHED }
 
+    @Hidden
     @RestController
     public static class ProbeController {
         @GetMapping("/__config-test/protected")

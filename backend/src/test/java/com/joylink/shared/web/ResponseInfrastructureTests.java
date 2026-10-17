@@ -23,6 +23,7 @@ import com.joylink.catalog.service.InventoryService;
 import com.joylink.order.service.CartService;
 import com.joylink.order.service.OrderService;
 import com.joylink.shared.audit.OperationLogService;
+import com.joylink.shared.config.MockMvcContextConfiguration;
 import com.joylink.shared.error.BusinessException;
 import com.joylink.shared.error.ErrorCode;
 import com.joylink.shared.web.json.MoneySerializer;
@@ -86,11 +87,12 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MaxUploadSizeExceededException;
 import org.springframework.web.server.ResponseStatusException;
+import io.swagger.v3.oas.annotations.Hidden;
 
 @SpringBootTest(properties = {"spring.config.import="})
 @ActiveProfiles("test")
 @AutoConfigureMockMvc
-@Import(ResponseInfrastructureTests.ProbeController.class)
+@Import({ResponseInfrastructureTests.ProbeController.class, MockMvcContextConfiguration.class})
 @ExtendWith(OutputCaptureExtension.class)
 @MockitoBean(types = {ShipmentNoticeService.class,
         OrderStatisticsService.class, AddressService.class, CatalogService.class, InventoryService.class, OperationLogService.class,
@@ -98,6 +100,7 @@ import org.springframework.web.server.ResponseStatusException;
 class ResponseInfrastructureTests {
     @MockitoBean AccountMapper accounts;
     private static final String ROOT = "/__response-test";
+    private static final String API_ROOT = "/api" + ROOT;
     private static final String PRIVATE_VALUE = "synthetic-private-input";
     @Autowired MockMvc mvc;
     @Autowired ObjectMapper mapper;
@@ -105,7 +108,7 @@ class ResponseInfrastructureTests {
 
     @Test
     void successUsesTypedDataAndOneServerGeneratedRequestId() throws Exception {
-        var response = mvc.perform(get(ROOT + "/success").session(session("ROLE_CUSTOMER"))
+        var response = mvc.perform(get(API_ROOT + "/success").session(session("ROLE_CUSTOMER"))
                         .header(RequestIdFilter.HEADER, "untrusted-client-id"))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.code").value("SUCCESS"))
                 .andExpect(jsonPath("$.message").value("请求成功"))
@@ -123,9 +126,9 @@ class ResponseInfrastructureTests {
 
     @Test
     void emptyOperationsReturnJsonNullInsteadOf204AndRequestsGetDistinctIds() throws Exception {
-        var first = mvc.perform(get(ROOT + "/empty").session(session("ROLE_CUSTOMER")))
+        var first = mvc.perform(get(API_ROOT + "/empty").session(session("ROLE_CUSTOMER")))
                 .andExpect(status().isOk()).andReturn().getResponse();
-        var second = mvc.perform(get(ROOT + "/empty").session(session("ROLE_CUSTOMER")))
+        var second = mvc.perform(get(API_ROOT + "/empty").session(session("ROLE_CUSTOMER")))
                 .andExpect(status().isOk()).andReturn().getResponse();
         var json = mapper.readTree(first.getContentAsByteArray());
         assertThat(json.has("data")).isTrue();
@@ -135,7 +138,7 @@ class ResponseInfrastructureTests {
 
     @Test
     void emptyPageKeepsRequestedPageAndCountsRemainJsonNumbers() throws Exception {
-        mvc.perform(get(ROOT + "/page").session(session("ROLE_CUSTOMER")))
+        mvc.perform(get(API_ROOT + "/page").session(session("ROLE_CUSTOMER")))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.data.list").isEmpty())
                 .andExpect(jsonPath("$.data.page").value(8))
                 .andExpect(jsonPath("$.data.total").value(3))
@@ -145,7 +148,7 @@ class ResponseInfrastructureTests {
 
     @Test
     void dtoSerializersPreserveIdentifierMoneyAndBeijingMicroseconds() throws Exception {
-        mvc.perform(get(ROOT + "/values").session(session("ROLE_CUSTOMER")))
+        mvc.perform(get(API_ROOT + "/values").session(session("ROLE_CUSTOMER")))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.data.id").value("9007199254740993"))
                 .andExpect(jsonPath("$.data.amount").value("100.00"))
                 .andExpect(jsonPath("$.data.time").value("2026-10-14T08:30:00.123456"));
@@ -156,45 +159,45 @@ class ResponseInfrastructureTests {
 
     @Test
     void healthOpenApiRawTextAndBinaryAreNotWrapped() throws Exception {
-        mvc.perform(get("/actuator/health")).andExpect(status().isOk())
+        mvc.perform(get("/api/actuator/health")).andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("UP")).andExpect(jsonPath("$.code").doesNotExist());
-        mvc.perform(get("/v3/api-docs")).andExpect(status().isOk())
+        mvc.perform(get("/api/v3/api-docs")).andExpect(status().isOk())
                 .andExpect(jsonPath("$.openapi").exists()).andExpect(jsonPath("$.code").doesNotExist());
-        mvc.perform(get(ROOT + "/raw").session(session("ROLE_CUSTOMER")))
+        mvc.perform(get(API_ROOT + "/raw").session(session("ROLE_CUSTOMER")))
                 .andExpect(status().isOk()).andExpect(content().string("raw"));
-        mvc.perform(get(ROOT + "/binary").session(session("ROLE_CUSTOMER")))
+        mvc.perform(get(API_ROOT + "/binary").session(session("ROLE_CUSTOMER")))
                 .andExpect(status().isOk()).andExpect(content().bytes(new byte[] {1, 2, 3}));
     }
 
     @Test
     void authenticationAndMethodAuthorizationUseSameContract() throws Exception {
-        assertError(get(ROOT + "/success"), 401, "AUTHENTICATION_REQUIRED");
-        assertError(get(ROOT + "/admin").session(session("ROLE_CUSTOMER")), 403, "ACCESS_DENIED");
-        mvc.perform(get(ROOT + "/admin").session(session("ROLE_ADMIN"))).andExpect(status().isOk());
+        assertError(get(API_ROOT + "/success"), 401, "AUTHENTICATION_REQUIRED");
+        assertError(get(API_ROOT + "/admin").session(session("ROLE_CUSTOMER")), 403, "ACCESS_DENIED");
+        mvc.perform(get(API_ROOT + "/admin").session(session("ROLE_ADMIN"))).andExpect(status().isOk());
     }
 
     @ParameterizedTest
     @ValueSource(strings = {"/missing-authentication", "/insufficient-authentication"})
     void authenticationStateExceptionsReachTheSecurityEntryPoint(String path) throws Exception {
-        assertError(get(ROOT + path).session(session("ROLE_CUSTOMER")), 401, "AUTHENTICATION_REQUIRED");
+        assertError(get(API_ROOT + path).session(session("ROLE_CUSTOMER")), 401, "AUTHENTICATION_REQUIRED");
     }
 
     @Test
     void missingAndWrongCsrfTokensHaveTheirOwnCodeEvenForAnonymousRequests() throws Exception {
-        assertError(post(ROOT + "/input"), 403, "CSRF_TOKEN_INVALID");
-        assertError(post(ROOT + "/input").session(session("ROLE_CUSTOMER")), 403, "CSRF_TOKEN_INVALID");
+        assertError(post(API_ROOT + "/input"), 403, "CSRF_TOKEN_INVALID");
+        assertError(post(API_ROOT + "/input").session(session("ROLE_CUSTOMER")), 403, "CSRF_TOKEN_INVALID");
         Cookie token = csrf();
-        assertError(post(ROOT + "/input").session(session("ROLE_CUSTOMER"))
+        assertError(post(API_ROOT + "/input").session(session("ROLE_CUSTOMER"))
                 .cookie(token).header("X-XSRF-TOKEN", PRIVATE_VALUE), 403, "CSRF_TOKEN_INVALID");
     }
 
     @Test
     void controlledBusinessErrorsDoNotInvalidateAnExistingSession() throws Exception {
         var session = session("ROLE_CUSTOMER");
-        assertError(get(ROOT + "/business").session(session), 409, "USERNAME_ALREADY_EXISTS");
-        assertError(get(ROOT + "/old-password").session(session), 400, "CURRENT_PASSWORD_INCORRECT");
-        assertError(get(ROOT + "/bad-credentials").session(session), 401, "INVALID_CREDENTIALS");
-        mvc.perform(get(ROOT + "/success").session(session)).andExpect(status().isOk());
+        assertError(get(API_ROOT + "/business").session(session), 409, "USERNAME_ALREADY_EXISTS");
+        assertError(get(API_ROOT + "/old-password").session(session), 400, "CURRENT_PASSWORD_INCORRECT");
+        assertError(get(API_ROOT + "/bad-credentials").session(session), 401, "INVALID_CREDENTIALS");
+        mvc.perform(get(API_ROOT + "/success").session(session)).andExpect(status().isOk());
     }
 
     @Test
@@ -243,37 +246,37 @@ class ResponseInfrastructureTests {
     @Test
     void queryDtoValidationHandlesMissingValuesRangeAndBindingFailures() throws Exception {
         for (String value : List.of("0", PRIVATE_VALUE)) {
-            var json = assertError(get(ROOT + "/query").param("page", value)
+            var json = assertError(get(API_ROOT + "/query").param("page", value)
                     .session(session("ROLE_CUSTOMER")), 400, "VALIDATION_FAILED");
             assertThat(json.get("errors").get(0).get("field").asText()).isEqualTo("page");
             assertThat(json.get("errors").get(0).get("message").asText())
                     .isEqualTo(value.equals("0") ? "页码不能小于 1" : "字段类型不正确");
         }
-        var missing = assertError(get(ROOT + "/query").session(session("ROLE_CUSTOMER")), 400, "VALIDATION_FAILED");
+        var missing = assertError(get(API_ROOT + "/query").session(session("ROLE_CUSTOMER")), 400, "VALIDATION_FAILED");
         assertThat(missing.get("errors").get(0).get("message").asText()).isEqualTo("请填写页码");
-        assertError(get(ROOT + "/header").session(session("ROLE_CUSTOMER")), 400, "INVALID_REQUEST");
-        assertError(get(ROOT + "/parameter").session(session("ROLE_CUSTOMER")), 400, "INVALID_REQUEST");
-        assertError(get(ROOT + "/parameter").param("page", PRIVATE_VALUE)
+        assertError(get(API_ROOT + "/header").session(session("ROLE_CUSTOMER")), 400, "INVALID_REQUEST");
+        assertError(get(API_ROOT + "/parameter").session(session("ROLE_CUSTOMER")), 400, "INVALID_REQUEST");
+        assertError(get(API_ROOT + "/parameter").param("page", PRIVATE_VALUE)
                 .session(session("ROLE_CUSTOMER")), 400, "INVALID_REQUEST");
-        mvc.perform(get(ROOT + "/query").param("page", "1").session(session("ROLE_CUSTOMER")))
+        mvc.perform(get(API_ROOT + "/query").param("page", "1").session(session("ROLE_CUSTOMER")))
                 .andExpect(status().isOk());
     }
 
     @Test
     void mvcErrorsKeepStatusAndRequiredHeaders() throws Exception {
-        assertError(get(ROOT + "/missing").session(session("ROLE_CUSTOMER")), 404, "RESOURCE_NOT_FOUND");
+        assertError(get(API_ROOT + "/missing").session(session("ROLE_CUSTOMER")), 404, "RESOURCE_NOT_FOUND");
         Cookie token = csrf();
-        mvc.perform(post(ROOT + "/success").session(session("ROLE_CUSTOMER"))
+        mvc.perform(post(API_ROOT + "/success").session(session("ROLE_CUSTOMER"))
                         .cookie(token).header("X-XSRF-TOKEN", token.getValue()))
                 .andExpect(status().isMethodNotAllowed()).andExpect(jsonPath("$.code").value("METHOD_NOT_ALLOWED"))
                 .andExpect(header().string("Allow", org.hamcrest.Matchers.containsString("GET")));
-        assertError(post(ROOT + "/input").session(session("ROLE_CUSTOMER"))
+        assertError(post(API_ROOT + "/input").session(session("ROLE_CUSTOMER"))
                 .cookie(token).header("X-XSRF-TOKEN", token.getValue()).contentType(MediaType.TEXT_PLAIN)
                 .content(PRIVATE_VALUE), 415, "UNSUPPORTED_MEDIA_TYPE");
-        assertError(get(ROOT + "/too-large").session(session("ROLE_CUSTOMER")), 413, "REQUEST_TOO_LARGE");
-        mvc.perform(get(ROOT + "/success").session(session("ROLE_CUSTOMER")).accept(MediaType.APPLICATION_XML))
+        assertError(get(API_ROOT + "/too-large").session(session("ROLE_CUSTOMER")), 413, "REQUEST_TOO_LARGE");
+        mvc.perform(get(API_ROOT + "/success").session(session("ROLE_CUSTOMER")).accept(MediaType.APPLICATION_XML))
                 .andExpect(status().isNotAcceptable()).andExpect(content().string(""));
-        mvc.perform(get(ROOT + "/framework-error").session(session("ROLE_CUSTOMER")))
+        mvc.perform(get(API_ROOT + "/framework-error").session(session("ROLE_CUSTOMER")))
                 .andExpect(status().is(422)).andExpect(jsonPath("$.status").value(422))
                 .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
                 .andExpect(jsonPath("$.code").doesNotExist())
@@ -282,15 +285,15 @@ class ResponseInfrastructureTests {
 
     @Test
     void headErrorsHaveNoBody() throws Exception {
-        mvc.perform(head(ROOT + "/admin").session(session("ROLE_CUSTOMER")))
+        mvc.perform(head(API_ROOT + "/admin").session(session("ROLE_CUSTOMER")))
                 .andExpect(status().isForbidden()).andExpect(content().string(""));
-        mvc.perform(head(ROOT + "/success"))
+        mvc.perform(head(API_ROOT + "/success"))
                 .andExpect(status().isUnauthorized()).andExpect(content().string(""));
     }
 
     @Test
     void securityRejectionsAlwaysUseJson() throws Exception {
-        mvc.perform(get(ROOT + "/success").accept(MediaType.TEXT_HTML))
+        mvc.perform(get(API_ROOT + "/success").accept(MediaType.TEXT_HTML))
                 .andExpect(status().isUnauthorized()).andExpect(content().contentType(MediaType.APPLICATION_JSON))
                 .andExpect(jsonPath("$.code").value("AUTHENTICATION_REQUIRED"));
     }
@@ -299,7 +302,7 @@ class ResponseInfrastructureTests {
     void internalFailuresAndDatabaseConstraintsNeverMasqueradeAsUserMistakes(CapturedOutput output) throws Exception {
         for (String path : List.of("/unexpected", "/unknown-constraint", "/return-validation", "/unconfigured-auth",
                 "/internal-constraint", "/database-failure", "/transaction-failure")) {
-            assertError(get(ROOT + path).session(session("ROLE_CUSTOMER")), 500, "INTERNAL_ERROR");
+            assertError(get(API_ROOT + path).session(session("ROLE_CUSTOMER")), 500, "INTERNAL_ERROR");
         }
         assertThat(output.getAll()).doesNotContain(PRIVATE_VALUE);
         assertThat(output.getAll()).contains("Request failed requestId=");
@@ -324,12 +327,12 @@ class ResponseInfrastructureTests {
 
     private MockHttpServletRequestBuilder jsonPost(String path, String body) throws Exception {
         var token = csrf();
-        return post(ROOT + path).session(session("ROLE_CUSTOMER")).cookie(token)
+        return post(API_ROOT + path).session(session("ROLE_CUSTOMER")).cookie(token)
                 .header("X-XSRF-TOKEN", token.getValue()).contentType(MediaType.APPLICATION_JSON).content(body);
     }
 
     private Cookie csrf() throws Exception {
-        return mvc.perform(get("/actuator/health")).andReturn().getResponse().getCookie("XSRF-TOKEN");
+        return mvc.perform(get("/api/actuator/health")).andReturn().getResponse().getCookie("XSRF-TOKEN");
     }
 
     private MockHttpSession session(String authority) {
@@ -353,6 +356,7 @@ class ResponseInfrastructureTests {
             @JsonSerialize(using = MoneySerializer.class) BigDecimal amount, LocalDateTime time) {}
     public record InternalInvariant(@Min(1) int internalCount) {}
 
+    @Hidden
     @RestController
     @RequiredArgsConstructor
     public static class ProbeController {

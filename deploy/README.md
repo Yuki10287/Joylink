@@ -1,6 +1,6 @@
 # Docker 开发与联调
 
-**版本：** 1.2 · **更新日期：** 2026-10-17
+**版本：** 1.3 · **更新日期：** 2026-10-17
 
 后端业务和邮件 HTTP API 已接入；顾客端主要流程及管理端订单、发货和游戏资料页面已接入现有 API。配置与后端验证入口见 [后端说明](../backend/README.md)。
 
@@ -43,11 +43,11 @@ docker compose ps
 
 访问 <http://localhost>。MySQL 映射到 `127.0.0.1:3307`；后端的业务 API 和健康检查共用内部 `8080`，不映射到宿主机。密码为空时 Compose 直接拒绝启动；实际 `.env` 已忽略，不进入构建上下文或 Git。
 
-接口文档页面：<http://localhost/swagger-ui/index.html>；OpenAPI JSON：<http://localhost/v3/api-docs>。
+接口文档页面：<http://localhost/api/swagger-ui/index.html>；OpenAPI JSON：<http://localhost/api/v3/api-docs>。
 
 构建后端时使用项目 Maven Wrapper / Java 17 执行 `clean verify`；前端使用 Node 24 执行 `npm ci` / `npm run build`。后端运行镜像只有 JRE 和探针所用 curl，并以普通用户运行。入口 Nginx 通过 Docker DNS 解析前后端服务，容器重建后无需手工修改 IP。
 
-数据库认证查询成功后才启动后端，前端静态服务和后端 `/actuator/health`（含数据库）通过后再启动入口 Nginx。服务设置 `restart: unless-stopped`；Docker 健康状态本身不会触发自动重启。正常停止给后端 30 秒退出时间，Spring Boot 最多等待 20 秒处理当前请求。
+数据库认证查询成功后才启动后端，前端静态服务和后端 `/api/actuator/health`（含数据库）通过后再启动入口 Nginx。服务设置 `restart: unless-stopped`；Docker 健康状态本身不会触发自动重启。正常停止给后端 30 秒退出时间，Spring Boot 最多等待 20 秒处理当前请求。
 
 ## 查看日志与检查服务
 
@@ -55,7 +55,7 @@ docker compose ps
 
 ```bash
 docker compose logs --tail=100 frontend backend mysql nginx
-docker compose exec backend curl --fail --silent http://127.0.0.1:8080/actuator/health
+docker compose exec backend curl --fail --silent http://127.0.0.1:8080/api/actuator/health
 ```
 
 日常数据库查询和联调数据导入使用 IDEA 的 Database 工具：开发库连接 `localhost:3306`，测试库连接 `localhost:3307`。数据库均为 `joylink`；容器应用账号为 `joylink_app`，密码使用对应环境 `.env` 的 `MYSQL_PASSWORD`。开发 Compose 首次初始化时自动导入目录、账号和地址演示数据；测试 Compose 按需手动导入目录数据。重复导入不会重置已有库存。账号和初始化步骤见[数据库脚本说明](mysql/README.md)。测试环境管理员仍需填写初始化配置，首次成功后清除三项配置并重建后端容器；已有管理员不会被重置，详见[后端账户与初始化说明](../backend/README.md#认证与账户)。
@@ -97,13 +97,13 @@ JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64 sh ./mvnw spring-boot:run
 | `application-local.example.yml` | 位于 `src/main/resources` 的本机配置模板；复制后的 `application-local.yml` 自动加载且不提交，两者均不打包。 |
 | `application-test.yml` | 隔离持久化的 Mock 测试仅排除数据源与 MyBatis-Plus 自动配置，保留安全自动配置；真实 MySQL 集成测试不启用此 Profile。 |
 
-本机私有文件只填写密码等私有值或需要覆盖的值；容器环境由 `deploy/test/docker-compose.yml` 向主配置的占位符注入具体值：数据库连接 `mysql:3306`，启用代理转发头处理。各运行环境统一使用 `/actuator/health` 检查应用及数据库，健康检查共用后端 `8080`，入口 Nginx 不转发管理端点。不需要额外的 Spring Profile。
+本机私有文件只填写密码等私有值或需要覆盖的值；容器环境由 `deploy/test/docker-compose.yml` 向主配置的占位符注入具体值：数据库连接 `mysql:3306`，启用代理转发头处理。各运行环境统一使用 `/api/actuator/health` 检查应用及数据库，健康检查共用后端 `8080`，入口 Nginx 不转发管理端点。不需要额外的 Spring Profile。
 
 邮件使用 `JOYLINK_MAIL_API_BASE` 和 `JOYLINK_MAIL_API_KEY`，仅在受保护的本机配置或 `deploy/test/.env` 中填写。模板保持空值，缺少配置不阻止启动；发货登记后会明确提示通知待核实。详见[邮件 API 接入说明](../docs/integrations/mail-api.md)。本地测试仅使用模拟 HTTP 服务，不调用真实平台的发送、查询或额度接口。
 
 运行环境统一使用北京时间。数据库连接可通过 `JOYLINK_DB_URL` 覆盖；本机开发和私有 Docker 网络默认不使用数据库 TLS，连接远程数据库时按其要求配置。
 
-主配置与测试配置不再排除 Spring Security 或 Actuator 的安全自动配置。基础安全链已提供 Session/CSRF、未登录拦截和内部 `/actuator/health` 探针访问；账户认证器、角色与归属校验、登录/退出和改密会话失效已接入。测试环境的 Cookie Secure 为 false，Swagger 和 OpenAPI 的代理路径保留，Actuator 保持内部访问。HTTPS 环境须启用 Secure Cookie。
+主配置与测试配置不再排除 Spring Security 或 Actuator 的安全自动配置。基础安全链已提供 Session/CSRF、未登录拦截和内部 `/api/actuator/health` 探针访问；账户认证器、角色与归属校验、登录/退出和改密会话失效已接入。测试环境的 Cookie Secure 为 false，Swagger 和 OpenAPI 的代理路径保留，Actuator 保持内部访问。HTTPS 环境须启用 Secure Cookie。
 
 ## 停止、重建与数据
 

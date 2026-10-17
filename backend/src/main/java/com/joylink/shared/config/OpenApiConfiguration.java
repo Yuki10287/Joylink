@@ -75,7 +75,6 @@ public class OpenApiConfiguration {
                 }
             }
             api.getPaths().forEach((path, item) -> {
-                if (!path.startsWith("/api/")) return;
                 item.readOperationsMap().forEach((method, operation) -> {
                     // 对外字符串 ID 的正数约束由 pattern 表达，不能携带 Long 的数值下界。
                     if (operation.getParameters() != null) {

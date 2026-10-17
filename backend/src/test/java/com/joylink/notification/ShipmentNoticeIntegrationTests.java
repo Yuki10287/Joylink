@@ -27,6 +27,7 @@ import com.joylink.order.enums.PaymentResult;
 import com.joylink.order.mapper.CheckoutConfirmationMapper;
 import com.joylink.order.mapper.RentalOrderMapper;
 import com.joylink.shared.audit.OperationLogService;
+import com.joylink.shared.config.MockMvcContextConfiguration;
 import com.joylink.shared.error.BusinessException;
 import com.joylink.shared.error.ErrorCode;
 import jakarta.servlet.http.Cookie;
@@ -48,6 +49,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.autoconfigure.web.servlet.MockMvcPrint;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.mock.web.MockHttpSession;
 import org.springframework.security.access.AccessDeniedException;
@@ -73,6 +75,7 @@ import org.springframework.transaction.support.TransactionTemplate;
         "spring.datasource.username=${JOYLINK_TEST_DB_USERNAME:root}", "spring.datasource.password=${JOYLINK_TEST_DB_PASSWORD:}"
 })
 @AutoConfigureMockMvc(print = MockMvcPrint.NONE)
+@Import(MockMvcContextConfiguration.class)
 @DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_CLASS)
 class ShipmentNoticeIntegrationTests {
     private static final LocalMailApiServer SERVER = new LocalMailApiServer();
@@ -378,14 +381,14 @@ class ShipmentNoticeIntegrationTests {
     }
 
     @Test void generatedOpenApiDescribesStringIdentifiersBeijingTimesAndAllMailOperations() throws Exception {
-        mvc.perform(get("/v3/api-docs")).andExpect(status().isOk())
+        mvc.perform(get("/api/v3/api-docs")).andExpect(status().isOk())
                 .andExpect(jsonPath("$.components.schemas.MailAttemptView.properties.id.type").value("string"))
                 .andExpect(jsonPath("$.components.schemas.MailAttemptView.properties.createdAt.format").value("local-date-time"))
                 .andExpect(jsonPath("$.components.schemas.MailAttemptView.properties.updatedAt.format").value("local-date-time"))
                 .andExpect(jsonPath("$.components.schemas.ShipmentNoticeView.properties.orderId.type").value("string"))
-                .andExpect(jsonPath("$.paths['/api/admin/orders/{orderId}/shipment-notice'].get").exists())
-                .andExpect(jsonPath("$.paths['/api/admin/orders/{orderId}/shipment-notice/attempts/{attemptId}/verification'].post").exists())
-                .andExpect(jsonPath("$.paths['/api/admin/orders/{orderId}/shipment-notice/attempts/{attemptId}/retry'].post").exists());
+                .andExpect(jsonPath("$.paths['/admin/orders/{orderId}/shipment-notice'].get").exists())
+                .andExpect(jsonPath("$.paths['/admin/orders/{orderId}/shipment-notice/attempts/{attemptId}/verification'].post").exists())
+                .andExpect(jsonPath("$.paths['/admin/orders/{orderId}/shipment-notice/attempts/{attemptId}/retry'].post").exists());
     }
 
     @Test void invalidResourceIdentifiersReturnNotFoundWithoutCallingMailApi() throws Exception {

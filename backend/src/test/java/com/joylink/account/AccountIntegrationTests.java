@@ -20,6 +20,7 @@ import com.joylink.account.mapper.AccountMapper;
 import com.joylink.account.security.AccountPrincipal;
 import com.joylink.account.security.AccountUserDetailsService;
 import com.joylink.account.service.AccountService;
+import com.joylink.shared.config.MockMvcContextConfiguration;
 import com.joylink.shared.error.BusinessException;
 import com.joylink.shared.error.ErrorCode;
 import jakarta.servlet.http.Cookie;
@@ -56,6 +57,7 @@ import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
+import io.swagger.v3.oas.annotations.Hidden;
 
 @EnabledIfEnvironmentVariable(named = "JOYLINK_PERSISTENCE_TEST_DB_URL",
         matches = "jdbc:mysql://127\\.0\\.0\\.1:[0-9]+/joylink_persistence_test")
@@ -69,7 +71,7 @@ import org.springframework.web.bind.annotation.RestController;
         "joylink.admin.email=admin@example.invalid"
 })
 @AutoConfigureMockMvc(print = MockMvcPrint.NONE)
-@Import(AccountIntegrationTests.RoleProbe.class)
+@Import({AccountIntegrationTests.RoleProbe.class, MockMvcContextConfiguration.class})
 class AccountIntegrationTests {
     private static final String PASSWORD = "Initial_Test9!";
     @Autowired MockMvc mvc;
@@ -413,9 +415,9 @@ class AccountIntegrationTests {
         assertThat(accounts.selectCount(Wrappers.<Account>lambdaQuery().eq(Account::getRole, AccountRole.ADMIN)))
                 .isEqualTo(1L);
         assertThat(account("bootstrap_admin").getPasswordHash()).isEqualTo(admin.getPasswordHash());
-        mvc.perform(get("/__account-test/admin").session(login("bootstrap_admin", "Bootstrap_Test9!")))
+        mvc.perform(get("/api/__account-test/admin").session(login("bootstrap_admin", "Bootstrap_Test9!")))
                 .andExpect(status().isOk());
-        mvc.perform(get("/__account-test/admin").session(login(register(), PASSWORD)))
+        mvc.perform(get("/api/__account-test/admin").session(login(register(), PASSWORD)))
                 .andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value("ACCESS_DENIED"));
     }
 
@@ -497,6 +499,7 @@ class AccountIntegrationTests {
         }
     }
 
+    @Hidden
     @RestController
     static class RoleProbe {
         @GetMapping("/__account-test/admin")

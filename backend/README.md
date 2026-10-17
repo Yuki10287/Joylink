@@ -1,6 +1,6 @@
 # JoyLink 后端
 
-**版本：** 1.4 · **更新日期：** 2026-10-17
+**版本：** 1.5 · **更新日期：** 2026-10-17
 
 后端已实现认证与账户、地址、目录与库存、租赁车与订单、发货通知、运营统计和操作记录查询。订单覆盖建单预占、模拟支付/退款、取消、发货、收货与整单归还；邮件接入使用 HTTP API，仅管理员核实和手动重试。顾客端主要流程及管理端订单、目录库存、分类、邮件历史、统计和日志页面已接入现有 API；后端验证不等于前后端完整验收。
 
@@ -10,8 +10,8 @@
 
 HTTP 接口文档由 Springdoc 根据 Controller、DTO、校验约束及必要的 OpenAPI 注解生成，不另行维护 Markdown 接口清单。后端启动后访问：
 
-- Swagger UI：`/swagger-ui/index.html`。
-- OpenAPI JSON：`/v3/api-docs`。
+- Swagger UI：`/api/swagger-ui/index.html`。
+- OpenAPI JSON：`/api/v3/api-docs`。
 
 仓库只保留从 Springdoc 导出的 [OpenAPI YAML](../docs/generated/openapi.yaml)，不另存 JSON 文件。接口变更随代码更新并重新导出；对框架不能推断的字段格式、权限或错误响应，补充必要注解并核对生成结果。
 
@@ -20,7 +20,7 @@ HTTP 接口文档由 Springdoc 根据 Controller、DTO、校验约束及必要�
 后端在本机 `8080` 启动后，从仓库根目录导出；此命令使用 Python 3 和 PyYAML，将 JSON 临时文件放在 `/tmp`，仓库仍只保留 YAML：
 
 ```bash
-curl --fail --silent --show-error http://localhost:8080/v3/api-docs -o /tmp/joylink-openapi.json && python3 - <<'PY'
+curl --fail --silent --show-error http://localhost:8080/api/v3/api-docs -o /tmp/joylink-openapi.json && python3 - <<'PY'
 import json
 from pathlib import Path
 import yaml
@@ -32,6 +32,8 @@ PY
 导出后核对 `info.version`、字段约束及 Git 差异；`servers` 应指向文档使用的入口，不能误留临时测试端口。生成文档的验证不证明库存事务、并发或真实邮件投递已经通过。
 
 ## 包与配置
+
+`application.yml` 通过 `server.servlet.context-path: /api` 统一后端路径前缀。
 
 根包为 `com.joylink`，保留 `account`、`catalog`、`order`、`notification`、`operations` 五个业务包和 `shared` 共用包。模块内按实际存在的同类文件归组，子包内部保持扁平：
 
@@ -68,7 +70,7 @@ DataSource、事务管理器、ObjectMapper、Bean Validation 等基础组件由
 
 ## 基本持久层
 
-游戏封面由目录模块管理：管理员上传 JPG/PNG，校验实际内容、大小和尺寸后重新编码，以随机文件名保存。`JOYLINK_COVER_DIRECTORY` 默认 `./runtime/covers`，需运行账号可写；读取路径 `/media/covers/` 公开访问。测试 Compose 使用独立持久化卷，由 Nginx 只读提供文件；上传与游戏保存分开，替换不删除旧文件。封面和简介在新增、修改游戏时均必填，演示封面随应用分发。开发数据库重新初始化及演示地址见[数据库说明](../deploy/mysql/README.md)。
+游戏封面由目录模块管理：管理员上传 JPG/PNG，校验实际内容、大小和尺寸后重新编码，以随机文件名保存。`JOYLINK_COVER_DIRECTORY` 默认 `./runtime/covers`，需运行账号可写；前端通过 `/media/covers/` 公开读取；Vite 转发至后端 `/api/media/covers/`。测试 Compose 使用独立持久化卷，由 Nginx 只读提供文件；上传与游戏保存分开，替换不删除旧文件。封面和简介在新增、修改游戏时均必填，演示封面随应用分发。开发数据库重新初始化及演示地址见[数据库说明](../deploy/mysql/README.md)。
 
 | 模块 | Entity / 对应 Mapper |
 | --- | --- |
@@ -110,7 +112,7 @@ Mapper 是模块内部的数据访问能力，不能替代业务 Service。地�
 
 HTTP 入口放在 `account.controller`，业务接口放在 `account.service`，实现类放在 `account.service.impl`；管理员初始化留在 `account` 根包。多个请求/响应类型归入 `dto`，身份、数据库用户查询与会话版本检查归入 `security`。
 
-- 健康检查 `/actuator/health` 可供容器内部探针访问；入口 Nginx 拒绝代理 Actuator。开发联调允许 GET OpenAPI/Swagger 路径；业务公开路径为获取 CSRF Cookie、注册、登录，以及 GET 分类、游戏列表和游戏详情，其他请求默认要求认证。
+- 健康检查 `/api/actuator/health` 可供容器内部探针访问；入口 Nginx 拒绝代理 Actuator。开发联调允许 GET OpenAPI/Swagger 路径；业务公开路径为获取 CSRF Cookie、注册、登录，以及 GET 分类、游戏列表和游戏详情，其他请求默认要求认证。
 - 不启用默认表单登录、HTTP Basic、默认退出接口或请求缓存。认证管理器使用 `DaoAuthenticationProvider`、数据库 `UserDetailsService` 与 BCrypt，不生成默认用户。
 - 使用原生 HttpSession 保存 Spring Security 上下文。JSON 登录入口完成认证后调用 `SessionAuthenticationStrategy`（更换 Session ID 并刷新 CSRF），再显式通过 `SecurityContextRepository` 保存身份；注册不自动登录，退出由框架 LogoutHandler 清理当前会话。
 - CSRF 始终启用。前端读取 `XSRF-TOKEN` Cookie，发送 `X-XSRF-TOKEN` 请求头；请求属性仍保留 XOR 处理，参考 [Spring Security 6.5 SPA CSRF](https://docs.spring.io/spring-security/reference/6.5/servlet/exploits/csrf.html#csrf-integration-javascript-spa)。CSRF Cookie 可由 JavaScript 读取，登录 Session Cookie 继续使用 HttpOnly，两者用途不同。

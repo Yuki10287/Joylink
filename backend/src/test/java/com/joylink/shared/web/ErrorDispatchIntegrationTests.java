@@ -69,7 +69,7 @@ class ErrorDispatchIntegrationTests {
     }
 
     private HttpRequest.Builder request(String path) {
-        return HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + "/__container-test" + path))
+        return HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + "/api/__container-test" + path))
                 .timeout(Duration.ofSeconds(5)).header("Accept", "application/json");
     }
 
@@ -80,7 +80,7 @@ class ErrorDispatchIntegrationTests {
             Filter filter = (req, res, chain) -> {
                 var request = (HttpServletRequest) req;
                 var response = (HttpServletResponse) res;
-                if (!request.getRequestURI().startsWith("/__container-test/")) {
+                if (!request.getRequestURI().startsWith("/api/__container-test/")) {
                     chain.doFilter(req, res);
                     return;
                 }

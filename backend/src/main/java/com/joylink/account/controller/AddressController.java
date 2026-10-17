@@ -32,7 +32,7 @@ import org.springframework.web.bind.annotation.RestController;
 @SecurityRequirement(name = "sessionCookie")
 @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "403", ref = "#/components/responses/Error403")
 @RestController
-@RequestMapping(value = "/api/account/addresses", produces = MediaType.APPLICATION_JSON_VALUE)
+@RequestMapping(value = "/account/addresses", produces = MediaType.APPLICATION_JSON_VALUE)
 @RequiredArgsConstructor
 public class AddressController {
     private final AddressService addresses;

@@ -36,7 +36,7 @@ import org.springframework.web.bind.annotation.RestController;
 @SecurityRequirement(name = "sessionCookie")
 @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "403", ref = "#/components/responses/Error403")
 @RestController
-@RequestMapping(value = "/api/admin/orders", produces = MediaType.APPLICATION_JSON_VALUE)
+@RequestMapping(value = "/admin/orders", produces = MediaType.APPLICATION_JSON_VALUE)
 @RequiredArgsConstructor
 public class AdminOrderController {
     private final OrderService orders;

@@ -29,6 +29,7 @@ import com.joylink.shared.audit.enums.EntityType;
 import com.joylink.shared.audit.enums.OperationAction;
 import com.joylink.shared.audit.enums.OperationResult;
 import com.joylink.shared.audit.enums.OperationSource;
+import com.joylink.shared.config.MockMvcContextConfiguration;
 import com.joylink.shared.error.BusinessException;
 import com.joylink.shared.error.ErrorCode;
 import jakarta.servlet.http.Cookie;
@@ -48,6 +49,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.autoconfigure.web.servlet.MockMvcPrint;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.mock.web.MockHttpSession;
@@ -70,6 +72,7 @@ import org.springframework.transaction.support.TransactionTemplate;
         "spring.datasource.password=${JOYLINK_TEST_DB_PASSWORD:}"
 })
 @AutoConfigureMockMvc(print = MockMvcPrint.NONE)
+@Import(MockMvcContextConfiguration.class)
 class AddressIntegrationTests {
     private static final String BASE = "/api/account/addresses";
     private static final String PASSWORD = "Address_Test9!";

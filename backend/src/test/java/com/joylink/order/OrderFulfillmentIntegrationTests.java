@@ -1,15 +1,16 @@
 package com.joylink.order;
 
 import com.joylink.notification.LocalMailApiServer;
+import org.springframework.context.annotation.Import;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.context.DynamicPropertyRegistry;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import static org.assertj.core.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.joylink.account.AccountRole;
 import com.joylink.account.entity.Account;
 import com.joylink.account.entity.Address;
@@ -28,6 +29,7 @@ import com.joylink.order.service.OrderService;
 import com.joylink.shared.audit.OperationLogEntry;
 import com.joylink.shared.audit.OperationLogService;
 import com.joylink.shared.audit.enums.*;
+import com.joylink.shared.config.MockMvcContextConfiguration;
 import com.joylink.shared.error.BusinessException;
 import com.joylink.shared.error.ErrorCode;
 import jakarta.servlet.http.Cookie;
@@ -63,6 +65,7 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
         "spring.datasource.username=${JOYLINK_TEST_DB_USERNAME:root}", "spring.datasource.password=${JOYLINK_TEST_DB_PASSWORD:}"
 })
 @AutoConfigureMockMvc(print = MockMvcPrint.NONE)
+@Import(MockMvcContextConfiguration.class)
 @DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_CLASS)
 class OrderFulfillmentIntegrationTests {
     private static final LocalMailApiServer mailApi =

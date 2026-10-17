@@ -33,7 +33,7 @@ public class CoverController {
     @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "201", description = "上传成功", useReturnTypeSchema = true)
     @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "403", ref = "#/components/responses/Error403")
     @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "413", ref = "#/components/responses/Error413")
-    @PostMapping(value = "/api/admin/game-covers", consumes = MediaType.MULTIPART_FORM_DATA_VALUE,
+    @PostMapping(value = "/admin/game-covers", consumes = MediaType.MULTIPART_FORM_DATA_VALUE,
             produces = MediaType.APPLICATION_JSON_VALUE)
     @ResponseStatus(HttpStatus.CREATED)
     public ApiResponse<CoverView> upload(@RequestPart MultipartFile file, HttpServletRequest request) throws IOException {
