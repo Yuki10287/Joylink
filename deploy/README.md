@@ -1,6 +1,6 @@
 # Docker 开发与联调
 
-**版本：** 1.6 · **更新日期：** 2026-10-17
+**版本：** 1.7 · **更新日期：** 2026-10-17
 
 本说明提供本机调试、完整容器联调、配置填写和数据维护步骤。需要 WSL 中的 Docker Engine 与 Docker Compose v2；本机开发另需 Java 17 和 Node.js 24。
 
@@ -32,6 +32,8 @@ docker compose ps
 ```
 
 `.env` 不提交 Git。管理员创建后清除初始化配置，后续启动保留原管理员。构建使用 Dockerfile 中的 Java、Maven 和 Node 环境，无需宿主机安装这些工具；首次构建需要下载镜像和依赖。
+
+Docker 构建只执行后端打包和前端类型检查、打包，不运行测试。测试按[后端说明](../backend/README.md#验证与启动)和[前端说明](../frontend/README.md#构建检查)单独执行。
 
 - 页面：<http://localhost>。
 - Swagger UI：<http://localhost/api/swagger-ui/index.html>。

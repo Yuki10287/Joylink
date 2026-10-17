@@ -1,21 +1,15 @@
-# syntax=docker/dockerfile:1
-FROM eclipse-temurin:17-jdk-jammy AS build
+FROM maven:3.9-eclipse-temurin-17 AS build
 WORKDIR /workspace
-COPY .mvn .mvn
-COPY mvnw pom.xml ./
+COPY pom.xml ./
 COPY src src
-RUN --mount=type=cache,target=/root/.m2 sh ./mvnw -B -ntp clean verify
+RUN mvn -B -ntp package -DskipTests
 
-FROM eclipse-temurin:17-jre-jammy AS runtime
+FROM eclipse-temurin:17-jre-jammy
 RUN apt-get update \
     && apt-get install -y --no-install-recommends curl \
-    && rm -rf /var/lib/apt/lists/* \
-    && groupadd --system joylink \
-    && useradd --system --gid joylink --home-dir /app joylink
+    && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
-RUN mkdir -p /app/runtime/covers && chown -R joylink:joylink /app/runtime
-COPY --from=build --chown=joylink:joylink /workspace/target/joylink-backend-0.0.1-SNAPSHOT.jar app.jar
-USER joylink
+COPY --from=build /workspace/target/*.jar app.jar
 ENV TZ=Asia/Shanghai
 EXPOSE 8080
 ENTRYPOINT ["java", "-jar", "app.jar"]
