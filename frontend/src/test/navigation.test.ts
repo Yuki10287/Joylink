@@ -1,7 +1,7 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, onTestFinished } from 'vitest'
 import { createPinia, disposePinia, setActivePinia, type Pinia } from 'pinia'
 import { mount, flushPromises, type VueWrapper } from '@vue/test-utils'
-import { createMemoryHistory } from 'vue-router'
+import { createMemoryHistory, createWebHistory } from 'vue-router'
 import { http } from '../api/http'
 import { createAppRouter } from '../router'
 import { useSessionStore } from '../stores/session'
@@ -29,7 +29,10 @@ afterEach(() => { wrapper?.unmount(); wrapper = undefined; disposePinia(pinia); 
 describe('独立布局、角色入口与顾客页面缓存', () => {
 
  it('访客可从首页进入卡带库，并通过导航和品牌返回首页', async () => {
-  const router = createAppRouter(pinia, createMemoryHistory())
+  window.history.replaceState(null, '', '/')
+  const history = createWebHistory()
+  onTestFinished(() => history.destroy())
+  const router = createAppRouter(pinia, history)
   await router.push('/')
   wrapper = mount(App, { global: { plugins: [pinia, router], stubs: { transition: false } } }); await flushPromises()
   expect(router.currentRoute.value.name).toBe(SiteView.HOME)
@@ -37,7 +40,7 @@ describe('独立布局、角色入口与顾客页面缓存', () => {
   expect(wrapper.get('.site-nav a[aria-current="page"]').text()).toBe('首页')
   expect(wrapper.find('.home-rental-process').exists()).toBe(true)
   expect(wrapper.find('.filter-form').exists()).toBe(false)
-  expect(wrapper.get('.showcase-game').attributes('href')).toBe('/catalog?game=' + game.id)
+  expect(wrapper.get('.showcase-game').attributes('href')).toBe('/catalog/' + game.id)
   await wrapper.get('.hero-cta').trigger('click'); await flushPromises()
   expect(router.currentRoute.value.name).toBe(SiteView.CATALOG)
   expect(wrapper.get('.site-nav a[aria-current="page"]').text()).toBe('卡带库')
@@ -46,12 +49,15 @@ describe('独立布局、角色入口与顾客页面缓存', () => {
   await wrapper.get('.site-nav a[href="/"]').trigger('click'); await flushPromises()
   expect(router.currentRoute.value.name).toBe(SiteView.HOME)
   await wrapper.get('.showcase-game').trigger('click'); await flushPromises()
-  expect(router.currentRoute.value.name).toBe(SiteView.CATALOG)
-  expect(router.currentRoute.value.query.game).toBe(game.id)
-  expect(document.body.textContent).toContain(game.description)
-  const closeButton = document.body.querySelector<HTMLButtonElement>('.el-dialog__headerbtn')!
-  closeButton.click(); await flushPromises()
-  await expect.poll(() => router.currentRoute.value.query.game).toBeUndefined()
+  expect(router.currentRoute.value.name).toBe(SiteView.GAME_DETAIL)
+  expect(router.currentRoute.value.params.gameId).toBe(game.id)
+  expect(wrapper.text()).toContain(game.description)
+  expect(document.querySelector('[role="dialog"]')).toBeNull()
+  await wrapper.get('.detail-back').trigger('click'); await flushPromises()
+  await expect.poll(() => router.currentRoute.value.name).toBe(SiteView.HOME)
+  await flushPromises()
+  expect(wrapper.find('.home-hero').exists()).toBe(true)
+  await wrapper.get('.hero-cta').trigger('click'); await flushPromises()
   expect((wrapper.get('input[type="search"]').element as HTMLInputElement).value).toBe('冒险')
   await wrapper.get('.site-logo').trigger('click'); await flushPromises()
   expect(router.currentRoute.value.name).toBe(SiteView.HOME)

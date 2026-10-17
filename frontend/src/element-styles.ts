@@ -1,8 +1,7 @@
-// 使用组件样式入口，同时加载遮罩、滚动条和弹层等依赖样式。
+// 使用组件样式入口，同时加载滚动条和下拉菜单等依赖样式。
 import 'element-plus/es/components/alert/style/css'
 import 'element-plus/es/components/button/style/css'
 import 'element-plus/es/components/checkbox/style/css'
-import 'element-plus/es/components/dialog/style/css'
 import 'element-plus/es/components/empty/style/css'
 import 'element-plus/es/components/form/style/css'
 import 'element-plus/es/components/form-item/style/css'

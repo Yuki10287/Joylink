@@ -72,5 +72,5 @@ export const useCartStore = defineStore('cart', () => {
   return cartAction.value === 'add:' + game.id ? '加入中…' : '加入租赁车'
  }
  watch(() => session.identity, () => { if (session.currentUser?.role === UserRole.CUSTOMER) void loadCart({ silent: true }) }, { immediate: true })
- return { cart, cartLoading, cartError, cartNotice, cartAction, cartItems, cartItemCount, loadCart, setRentalDays, addToCart, removeFromCart, isInCart, cartButtonLabel }
+ return { cart, cartLoading, cartError, cartNotice, cartAction, cartItems, cartItemCount, loadCart, clearCartMessages, setRentalDays, addToCart, removeFromCart, isInCart, cartButtonLabel }
 })

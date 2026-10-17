@@ -77,16 +77,20 @@ it('分类新增校验名称，编辑可停用，非空分类删除被拒绝时�
     return response(config, [category])
   }
   await render(AdminCategoriesView)
+  button('新增分类').focus()
   button('新增分类').click()
   await flushPromises()
+  expect(document.querySelector('[role="dialog"]')).toBeNull()
+  expect(document.activeElement?.textContent).toBe('新增分类')
   button('保存分类').click()
   await flushPromises()
   expect(writes).toHaveLength(0)
   button('取消').click()
   await flushPromises()
+  expect(document.activeElement).toBe(button('新增分类'))
   button('编辑分类').click()
   await flushPromises()
-  const checkbox = document.querySelector<HTMLInputElement>('.el-dialog input[type="checkbox"]')!
+  const checkbox = document.querySelector<HTMLInputElement>('.in-page-panel input[type="checkbox"]')!
   checkbox.click()
   button('保存分类').click()
   await flushPromises()
@@ -124,7 +128,7 @@ it('库存只提交新总量；并发占用导致拒绝时显示原因并保留�
   await render(AdminCatalogView)
   button('调整库存').click()
   await flushPromises()
-  const input = document.querySelector<HTMLInputElement>('.el-dialog input[role="spinbutton"]')!
+  const input = document.querySelector<HTMLInputElement>('.in-page-panel input[role="spinbutton"]')!
   input.value = '6'
   input.dispatchEvent(new Event('input', { bubbles: true }))
   input.dispatchEvent(new Event('change', { bubbles: true }))

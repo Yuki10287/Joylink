@@ -150,10 +150,12 @@ h3 {
 }
 .site-nav a:hover,
 .site-nav a[aria-current],
+.site-nav a.is-current,
 .account-link[aria-current] {
   color: var(--jl-primary-strong);
 }
-.site-nav a[aria-current]::after {
+.site-nav a[aria-current]::after,
+.site-nav a.is-current::after {
   content: '';
   position: absolute;
   height: 3px;
@@ -460,38 +462,6 @@ h3 {
   flex-wrap: wrap;
   gap: 6px;
 }
-.detail-body {
-  grid-template-columns: minmax(220px, 0.8fr) minmax(0, 1.2fr);
-  gap: 28px;
-}
-.detail-cover {
-  align-self: start;
-  aspect-ratio: 3 / 4;
-}
-.detail-description {
-  font-size: 15px;
-  white-space: pre-line;
-  overflow-wrap: anywhere;
-}
-.detail-list {
-  gap: 16px;
-}
-.detail-languages {
-  grid-column: 1 / -1;
-}
-.detail-languages dd {
-  font-weight: 500;
-}
-.detail-list dt {
-  font-size: 13px;
-}
-.detail-list dd {
-  font-size: 15px;
-  overflow: visible;
-  text-overflow: clip;
-  white-space: normal;
-  overflow-wrap: anywhere;
-}
 @media (max-width: 1100px) {
   .site-header-inner {
     gap: 24px;
@@ -602,13 +572,6 @@ h3 {
   }
   .address-actions {
     justify-content: flex-start;
-  }
-  .detail-body {
-    grid-template-columns: 1fr;
-  }
-  .detail-cover {
-    aspect-ratio: 16 / 10;
-    max-height: 240px;
   }
 }
 @media (prefers-reduced-motion: reduce) {

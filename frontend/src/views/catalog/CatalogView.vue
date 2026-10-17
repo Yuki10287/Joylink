@@ -3,7 +3,6 @@ import {
   ElAlert,
   ElButton,
   ElCheckbox,
-  ElDialog,
   ElEmpty,
   ElForm,
   ElFormItem,
@@ -13,7 +12,7 @@ import {
   ElSelect,
   ElSkeleton,
 } from 'element-plus'
-import { computed, onActivated, onDeactivated, onUnmounted, ref, watch, watchEffect } from 'vue'
+import { computed, onActivated, onDeactivated, onUnmounted, ref, watchEffect } from 'vue'
 import { storeToRefs } from 'pinia'
 import { useRoute, useRouter } from 'vue-router'
 import { useCatalog } from './useCatalog'
@@ -39,10 +38,6 @@ const {
   hasMore,
   hasLoaded,
   errorMessage,
-  detailOpen,
-  detailLoading,
-  detailError,
-  selectedGame,
   hasActiveFilters,
   emptyTitle,
   emptyDescription,
@@ -51,8 +46,6 @@ const {
   resetFilters,
   loadMore,
   loadGames,
-  openDetail,
-  closeDetail,
 } = useCatalog()
 const cartStore = useCartStore()
 const session = useSessionStore()
@@ -66,17 +59,6 @@ const loadMoreSentinel = ref<HTMLElement>()
 const searchInput = ref<InstanceType<typeof ElInput>>()
 const active = ref(false)
 const showBackTop = ref(false)
-watch([() => route.query.game, active], ([gameId, isActive]) => {
-  if (isActive && typeof gameId === 'string' && gameId) void openDetail(gameId)
-})
-function closeLinkedDetail() {
-  closeDetail()
-  if (active.value && route.query.game) {
-    const { game: _game, ...query } = route.query
-    void router.replace({ query })
-  }
-}
-
 function updateBackTop() { showBackTop.value = window.scrollY > 480 }
 function backToTop() {
   searchInput.value?.input?.focus({ preventScroll: true })
@@ -305,19 +287,19 @@ async function addToCart(game: Game) {
     >
     <div v-else-if="items.length" class="game-grid">
       <article v-for="game in items" :key="game.id" class="game-card">
-        <button
+        <RouterLink
           class="game-cover-button"
           :aria-label="`查看《${game.name}》详情`"
-          @click="openDetail(game)"
+          :to="{ name: SiteView.GAME_DETAIL, params: { gameId: game.id } }"
         >
           <GameCover :src="game.coverUrl" :name="game.name" />
           <span class="stock-label" :class="{ 'stock-empty': game.availableStock <= 0 }">
             {{ game.availableStock > 0 ? `可租 ${game.availableStock} 张` : '暂无库存' }}
           </span>
-        </button>
+        </RouterLink>
         <div class="game-content">
           <h3>
-            <button class="game-title-button" :title="game.name" @click="openDetail(game)">{{ game.name }}</button>
+            <RouterLink class="game-title-button" :title="game.name" :to="{ name: SiteView.GAME_DETAIL, params: { gameId: game.id } }">{{ game.name }}</RouterLink>
           </h3>
           <p class="game-facts">
             <span :title="formatLanguages(game.languages)">{{ cardLanguage(game.languages) }}</span>
@@ -384,76 +366,4 @@ async function addToCart(game: Game) {
   <button v-if="active && showBackTop" type="button" class="catalog-back-top" aria-label="回到顶部" title="回到顶部" @click="backToTop">
     <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 5h14M6 14l6-6 6 6M12 8v12" /></svg>
   </button>
-  <ElDialog
-    v-model="detailOpen"
-    title="卡带详情"
-    class="game-detail-dialog"
-    width="900px"
-    align-center
-    append-to-body
-    destroy-on-close
-    @close="closeLinkedDetail"
-  >
-    <ElSkeleton v-if="!selectedGame && detailLoading" :rows="4" animated aria-label="正在读取卡带详情" />
-    <ElAlert v-if="!selectedGame && detailError" :title="detailError" type="error" :closable="false" show-icon />
-    <div v-if="selectedGame" class="detail-body">
-      <GameCover class="detail-cover" :src="selectedGame.coverUrl" :name="selectedGame.name" />
-      <div>
-        <p class="category-label">
-          {{ selectedGame.categoryName || '未分类' }}
-        </p>
-        <h2>{{ selectedGame.name }}</h2>
-        <p class="detail-description">
-          {{ selectedGame.description || '暂无简介' }}
-        </p>
-        <ElSkeleton v-if="detailLoading" :rows="2" animated aria-label="正在读取最新详情" />
-        <ElAlert v-if="detailError" :title="detailError" type="error" :closable="false" show-icon />
-        <dl class="detail-list">
-          <div>
-            <dt>支持人数</dt>
-            <dd>{{ formatPlayers(selectedGame) }}</dd>
-          </div>
-          <div>
-            <dt>可租库存</dt>
-            <dd>{{ selectedGame.availableStock }}</dd>
-          </div>
-          <div class="detail-rent">
-            <dt>日租金</dt>
-            <dd>{{ formatMoney(selectedGame.dailyRent) }}</dd>
-          </div>
-          <div>
-            <dt>押金</dt>
-            <dd>{{ formatMoney(selectedGame.deposit) }}</dd>
-          </div>
-          <div class="detail-languages">
-            <dt>语言</dt>
-            <dd>{{ formatLanguages(selectedGame.languages) }}</dd>
-          </div>
-        </dl>
-        <ElButton
-          type="primary"
-          class="detail-cart-button"
-          :loading="cartAction === `add:${selectedGame.id}`"
-          :disabled="
-            isAdmin ||
-            isInCart(selectedGame) ||
-            Boolean(cartAction) ||
-            selectedGame.availableStock <= 0
-          "
-          @click="addToCart(selectedGame)"
-          >{{
-            selectedGame.availableStock <= 0 ? '暂无库存' : cartButtonLabel(selectedGame)
-          }}</ElButton
-        >
-        <ElAlert
-          v-if="cartError || cartNotice"
-          :title="cartError || cartNotice"
-          :type="cartError ? 'error' : 'success'"
-          :closable="false"
-          show-icon
-        />
-        <a v-if="isInCart(selectedGame)" class="inline-link" href="#/cart">前往租赁车 →</a>
-      </div>
-    </div>
-  </ElDialog>
 </template>

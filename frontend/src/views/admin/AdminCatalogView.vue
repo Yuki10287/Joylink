@@ -1,10 +1,10 @@
 <script setup lang="ts">
+import InPagePanel from '../../components/InPagePanel.vue'
 import { onMounted, reactive, ref } from 'vue'
 import {
   ElAlert,
   ElButton,
   ElCheckbox,
-  ElDialog,
   ElForm,
   ElFormItem,
   ElInput,
@@ -36,6 +36,7 @@ import { errorMessage } from '../../shared/errors'
 import { isCancelled } from '../../api/http'
 import { formatMoney } from '../../shared/format'
 
+const panelTrigger = ref<HTMLElement | null>(null)
 const items = ref<AdminGame[]>([]),
   categories = ref<Category[]>([])
 const page = ref(1),
@@ -44,7 +45,7 @@ const page = ref(1),
   loading = ref(false)
 const error = ref(''),
   notice = ref(''),
-  dialogOpen = ref(false),
+  editorOpen = ref(false),
   editingId = ref<Id | null>(null)
 const saving = ref(false),
   uploading = ref(false),
@@ -73,7 +74,7 @@ const totalStock = ref<number | null>(0)
 const scope = useSessionScope(() => {
   items.value = []
   categories.value = []
-  dialogOpen.value = false
+  editorOpen.value = false
   error.value = ''
   notice.value = ''
   Object.assign(draft, emptyForm())
@@ -144,6 +145,7 @@ async function load() {
   }
 }
 function edit(game?: AdminGame) {
+  panelTrigger.value = document.activeElement as HTMLElement | null
   editingId.value = game?.id ?? null
   Object.assign(
     draft,
@@ -151,7 +153,7 @@ function edit(game?: AdminGame) {
   )
   error.value = ''
   notice.value = ''
-  dialogOpen.value = true
+  editorOpen.value = true
 }
 async function upload(options: UploadRequestOptions) {
   if (uploading.value) return
@@ -192,7 +194,7 @@ async function save() {
     }
     await saveGame(editingId.value, input, request.signal)
     if (request.valid()) {
-      dialogOpen.value = false
+      editorOpen.value = false
       notice.value = '游戏资料已保存。'
       await load()
     }
@@ -208,6 +210,7 @@ function changePage(value: number) {
   void load()
 }
 function editStock(game: AdminGame) {
+  panelTrigger.value = document.activeElement as HTMLElement | null
   stockGame.value = game
   totalStock.value = game.totalStock
   stockError.value = ''
@@ -245,69 +248,64 @@ onMounted(load)
 
 <template>
   <section class="admin-panel admin-catalog">
-    <div class="section-heading">
-      <div>
-        <h2>目录与库存</h2>
+    <div v-show="!editorOpen && !stockOpen">
+      <div class="section-heading">
+        <div>
+          <h2>目录与库存</h2>
+        </div>
+        <ElButton type="primary" @click="edit()">新增游戏</ElButton>
       </div>
-      <ElButton type="primary" @click="edit()">新增游戏</ElButton>
-    </div>
-    <ElForm inline class="catalog-toolbar" @submit.prevent="changePage(1)"
-      ><ElFormItem><ElInput v-model="keyword" aria-label="游戏名称" placeholder="按游戏名称查询" clearable /></ElFormItem
-      ><ElButton native-type="submit" :loading="loading">查询</ElButton></ElForm
-    >
-    <ElAlert v-if="error && !dialogOpen" :title="error" type="error" :closable="false" show-icon />
-    <ElAlert v-if="notice" :title="notice" type="success" :closable="false" show-icon />
-    <p class="section-hint">编辑资料可设置上下架；总库存单独调整，游戏仅支持下架，不提供删除。</p>
-    <ElTable :data="items" row-key="id" :empty-text="loading ? '正在读取游戏…' : '没有符合条件的游戏'">
-      <ElTableColumn label="封面" width="110"
-        ><template #default="{ row }"
-          ><GameCover class="table-cover" :src="row.coverUrl" :name="row.name" /></template
-      ></ElTableColumn>
-      <ElTableColumn prop="name" label="游戏" min-width="180" /><ElTableColumn
-        prop="categoryName"
-        label="分类"
-        min-width="130"
+      <ElForm inline class="catalog-toolbar" @submit.prevent="changePage(1)"
+        ><ElFormItem><ElInput v-model="keyword" aria-label="游戏名称" placeholder="按游戏名称查询" clearable /></ElFormItem
+        ><ElButton native-type="submit" :loading="loading">查询</ElButton></ElForm
+      >
+      <ElAlert v-if="error && !editorOpen" :title="error" type="error" :closable="false" show-icon />
+      <ElAlert v-if="notice" :title="notice" type="success" :closable="false" show-icon />
+      <p class="section-hint">编辑资料可设置上下架；总库存单独调整，游戏仅支持下架，不提供删除。</p>
+      <ElTable :data="items" row-key="id" :empty-text="loading ? '正在读取游戏…' : '没有符合条件的游戏'">
+        <ElTableColumn label="封面" width="110"
+          ><template #default="{ row }"
+            ><GameCover class="table-cover" :src="row.coverUrl" :name="row.name" /></template
+        ></ElTableColumn>
+        <ElTableColumn prop="name" label="游戏" min-width="180" /><ElTableColumn
+          prop="categoryName"
+          label="分类"
+          min-width="130"
+        />
+        <ElTableColumn label="日租 / 押金" min-width="140"
+          ><template #default="{ row }"
+            >{{ formatMoney(row.dailyRent) }} / {{ formatMoney(row.deposit) }}</template
+          ></ElTableColumn
+        >
+        <ElTableColumn label="可租 / 占用 / 总量" width="155"
+          ><template #default="{ row }"
+            >{{ row.availableStock }} / {{ row.occupiedStock }} / {{ row.totalStock }}</template
+          ></ElTableColumn
+        >
+        <ElTableColumn label="状态" width="85"
+          ><template #default="{ row }"
+            ><ElTag :type="row.published ? 'success' : 'info'">{{
+              row.published ? '在架' : '下架'
+            }}</ElTag></template
+          ></ElTableColumn
+        >
+        <ElTableColumn label="操作" width="190" fixed="right"
+          ><template #default="{ row }"
+            ><ElButton text type="primary" @click="edit(row as AdminGame)">编辑资料</ElButton
+            ><ElButton text type="primary" @click="editStock(row as AdminGame)">调整库存</ElButton></template
+          ></ElTableColumn
+        >
+      </ElTable>
+      <ElPagination
+        :current-page="page"
+        :page-size="10"
+        :total="total"
+        layout="total, prev, pager, next"
+        @current-change="changePage"
       />
-      <ElTableColumn label="日租 / 押金" min-width="140"
-        ><template #default="{ row }"
-          >{{ formatMoney(row.dailyRent) }} / {{ formatMoney(row.deposit) }}</template
-        ></ElTableColumn
-      >
-      <ElTableColumn label="可租 / 占用 / 总量" width="155"
-        ><template #default="{ row }"
-          >{{ row.availableStock }} / {{ row.occupiedStock }} / {{ row.totalStock }}</template
-        ></ElTableColumn
-      >
-      <ElTableColumn label="状态" width="85"
-        ><template #default="{ row }"
-          ><ElTag :type="row.published ? 'success' : 'info'">{{
-            row.published ? '在架' : '下架'
-          }}</ElTag></template
-        ></ElTableColumn
-      >
-      <ElTableColumn label="操作" width="190" fixed="right"
-        ><template #default="{ row }"
-          ><ElButton text type="primary" @click="edit(row as AdminGame)">编辑资料</ElButton
-          ><ElButton text type="primary" @click="editStock(row as AdminGame)">调整库存</ElButton></template
-        ></ElTableColumn
-      >
-    </ElTable>
-    <ElPagination
-      :current-page="page"
-      :page-size="10"
-      :total="total"
-      layout="total, prev, pager, next"
-      @current-change="changePage"
-    />
-    <ElDialog
-      v-model="dialogOpen"
-      :title="editingId ? '编辑游戏资料' : '新增游戏'"
-      width="700px"
-      destroy-on-close
-      :close-on-click-modal="false"
-      :close-on-press-escape="!uploading && !saving"
-      :show-close="!uploading && !saving"
-    >
+    </div>
+    <InPagePanel :return-focus="panelTrigger" v-if="editorOpen" :title="editingId ? '编辑游戏资料' : '新增游戏'"
+      back-label="返回卡带列表" :busy="saving || uploading" @back="editorOpen = false">
       <ElForm
         ref="form"
         :model="draft"
@@ -368,22 +366,15 @@ onMounted(load)
         </div>
         <ElAlert v-if="error" :title="error" type="error" :closable="false" show-icon />
         <div class="editor-actions">
-          <ElButton :disabled="saving || uploading" @click="dialogOpen = false">取消</ElButton
+          <ElButton :disabled="saving || uploading" @click="editorOpen = false">取消</ElButton
           ><ElButton type="primary" native-type="submit" :loading="saving" :disabled="uploading"
             >保存游戏</ElButton
           >
         </div>
       </ElForm>
-    </ElDialog>
-    <ElDialog
-      v-model="stockOpen"
-      title="调整总库存"
-      width="460px"
-      destroy-on-close
-      :close-on-click-modal="false"
-      :show-close="!stockSaving"
-      :close-on-press-escape="!stockSaving"
-    >
+    </InPagePanel>
+    <InPagePanel :return-focus="panelTrigger" v-if="stockOpen" title="调整总库存"
+      back-label="返回卡带列表" :busy="stockSaving" @back="stockOpen = false">
       <ElForm v-if="stockGame" label-position="top" :disabled="stockSaving" @submit.prevent="saveStock">
         <p>{{ stockGame.name }}</p>
         <p>当前订单占用 {{ stockGame.occupiedStock }} 张；总库存不能低于占用量。</p>
@@ -400,7 +391,7 @@ onMounted(load)
           ><ElButton type="primary" native-type="submit" :loading="stockSaving">保存库存</ElButton>
         </div>
       </ElForm>
-    </ElDialog>
+    </InPagePanel>
   </section>
 </template>
 

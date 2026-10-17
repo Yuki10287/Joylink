@@ -14,7 +14,7 @@ const activeView = computed(
   () => Object.values(SiteView).find((view) => view === route.name) ?? SiteView.CATALOG,
 )
 const isAdmin = computed(() => currentUser.value?.role === UserRole.ADMIN)
-const isWorkspace = computed(() => activeView.value !== SiteView.HOME && activeView.value !== SiteView.CATALOG)
+const isWorkspace = computed(() => activeView.value !== SiteView.HOME && activeView.value !== SiteView.CATALOG && activeView.value !== SiteView.GAME_DETAIL)
 </script>
 
 <template>
@@ -31,7 +31,7 @@ const isWorkspace = computed(() => activeView.value !== SiteView.HOME && activeV
         </RouterLink>
         <nav class="site-nav" aria-label="顾客端导航">
           <RouterLink :to="{ name: SiteView.HOME }">首页</RouterLink>
-          <RouterLink :to="{ name: SiteView.CATALOG }">卡带库</RouterLink>
+          <RouterLink :to="{ name: SiteView.CATALOG }" :class="{ 'is-current': activeView === SiteView.GAME_DETAIL }">卡带库</RouterLink>
           <template v-if="!isAdmin">
             <RouterLink :to="{ name: SiteView.CART }"
               >租赁车<span v-if="cartItemCount" class="nav-count">{{

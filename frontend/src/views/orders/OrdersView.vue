@@ -4,7 +4,6 @@ import {
   ElAlert,
   ElButton,
   ElCheckbox,
-  ElDialog,
   ElEmpty,
   ElForm,
   ElFormItem,
@@ -27,6 +26,7 @@ import {
   paymentSecondsLeft,
   orderOverdueDays,
 } from '../../shared/format'
+import InPagePanel from '../../components/InPagePanel.vue'
 import OrderDetails from '../../components/OrderDetails.vue'
 import { useOrders } from './useOrders'
 const {
@@ -55,6 +55,7 @@ const {
   openReturn,
   returnCustomerOrder,
 } = useOrders()
+const panelTrigger = ref<HTMLElement | null>(null)
 const returnForm = ref<FormInstance>()
 const returnRules: FormRules = {
   tracking: [
@@ -74,8 +75,8 @@ async function submitReturn() {
 </script>
 <template>
   <ElAlert v-if="orderNotice" :title="orderNotice" type="info" :closable="false" show-icon />
-  <ElAlert v-if="ordersError" :title="ordersError" type="error" :closable="false" show-icon />
-  <section v-if="currentUser?.role === UserRole.CUSTOMER" class="orders-panel" aria-labelledby="orders-title">
+  <ElAlert v-if="ordersError && !returnOrder" :title="ordersError" type="error" :closable="false" show-icon />
+  <section v-if="currentUser?.role === UserRole.CUSTOMER" v-show="!returnOrder" class="orders-panel" aria-labelledby="orders-title">
     <div class="section-heading orders-heading">
       <div>
         <h2 id="orders-title">租赁记录</h2>
@@ -211,7 +212,7 @@ async function submitReturn() {
             v-if="order.status === OrderStatus.RENTING"
             type="primary"
             :disabled="actionBusy || orderDetailLoading !== null"
-            @click="openReturn(order)"
+            @click="panelTrigger = $event.currentTarget as HTMLElement; openReturn(order)"
             >提交整单归还</ElButton
           >
           <span v-if="order.status === OrderStatus.PENDING_PAYMENT" class="order-pay-hint"
@@ -244,20 +245,8 @@ async function submitReturn() {
       @current-change="(page) => loadOrders({ page })"
     />
   </section>
-  <ElDialog
-    :model-value="Boolean(returnOrder)"
-    title="提交整单归还"
-    width="min(520px, 92vw)"
-    destroy-on-close
-    :close-on-click-modal="!actionBusy"
-    :close-on-press-escape="!actionBusy"
-    :show-close="!actionBusy"
-    @update:model-value="
-      (value) => {
-        if (!value && !actionBusy) returnOrder = null
-      }
-    "
-  >
+  <InPagePanel :return-focus="panelTrigger" v-if="returnOrder" class="order-return-panel"
+    :title="`归还订单 #${returnOrder.id}`" back-label="取消归还" :busy="actionBusy" @back="returnOrder = null">
     <p>请寄出本订单的全部卡带后填写归还单号。提交后等待管理员收齐确认；归还单号提交成功后不能修改。</p>
     <ElAlert v-if="ordersError" :title="ordersError" type="error" :closable="false" show-icon />
     <ElForm
@@ -278,7 +267,7 @@ async function submitReturn() {
       /></ElFormItem>
       <ElButton type="primary" native-type="submit" :loading="actionBusy">确认提交归还</ElButton>
     </ElForm>
-  </ElDialog>
+  </InPagePanel>
 </template>
 <style scoped>
 .orders-toolbar .el-select {

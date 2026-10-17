@@ -324,10 +324,7 @@ it.each(['.game-cover-button', '.game-title-button'])('精简列表通过 %s 打
   }
   const router = createAppRouter(pinia, createMemoryHistory())
   await router.push('/catalog')
-  wrapper = mount(
-    defineComponent({ setup: () => () => h(KeepAlive, null, { default: () => h(CatalogView) }) }),
-    { attachTo: document.body, global: { plugins: [pinia, router] } },
-  )
+  wrapper = mount(App, { attachTo: document.body, global: { plugins: [pinia, router] } })
   await flushPromises()
   const card = wrapper.get('.game-card')
   expect(card.text()).toContain(game.name)
@@ -339,12 +336,14 @@ it.each(['.game-cover-button', '.game-title-button'])('精简列表通过 %s 打
   await card.get(entry).trigger('click')
   await flushPromises()
   expect(paths).toContain('/api/games/' + game.id)
-  const detail = document.querySelector('.game-detail-dialog')!
+  const detail = document.querySelector('.game-detail-page')!
+  expect(router.currentRoute.value.path).toBe('/catalog/' + game.id)
+  expect(document.querySelector('[role="dialog"]')).toBeNull()
   expect(detail.textContent).toContain(latestGame.description)
-  expect(detail.textContent).toContain('支持人数')
+  expect(detail.textContent).toContain('同机游玩')
   expect(detail.textContent).toContain('1–4 人')
-  expect(detail.textContent).toContain('可租库存5')
-  expect(detail.textContent).toContain('押金¥100.00')
+  expect(detail.textContent).toContain('可租 5 张')
+  expect(detail.querySelector('.detail-deposit')?.textContent).toBe('¥100.00')
   expect(detail.textContent).toContain('简体中文')
 })
 
@@ -458,6 +457,8 @@ it('整单归还校验单号，成功后保留首次单号与逾期天数并等�
   await mountOrders()
   button('提交整单归还').click()
   await flushPromises()
+  expect(document.querySelector('[role="dialog"]')).toBeNull()
+  expect(wrapper!.get('.order-return-panel').text()).toContain('归还订单 #101')
   button('确认提交归还').click()
   await flushPromises()
   expect(writes).toHaveLength(0)

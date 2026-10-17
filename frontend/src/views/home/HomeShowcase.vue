@@ -108,7 +108,7 @@ async function openCoverInfo() {
 function confirmSelection() {
   if (!ready.value) return
   if (showInfo.value || (menuArea.value === 'actions' && selectedAction.value === 2)) {
-    void router.push({ name: SiteView.CATALOG, query: { game: selectedGame.value!.id } })
+    void router.push({ name: SiteView.GAME_DETAIL, params: { gameId: selectedGame.value!.id } })
   } else if (menuArea.value === 'actions' && selectedAction.value === 0) backToMenu()
   else void openCoverInfo()
 }
@@ -188,7 +188,7 @@ function onKeydown(event: KeyboardEvent) {
                 <span class="screen-action-icon info-action-icon"><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2" /><path d="M9 8h6M9 12h6M9 16h4" /></svg></span>
                 <span class="screen-action-label">卡带资料</span>
               </button>
-              <RouterLink class="screen-action showcase-game" data-menu-action="2" :class="{ 'is-current': !showInfo && menuArea === 'actions' && selectedAction === 2 }" :to="{ name: SiteView.CATALOG, query: { game: selectedGame.id } }" :aria-label="`查看《${selectedGame.name}》详情`" title="租赁详情" @focus="focusAction(2)">
+              <RouterLink class="screen-action showcase-game" data-menu-action="2" :class="{ 'is-current': !showInfo && menuArea === 'actions' && selectedAction === 2 }" :to="{ name: SiteView.GAME_DETAIL, params: { gameId: selectedGame.id } }" :aria-label="`查看《${selectedGame.name}》详情`" title="租赁详情" @focus="focusAction(2)">
                 <span class="screen-action-icon rental-action-icon"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 7h14l1 14H4L5 7Z" /><path d="M8 8V6a4 4 0 0 1 8 0v2" /></svg></span>
                 <span class="screen-action-label">租赁详情</span>
               </RouterLink>

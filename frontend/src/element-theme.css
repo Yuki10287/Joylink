@@ -132,24 +132,6 @@
 .el-empty__description p {
   color: var(--jl-muted);
 }
-.el-dialog {
-  --el-dialog-bg-color: var(--jl-surface);
-  border-radius: 16px;
-  padding: 24px;
-  max-width: calc(100vw - 32px);
-}
-.el-dialog__title {
-  font-size: 20px;
-}
-.el-dialog .detail-body {
-  padding: 0;
-}
-.el-dialog .detail-cover {
-  border-radius: 12px;
-}
-.el-dialog .detail-cart-button {
-  margin-top: 20px;
-}
 .auth-form.el-form,
 .address-form.el-form {
   gap: 0 20px;
@@ -270,12 +252,6 @@
 @media (max-width: 640px) {
   .filter-form .search-field {
     flex-basis: 100%;
-  }
-  .el-dialog {
-    padding: 18px;
-  }
-  .el-dialog .detail-body {
-    grid-template-columns: 1fr;
   }
   .el-pagination {
     --el-pagination-button-width: 32px;

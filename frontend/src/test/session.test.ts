@@ -10,8 +10,7 @@ import { useSessionStore } from '../stores/session'
 import { useCartStore } from '../stores/cart'
 import { useAddresses } from '../views/account/useAddresses'
 import { useOrders } from '../views/orders/useOrders'
-import { useCatalog } from '../views/catalog/useCatalog'
-import { address, cart, customer, game, order, page, deferred, response } from './fixtures'
+import { address, cart, customer, order, page, deferred, response } from './fixtures'
 import { orderStatusLabels, emailStatusLabels, roleLabels, OrderStatus, MailAttemptState, UserRole } from '../domain/enums'
 let pinia: Pinia
 let wrapper: VueWrapper | undefined
@@ -143,27 +142,4 @@ it('serializes payment and receipt operations across different orders', async ()
  receipt.resolve(response(receiptConfig, { ...shipped, status: OrderStatus.RENTING }))
  await receiving
  expect(model.receiptAction.value).toBeNull()
-})
-
-it('keeps the new detail loading while a cancelled previous request settles', async () => {
- let model: ReturnType<typeof useCatalog> | undefined
- wrapper = mount(defineComponent({ setup() { model = useCatalog(); return () => h('div') } }))
- if (!model) throw new Error('catalog model did not mount')
- const first = deferred<AxiosResponse>(), second = deferred<AxiosResponse>()
- const requests: InternalAxiosRequestConfig[] = []
- http.defaults.adapter = config => { requests.push(config); return requests.length === 1 ? first.promise : second.promise }
- const firstRead = model.openDetail(game)
- await flushPromises()
- const secondGame = { ...game, id: '2', name: '第二款' }
- const secondRead = model.openDetail(secondGame)
- await flushPromises()
- const firstConfig = requests[0], secondConfig = requests[1]
- if (!firstConfig || !secondConfig) throw new Error('both detail requests must start')
- expect(firstConfig.signal?.aborted).toBe(true)
- first.resolve(response(firstConfig, game)); await firstRead
- expect(model.detailLoading.value).toBe(true)
- expect(model.selectedGame.value?.id).toBe('2')
- second.resolve(response(secondConfig, secondGame)); await secondRead
- expect(model.detailLoading.value).toBe(false)
- expect(model.selectedGame.value?.name).toBe('第二款')
 })

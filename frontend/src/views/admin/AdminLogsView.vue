@@ -1,11 +1,11 @@
 <script setup lang="ts">
+import InPagePanel from '../../components/InPagePanel.vue'
 import { onMounted, reactive, ref } from 'vue'
 import {
   ElAlert,
   ElButton,
   ElDescriptions,
   ElDescriptionsItem,
-  ElDialog,
   ElForm,
   ElFormItem,
   ElInput,
@@ -42,13 +42,14 @@ import { errorMessage } from '../../shared/errors'
 import { isCancelled } from '../../api/http'
 import { formatOrderDate as date, formatMoney } from '../../shared/format'
 
+const panelTrigger = ref<HTMLElement | null>(null)
 const items = ref<OperationLog[]>([]),
   page = ref(1),
   total = ref(0)
 const busy = ref(false),
   error = ref(''),
   selected = ref<OperationLog | null>(null),
-  dialogOpen = ref(false)
+  detailOpen = ref(false)
 const form = ref<FormInstance>()
 const filters = reactive<OperationLogQuery>({ action: '', entityType: '', entityId: '', result: '' })
 let appliedFilters: OperationLogQuery = {}
@@ -59,7 +60,7 @@ const scope = useSessionScope(() => {
   items.value = []
   total.value = 0
   selected.value = null
-  dialogOpen.value = false
+  detailOpen.value = false
   busy.value = false
   error.value = ''
 })
@@ -96,8 +97,9 @@ function resetFilters() {
   void load(1)
 }
 function showDetail(row: OperationLog) {
+  panelTrigger.value = document.activeElement as HTMLElement | null
   selected.value = row
-  dialogOpen.value = true
+  detailOpen.value = true
 }
 const detailLabels: Record<string, string> = {
   name: '名称',
@@ -151,108 +153,110 @@ onMounted(() => load())
 </script>
 <template>
   <section class="admin-panel admin-logs" :aria-busy="busy">
-    <div class="section-heading">
-      <div>
-        <h2>操作日志</h2>
+    <div v-show="!detailOpen">
+      <div class="section-heading">
+        <div>
+          <h2>操作日志</h2>
+        </div>
       </div>
+      <p class="section-hint">按记录编号从新到旧显示。日志用于核对状态、库存、支付退款和邮件操作，仅可查看。</p>
+      <ElForm
+        ref="form"
+        :model="filters"
+        :rules="rules"
+        inline
+        :disabled="busy"
+        class="admin-filters"
+        @submit.prevent="search"
+      >
+        <ElFormItem label="操作"
+          ><ElSelect v-model="filters.action" clearable :empty-values="[null, undefined]" aria-label="操作类型"
+            ><ElOption label="全部操作" value="" /><ElOption
+              v-for="(label, value) in operationActionLabels"
+              :key="value"
+              :value="value"
+              :label="label" /></ElSelect
+        ></ElFormItem>
+        <ElFormItem label="对象"
+          ><ElSelect
+            v-model="filters.entityType"
+            clearable
+            :empty-values="[null, undefined]"
+            aria-label="对象类型"
+            ><ElOption label="全部对象" value="" /><ElOption
+              v-for="(label, value) in entityTypeLabels"
+              :key="value"
+              :value="value"
+              :label="label" /></ElSelect
+        ></ElFormItem>
+        <ElFormItem label="对象编号" prop="entityId"
+          ><ElInput
+            v-model.trim="filters.entityId"
+            placeholder="输入对象编号"
+            inputmode="numeric"
+            clearable
+            class="entity-id-input"
+        /></ElFormItem>
+        <ElFormItem label="结果"
+          ><ElSelect v-model="filters.result" clearable :empty-values="[null, undefined]" aria-label="操作结果"
+            ><ElOption label="全部结果" value="" /><ElOption
+              v-for="(label, value) in operationResultLabels"
+              :key="value"
+              :value="value"
+              :label="label" /></ElSelect
+        ></ElFormItem>
+        <ElFormItem
+          ><ElButton type="primary" native-type="submit" :loading="busy">查询日志</ElButton
+          ><ElButton @click="resetFilters">重置</ElButton></ElFormItem
+        >
+      </ElForm>
+      <ElAlert v-if="error" :title="error" type="error" :closable="false" show-icon />
+      <ElTable :data="items" row-key="id" :empty-text="busy ? '正在读取日志…' : '没有符合条件的操作记录'">
+        <ElTableColumn label="操作 / 编号" min-width="155"
+          ><template #default="{ row }"
+            >{{ operationActionLabels[row.action as keyof typeof operationActionLabels] }}
+            <div class="table-meta">{{ row.id }}</div></template
+          ></ElTableColumn
+        >
+        <ElTableColumn label="对象" min-width="150"
+          ><template #default="{ row }"
+            >{{ entityTypeLabels[row.entityType as keyof typeof entityTypeLabels] }} ·
+            {{ row.entityId ?? '—' }}</template
+          ></ElTableColumn
+        >
+        <ElTableColumn label="操作者" min-width="145"
+          ><template #default="{ row }"
+            >{{ actorKindLabels[row.actorKind as keyof typeof actorKindLabels]
+            }}<template v-if="row.actorId"> · {{ row.actorId }}</template></template
+          ></ElTableColumn
+        >
+        <ElTableColumn label="结果" width="95"
+          ><template #default="{ row }"
+            ><ElTag :type="row.result === OperationResult.SUCCESS ? 'success' : 'danger'">{{
+              operationResultLabels[row.result as OperationResult]
+            }}</ElTag></template
+          ></ElTableColumn
+        >
+        <ElTableColumn label="发生时间" min-width="180"
+          ><template #default="{ row }">{{ date(row.occurredAt) }}</template></ElTableColumn
+        >
+        <ElTableColumn label="详情" width="100" fixed="right"
+          ><template #default="{ row }"
+            ><ElButton text type="primary" @click="showDetail(row as OperationLog)">查看详情</ElButton></template
+          ></ElTableColumn
+        >
+      </ElTable>
+      <ElPagination
+        :current-page="page"
+        :page-size="10"
+        :total="total"
+        :disabled="busy"
+        :pager-count="5"
+        layout="total, prev, pager, next"
+        @current-change="load"
+      />
     </div>
-    <p class="section-hint">按记录编号从新到旧显示。日志用于核对状态、库存、支付退款和邮件操作，仅可查看。</p>
-    <ElForm
-      ref="form"
-      :model="filters"
-      :rules="rules"
-      inline
-      :disabled="busy"
-      class="admin-filters"
-      @submit.prevent="search"
-    >
-      <ElFormItem label="操作"
-        ><ElSelect v-model="filters.action" clearable :empty-values="[null, undefined]" aria-label="操作类型"
-          ><ElOption label="全部操作" value="" /><ElOption
-            v-for="(label, value) in operationActionLabels"
-            :key="value"
-            :value="value"
-            :label="label" /></ElSelect
-      ></ElFormItem>
-      <ElFormItem label="对象"
-        ><ElSelect
-          v-model="filters.entityType"
-          clearable
-          :empty-values="[null, undefined]"
-          aria-label="对象类型"
-          ><ElOption label="全部对象" value="" /><ElOption
-            v-for="(label, value) in entityTypeLabels"
-            :key="value"
-            :value="value"
-            :label="label" /></ElSelect
-      ></ElFormItem>
-      <ElFormItem label="对象编号" prop="entityId"
-        ><ElInput
-          v-model.trim="filters.entityId"
-          placeholder="输入对象编号"
-          inputmode="numeric"
-          clearable
-          class="entity-id-input"
-      /></ElFormItem>
-      <ElFormItem label="结果"
-        ><ElSelect v-model="filters.result" clearable :empty-values="[null, undefined]" aria-label="操作结果"
-          ><ElOption label="全部结果" value="" /><ElOption
-            v-for="(label, value) in operationResultLabels"
-            :key="value"
-            :value="value"
-            :label="label" /></ElSelect
-      ></ElFormItem>
-      <ElFormItem
-        ><ElButton type="primary" native-type="submit" :loading="busy">查询日志</ElButton
-        ><ElButton @click="resetFilters">重置</ElButton></ElFormItem
-      >
-    </ElForm>
-    <ElAlert v-if="error" :title="error" type="error" :closable="false" show-icon />
-    <ElTable :data="items" row-key="id" :empty-text="busy ? '正在读取日志…' : '没有符合条件的操作记录'">
-      <ElTableColumn label="操作 / 编号" min-width="155"
-        ><template #default="{ row }"
-          >{{ operationActionLabels[row.action as keyof typeof operationActionLabels] }}
-          <div class="table-meta">{{ row.id }}</div></template
-        ></ElTableColumn
-      >
-      <ElTableColumn label="对象" min-width="150"
-        ><template #default="{ row }"
-          >{{ entityTypeLabels[row.entityType as keyof typeof entityTypeLabels] }} ·
-          {{ row.entityId ?? '—' }}</template
-        ></ElTableColumn
-      >
-      <ElTableColumn label="操作者" min-width="145"
-        ><template #default="{ row }"
-          >{{ actorKindLabels[row.actorKind as keyof typeof actorKindLabels]
-          }}<template v-if="row.actorId"> · {{ row.actorId }}</template></template
-        ></ElTableColumn
-      >
-      <ElTableColumn label="结果" width="95"
-        ><template #default="{ row }"
-          ><ElTag :type="row.result === OperationResult.SUCCESS ? 'success' : 'danger'">{{
-            operationResultLabels[row.result as OperationResult]
-          }}</ElTag></template
-        ></ElTableColumn
-      >
-      <ElTableColumn label="发生时间" min-width="180"
-        ><template #default="{ row }">{{ date(row.occurredAt) }}</template></ElTableColumn
-      >
-      <ElTableColumn label="详情" width="100" fixed="right"
-        ><template #default="{ row }"
-          ><ElButton text type="primary" @click="showDetail(row as OperationLog)">查看详情</ElButton></template
-        ></ElTableColumn
-      >
-    </ElTable>
-    <ElPagination
-      :current-page="page"
-      :page-size="10"
-      :total="total"
-      :disabled="busy"
-      :pager-count="5"
-      layout="total, prev, pager, next"
-      @current-change="load"
-    />
-    <ElDialog v-model="dialogOpen" title="操作记录详情" width="680px" destroy-on-close>
+    <InPagePanel :return-focus="panelTrigger" v-if="detailOpen" title="操作记录详情" back-label="返回操作记录" @back="detailOpen = false">
       <ElDescriptions v-if="selected" :column="1" border class="log-facts">
         <ElDescriptionsItem label="记录编号">{{ selected.id }}</ElDescriptionsItem>
         <ElDescriptionsItem label="操作">{{ operationActionLabels[selected.action] }}</ElDescriptionsItem>
@@ -273,7 +277,7 @@ onMounted(() => load())
           >{{ detailValue(key, value) }}</ElDescriptionsItem
         >
       </ElDescriptions>
-    </ElDialog>
+    </InPagePanel>
   </section>
 </template>
 <style scoped>

@@ -1,5 +1,5 @@
 import { computed, onActivated, onDeactivated, onUnmounted, reactive, ref } from 'vue'
-import { fetchGames, fetchGameById, fetchCategories } from '../../api/catalog'
+import { fetchGames, fetchCategories } from '../../api/catalog'
 import { errorInfo } from '../../shared/errors'
 import type { Category, Game } from '../../domain/types'
 import { CatalogPlayerRange, CatalogSort } from '../../domain/enums'
@@ -26,10 +26,7 @@ export function useCatalog() {
  const loadingMore = ref(false), loadMoreError = ref(''), hasMore = ref(false)
  const hasLoaded = ref(false)
  let needsReload = true
- const detailOpen = ref(false), detailLoading = ref(false), detailError = ref('')
- const selectedGame = ref<Game | null>(null)
  let listController: AbortController | undefined
- let detailController: AbortController | undefined
  let latestListRequest = 0
  let filterTimer: ReturnType<typeof setTimeout> | undefined
  const hasActiveFilters = ref(false)
@@ -142,37 +139,8 @@ function loadMore() {
   return loadPage(true)
 }
 
-async function openDetail(game: Game | string) {
-  detailController?.abort()
-  const request = new AbortController()
-  detailController = request
-  detailOpen.value = true
-  detailLoading.value = true
-  detailError.value = ''
-  selectedGame.value = typeof game === 'string' ? null : game
-
-  try {
-    const result = await fetchGameById(typeof game === 'string' ? game : game.id, request.signal)
-    if (!request.signal.aborted && detailController === request) selectedGame.value = result
-  } catch (cause) {
-    const error = errorInfo(cause)
-    if (error.name !== 'AbortError' && detailController === request) {
-      detailError.value = error.message || '暂时无法读取卡带详情。'
-    }
-  } finally {
-    if (detailOpen.value && detailController === request) {
-      detailLoading.value = false
-    }
-  }
-}
-
-function closeDetail() {
-  detailOpen.value = false
-  detailController?.abort()
-  detailController = undefined
-}
  onActivated(() => { if (needsReload) void loadGames(); void loadCategories() })
- onDeactivated(() => { cancelListRequest(); loading.value = false; loadingMore.value = false; closeDetail() })
- onUnmounted(() => { cancelListRequest(); categoriesController?.abort(); closeDetail() })
- return { categories, categoriesLoading, categoriesError, loadCategories, filters, sort, items, total, page, loading, loadingMore, loadMoreError, hasMore, hasLoaded, errorMessage, detailOpen, detailLoading, detailError, selectedGame, hasActiveFilters, emptyTitle, emptyDescription, applyFilters, queueFilters, resetFilters, loadMore, loadGames, openDetail, closeDetail }
+ onDeactivated(() => { cancelListRequest(); loading.value = false; loadingMore.value = false })
+ onUnmounted(() => { cancelListRequest(); categoriesController?.abort() })
+ return { categories, categoriesLoading, categoriesError, loadCategories, filters, sort, items, total, page, loading, loadingMore, loadMoreError, hasMore, hasLoaded, errorMessage, hasActiveFilters, emptyTitle, emptyDescription, applyFilters, queueFilters, resetFilters, loadMore, loadGames }
 }

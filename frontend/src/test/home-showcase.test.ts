@@ -98,7 +98,7 @@ it('手柄选卡同步价格库存和详情入口，键盘切换后焦点跟随�
   await view.get('.key-right').trigger('click')
   expect(view.get('.screen-cover.is-selected').attributes('aria-label')).toContain(second.name)
   expect(view.get('.screen-footer').text()).toContain('暂无库存')
-  expect(view.get('.showcase-game').attributes('href')).toBe('/catalog?game=2')
+  expect(view.get('.showcase-game').attributes('href')).toBe('/catalog/2')
   const selected = view.get('.screen-cover.is-selected')
   ;(selected.element as HTMLElement).focus()
   await selected.trigger('keydown', { key: 'ArrowLeft' })
@@ -121,7 +121,7 @@ it.each([game, second])('点击《$name》封面一次就打开带封面的屏�
   expect(view.get('.screen-info h2').text()).toBe(selectedGame.name)
   expect(view.getComponent(GameCover).props()).toMatchObject({ name: selectedGame.name, src: selectedGame.coverUrl })
   expect(document.activeElement).toBe(view.get('.screen-info').element)
-  expect(view.get('.showcase-game').attributes('href')).toBe(`/catalog?game=${selectedGame.id}`)
+  expect(view.get('.showcase-game').attributes('href')).toBe(`/catalog/${selectedGame.id}`)
   await view.get('.key-b').trigger('click')
   expect(view.get('.showcase-caption').text()).toBe(selectedGame.name)
 })
@@ -132,12 +132,12 @@ it('展示链接打开所选卡带最新详情，访客加入仍能进入登录�
   catalogGames = [game, { ...second, availableStock: 4, description: '服务端更新后的简介' }]
   await view.get('.showcase-game').trigger('click')
   await flushPromises()
-  expect(router.currentRoute.value.query.game).toBe(second.id)
+  expect(router.currentRoute.value.params.gameId).toBe(second.id)
   expect(document.body.textContent).toContain('服务端更新后的简介')
   document.body.querySelector<HTMLButtonElement>('.detail-cart-button')!.click()
   await flushPromises()
   expect(router.currentRoute.value.name).toBe(SiteView.LOGIN)
-  expect(router.currentRoute.value.query.redirect).toBe('/catalog?game=2')
+  expect(router.currentRoute.value.query.redirect).toBe('/catalog/2')
 })
 
 it('菜单滚轮按方向选卡并限制连续切换，资料滚动和缩放手势不选卡', async () => {
@@ -214,8 +214,8 @@ it('手柄和键盘能选择全部功能入口，A 确认所选入口，B 返回
   await view.get('.key-down').trigger('click')
   await view.get('.console-device').trigger('keydown', { key: 'a' })
   await flushPromises()
-  expect(router.currentRoute.value.query.game).toBe(game.id)
-  expect(router.currentRoute.value.name).toBe(SiteView.CATALOG)
+  expect(router.currentRoute.value.params.gameId).toBe(game.id)
+  expect(router.currentRoute.value.name).toBe(SiteView.GAME_DETAIL)
 })
 
 it('左右摇杆点按不执行操作，键盘加减号打开资料和返回菜单', async () => {
@@ -233,16 +233,17 @@ it('左右摇杆点按不执行操作，键盘加减号打开资料和返回菜�
   expect(view.find('.screen-menu').exists()).toBe(true)
 })
 
-it('直接打开已下架或不存在的卡带时显示错误，仍可关闭详情', async () => {
+it('直接打开已下架或不存在的卡带时显示错误，仍可返回目录', async () => {
   const adapter = http.defaults.adapter as AxiosAdapter
   http.defaults.adapter = config => config.url === '/api/games/missing'
     ? rejectResponse(config, 404, { code: ErrorCode.RESOURCE_NOT_FOUND, message: '卡带不存在或已下架' })
     : adapter(config)
-  await start('/catalog?game=missing')
+  const view = await start('/catalog/missing')
   expect(document.body.textContent).toContain('卡带不存在或已下架')
-  document.body.querySelector<HTMLButtonElement>('.el-dialog__headerbtn')!.click()
+  expect(document.querySelector('[role="dialog"]')).toBeNull()
+  await view.get('.detail-back').trigger('click')
   await flushPromises()
-  await expect.poll(() => router.currentRoute.value.query.game).toBeUndefined()
+  await expect.poll(() => router.currentRoute.value.params.gameId).toBeUndefined()
 })
 
 it('没有上架卡带时保留机器和目录入口，禁用所有手柄按键', async () => {

@@ -32,7 +32,7 @@ export function createAppRouter(pinia: Pinia, history: RouterHistory = createWeb
       ...adminRoutes,
       { path: '/:pathMatch(.*)*', redirect: '/catalog' },
     ],
-    scrollBehavior: () => ({ top: 0 }),
+    scrollBehavior: (_to, _from, savedPosition) => savedPosition ?? { top: 0 },
   })
   router.beforeEach(async (to) => {
     const session = useSessionStore(pinia)
