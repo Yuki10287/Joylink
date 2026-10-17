@@ -142,17 +142,17 @@ function loadMore() {
   return loadPage(true)
 }
 
-async function openDetail(game: Game) {
+async function openDetail(game: Game | string) {
   detailController?.abort()
   const request = new AbortController()
   detailController = request
   detailOpen.value = true
   detailLoading.value = true
   detailError.value = ''
-  selectedGame.value = game
+  selectedGame.value = typeof game === 'string' ? null : game
 
   try {
-    const result = await fetchGameById(game.id, request.signal)
+    const result = await fetchGameById(typeof game === 'string' ? game : game.id, request.signal)
     if (!request.signal.aborted && detailController === request) selectedGame.value = result
   } catch (cause) {
     const error = errorInfo(cause)

@@ -13,7 +13,7 @@ import {
   ElSelect,
   ElSkeleton,
 } from 'element-plus'
-import { computed, onActivated, onDeactivated, onUnmounted, ref, watchEffect } from 'vue'
+import { computed, onActivated, onDeactivated, onUnmounted, ref, watch, watchEffect } from 'vue'
 import { storeToRefs } from 'pinia'
 import { useRoute, useRouter } from 'vue-router'
 import { useCatalog } from './useCatalog'
@@ -66,6 +66,16 @@ const loadMoreSentinel = ref<HTMLElement>()
 const searchInput = ref<InstanceType<typeof ElInput>>()
 const active = ref(false)
 const showBackTop = ref(false)
+watch([() => route.query.game, active], ([gameId, isActive]) => {
+  if (isActive && typeof gameId === 'string' && gameId) void openDetail(gameId)
+})
+function closeLinkedDetail() {
+  closeDetail()
+  if (active.value && route.query.game) {
+    const { game: _game, ...query } = route.query
+    void router.replace({ query })
+  }
+}
 
 function updateBackTop() { showBackTop.value = window.scrollY > 480 }
 function backToTop() {
@@ -136,7 +146,6 @@ function cardLanguage(languages: string[]) {
 async function addToCart(game: Game) {
   await session.ensureLoaded()
   if (!session.currentUser) {
-    closeDetail()
     await router.push({ name: SiteView.LOGIN, query: { redirect: route.fullPath } })
     return
   }
@@ -383,8 +392,10 @@ async function addToCart(game: Game) {
     align-center
     append-to-body
     destroy-on-close
-    @close="closeDetail"
+    @close="closeLinkedDetail"
   >
+    <ElSkeleton v-if="!selectedGame && detailLoading" :rows="4" animated aria-label="正在读取卡带详情" />
+    <ElAlert v-if="!selectedGame && detailError" :title="detailError" type="error" :closable="false" show-icon />
     <div v-if="selectedGame" class="detail-body">
       <GameCover class="detail-cover" :src="selectedGame.coverUrl" :name="selectedGame.name" />
       <div>
