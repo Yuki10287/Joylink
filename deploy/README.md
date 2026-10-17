@@ -1,6 +1,6 @@
 # Docker 开发与联调
 
-**版本：** 1.1 · **更新日期：** 2026-10-17
+**版本：** 1.2 · **更新日期：** 2026-10-17
 
 后端业务和邮件 HTTP API 已接入；顾客端主要流程及管理端订单、发货和游戏资料页面已接入现有 API。配置与后端验证入口见 [后端说明](../backend/README.md)。
 
@@ -93,7 +93,7 @@ JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64 sh ./mvnw spring-boot:run
 
 | 文件 | 用途 |
 | --- | --- |
-| `application.yml` | 统一声明数据库、Session、代理、健康检查、MyBatis-Plus 和邮件 API 配置，以及环境变量占位符和默认值。 |
+| `application.yml` | 数据库、Cookie、代理、MyBatis-Plus 和邮件 API 等运行配置。 |
 | `application-local.example.yml` | 位于 `src/main/resources` 的本机配置模板；复制后的 `application-local.yml` 自动加载且不提交，两者均不打包。 |
 | `application-test.yml` | 隔离持久化的 Mock 测试仅排除数据源与 MyBatis-Plus 自动配置，保留安全自动配置；真实 MySQL 集成测试不启用此 Profile。 |
 

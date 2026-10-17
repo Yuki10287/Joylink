@@ -1,7 +1,7 @@
 name: joylink-test
 services:
   mysql:
-    image: mysql:8.4
+    image: mysql:8.0
     restart: unless-stopped
     environment:
       MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?请在 .env 中填写 MYSQL_ROOT_PASSWORD}
@@ -42,7 +42,7 @@ services:
       - game-covers:/app/runtime/covers
     environment:
       TZ: Asia/Shanghai
-      JOYLINK_DB_URL: jdbc:mysql://mysql:3306/joylink?connectionTimeZone=Asia/Shanghai&useAffectedRows=false&sslMode=DISABLED&allowPublicKeyRetrieval=true
+      JOYLINK_DB_URL: jdbc:mysql://mysql:3306/joylink?connectionTimeZone=Asia/Shanghai&sslMode=DISABLED&allowPublicKeyRetrieval=true
       JOYLINK_DB_USERNAME: joylink_app
       JOYLINK_DB_PASSWORD: ${MYSQL_PASSWORD:?请在 .env 中填写 MYSQL_PASSWORD}
       JOYLINK_ADMIN_USERNAME: ${JOYLINK_ADMIN_USERNAME:-}

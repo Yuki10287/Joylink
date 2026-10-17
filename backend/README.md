@@ -1,6 +1,6 @@
 # JoyLink 后端
 
-**版本：** 1.2 · **更新日期：** 2026-10-17
+**版本：** 1.4 · **更新日期：** 2026-10-17
 
 后端已实现认证与账户、地址、目录与库存、租赁车与订单、发货通知、运营统计和操作记录查询。订单覆盖建单预占、模拟支付/退款、取消、发货、收货与整单归还；邮件接入使用 HTTP API，仅管理员核实和手动重试。顾客端主要流程及管理端订单、目录库存、分类、邮件历史、统计和日志页面已接入现有 API；后端验证不等于前后端完整验收。
 
@@ -45,7 +45,7 @@ PY
 | 位置 | 已提供的配置 / Bean |
 | --- | --- |
 | `JoyLinkBackendApplication` | Spring Boot 入口、组件扫描和类型化配置属性扫描。 |
-| `shared.config.MybatisPlusConfiguration` | MySQL 分页拦截器；普通自增主键与下划线映射在 YAML 中配置。 |
+| `shared.config.MybatisPlusConfiguration` | MySQL 分页拦截器。 |
 | `shared.config.JsonConfiguration` | 定制 Boot 的 ObjectMapper：拒绝数字枚举及小数转整数时静默截断；保留 Boot 的 Java Time 支持。 |
 | `shared.config.SecurityConfiguration` | BCrypt、认证管理器、安全链、Session 安全上下文仓库、认证成功时的会话策略，以及适配 SPA 的 CSRF Cookie/Header 处理。 |
 | `shared.config.WebConfiguration` | 在安全链之前为普通请求注册请求关联过滤器。 |
@@ -57,12 +57,12 @@ DataSource、事务管理器、ObjectMapper、Bean Validation 等基础组件由
 
 ## 配置来源与数据边界
 
-- `src/main/resources/application.yml`：数据库、Cookie、代理、健康检查、MyBatis-Plus 和邮件 API 配置。
+- `src/main/resources/application.yml`：数据库、Cookie、代理、MyBatis-Plus 和邮件 API 等运行配置。
 - `application-local.example.yml`：复制为同目录 `application-local.yml` 填写本机私有值；通过 classpath 导入。真实文件不提交，私有文件及模板均排除在 JAR 和 Docker 构建上下文之外。
 - `src/test/resources/application-test.yml`：仅供隔离持久化的 Mock 测试，排除 DataSource/MyBatis-Plus 自动配置，保留完整安全过滤链。真实 MySQL 配置测试不使用此 Profile。
 - [Compose 配置](../deploy/README.md)：开发 MySQL 对外 `3306`；完整环境内部连接 `mysql:3306`，宿主机测试数据库端口为 `3307`。环境配置不另建 Spring Profile。
 
-Hikari 默认隔离级别为 `READ COMMITTED`；统计用例须显式开启 `REPEATABLE READ` 只读事务。JDBC 使用 `useAffectedRows=false` 的匹配行语义。应用不执行初始化 SQL；`deploy/mysql/schema.sql` 已按目标 12 表编写，仅供新空库初始化，不迁移已有旧模型。初始化边界见[数据库说明](../deploy/mysql/README.md)。
+业务事务使用 `READ COMMITTED`；统计用例使用 `REPEATABLE READ` 只读事务。应用不执行初始化 SQL；`deploy/mysql/schema.sql` 仅供 12 表模型的空库初始化。初始化边界见[数据库说明](../deploy/mysql/README.md)。
 
 数据库使用 `JOYLINK_DB_URL/USERNAME/PASSWORD`，也可通过标准 `SPRING_DATASOURCE_*` 外部属性覆盖。
 
@@ -161,7 +161,7 @@ bash backend/test-mysql.sh
 # 本地依赖已缓存时可追加 -o
 ```
 
-上面的命令从仓库根目录执行。脚本创建随机本机端口、tmpfs 存储的一次性 MySQL 8.4 容器，仅替换正式 SQL 的数据库名后初始化测试库；重复加载目录 fixture 并核对其不重置库存，然后执行 `mvn -B -ntp clean verify`。普通测试关闭订单扫描，专门的调度测试单独启用并在结束后关闭上下文。Surefire 清空本机配置导入，将邮件地址与密钥默认设为本地测试值；HTTP 用例用动态 loopback 端口覆盖，禁止为测试填写真实平台配置。退出时删除该临时容器，不触碰现有数据卷。
+上面的命令从仓库根目录执行。脚本创建随机本机端口、tmpfs 存储的一次性 MySQL 8.0 容器，仅替换正式 SQL 的数据库名后初始化测试库；重复加载目录 fixture 并核对其不重置库存，然后执行 `mvn -B -ntp clean verify`。普通测试关闭订单扫描，专门的调度测试单独启用并在结束后关闭上下文。Surefire 清空本机配置导入，将邮件地址与密钥默认设为本地测试值；HTTP 用例用动态 loopback 端口覆盖，禁止为测试填写真实平台配置。退出时删除该临时容器，不触碰现有数据卷。
 
 真实连接配置测试使用 `JOYLINK_TEST_DB_URL=jdbc:mysql://127.0.0.1:<端口>/joylink_config_test`；持久层及业务测试使用 `JOYLINK_PERSISTENCE_TEST_DB_URL=jdbc:mysql://127.0.0.1:<端口>/joylink_persistence_test`。全量库存一致性测试另用 `JOYLINK_CONSISTENCY_TEST_DB_URL` 指向 `joylink_inventory_consistency_test`，避免持久层夹具干扰。三者共享 `JOYLINK_TEST_DB_USERNAME/PASSWORD`，覆盖连接隔离、数据库与应用时间一致性、12 表映射、联合主键、UUID/JSON/枚举、DECIMAL/微秒时间、分页、外键、唯一键和 CHECK。业务测试还验证认证、地址归属、日志同事务、目录权限、订单快照、幂等、库存并发、支付/取消/发货竞争、收货与逾期边界、归还退款及自动任务；另外验证邮件本地 HTTP 契约、发货与通知原子性、原标识核实、手动重试并发、统计快照及日志只读权限；真实提交和回滚仅使用一次性测试库。
 

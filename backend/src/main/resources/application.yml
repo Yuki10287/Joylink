@@ -11,10 +11,9 @@ spring:
       max-file-size: 5MB
       max-request-size: 6MB
   datasource:
-    url: ${JOYLINK_DB_URL:jdbc:mysql://localhost:3306/joylink?connectionTimeZone=Asia/Shanghai&useAffectedRows=false&sslMode=DISABLED&allowPublicKeyRetrieval=true}
+    url: ${JOYLINK_DB_URL:jdbc:mysql://localhost:3306/joylink?connectionTimeZone=Asia/Shanghai&sslMode=DISABLED&allowPublicKeyRetrieval=true}
     username: ${JOYLINK_DB_USERNAME:joylink_app}
     password: ${JOYLINK_DB_PASSWORD}
-    driver-class-name: com.mysql.cj.jdbc.Driver
     hikari:
       transaction-isolation: TRANSACTION_READ_COMMITTED
   sql:
@@ -31,13 +30,10 @@ joylink:
     read-timeout: 10s
 
 server:
-  port: ${SERVER_PORT:8080}
-  shutdown: graceful
   # 本机直连不处理转发头；Compose 在 Nginx 后启用 framework。
   forward-headers-strategy: ${JOYLINK_FORWARD_HEADERS_STRATEGY:none}
   servlet:
     session:
-      timeout: 30m
       cookie:
         http-only: true
         same-site: lax
@@ -45,21 +41,12 @@ server:
 
 management:
   endpoints:
-    web:
-      exposure:
-        include: health
     jmx:
       exposure:
         exclude: "*"
-  endpoint:
-    health:
-      show-details: never
 
 mybatis-plus:
   type-handlers-package: com.joylink.shared
-  mapper-locations: classpath*:mapper/**/*.xml
   global-config:
     db-config:
       id-type: auto
-  configuration:
-    map-underscore-to-camel-case: true

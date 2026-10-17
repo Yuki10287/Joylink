@@ -5,7 +5,6 @@ import { defineConfig } from 'vite'
 export default defineConfig({
   plugins: [vue()],
   server: {
-    port: 5173,
     proxy: {
       '/media/covers': {
         target: process.env.VITE_BACKEND_URL || 'http://localhost:8080',

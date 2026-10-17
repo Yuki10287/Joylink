@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# 在一次性 MySQL 8.4 中验证正式初始化 SQL、fixture 和全部后端测试，不读取私有数据库配置。
+# 在一次性 MySQL 8.0 中验证正式初始化 SQL、fixture 和全部后端测试，不读取私有数据库配置。
 set -euo pipefail
 task_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 test_container_id=
@@ -14,7 +14,7 @@ test_password="$(openssl rand -hex 24)"
 test_container_id="$(docker run --rm -d --label joylink.test=persistence \
     --tmpfs /var/lib/mysql:rw,size=512m -p 127.0.0.1::3306 \
     -e TZ=Asia/Shanghai -e MYSQL_ROOT_PASSWORD="$test_password" -e MYSQL_DATABASE=joylink_config_test \
-    mysql:8.4 --default-time-zone=+08:00)"
+    mysql:8.0 --default-time-zone=+08:00)"
 mysql_test() {
     docker exec -i "$test_container_id" sh -c \
         'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" mysql --protocol=TCP --host=127.0.0.1 --user=root --default-character-set=utf8mb4 "$@"' sh "$@"

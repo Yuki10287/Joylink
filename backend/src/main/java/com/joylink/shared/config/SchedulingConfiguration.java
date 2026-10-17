@@ -14,7 +14,6 @@ public class SchedulingConfiguration {
         scheduler.setThreadNamePrefix("joylink-order-");
         scheduler.setPoolSize(2);
         scheduler.setRemoveOnCancelPolicy(true);
-        scheduler.setContinueExistingPeriodicTasksAfterShutdownPolicy(false);
         scheduler.setExecuteExistingDelayedTasksAfterShutdownPolicy(false);
         // 使用 Spring 的协调停机：关闭时拒绝新任务，先等待正在执行的任务结束。
         // 不启用 waitForTasksToCompleteOnShutdown，避免推迟拒绝新任务的时点。
