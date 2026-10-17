@@ -258,25 +258,19 @@ onMounted(load)
         ><ElButton native-type="submit" :loading="loading">查询</ElButton></ElForm
       >
       <ElAlert v-if="error && !editorOpen" :title="error" type="error" :closable="false" show-icon />
-      <p class="section-hint">编辑资料可设置上下架；总库存单独调整，游戏仅支持下架，不提供删除。</p>
       <ElTable :data="items" row-key="id" :empty-text="loading ? '正在读取游戏…' : '没有符合条件的游戏'">
-        <ElTableColumn label="封面" width="110"
+        <ElTableColumn label="游戏" min-width="250"
           ><template #default="{ row }"
-            ><GameCover class="table-cover" :src="row.coverUrl" :name="row.name" /></template
+            ><div class="catalog-game-cell"><GameCover class="table-cover" :src="row.coverUrl" :name="row.name" /><div><strong>{{ row.name }}</strong><span>{{ row.categoryName }}</span></div></div></template
         ></ElTableColumn>
-        <ElTableColumn prop="name" label="游戏" min-width="180" /><ElTableColumn
-          prop="categoryName"
-          label="分类"
-          min-width="130"
-        />
         <ElTableColumn label="日租 / 押金" min-width="140"
           ><template #default="{ row }"
-            >{{ formatMoney(row.dailyRent) }} / {{ formatMoney(row.deposit) }}</template
+            >{{ formatMoney(row.dailyRent) }} / 天<div class="table-meta">押金 {{ formatMoney(row.deposit) }}</div></template
           ></ElTableColumn
         >
-        <ElTableColumn label="可租 / 占用 / 总量" width="155"
+        <ElTableColumn label="库存" min-width="155"
           ><template #default="{ row }"
-            >{{ row.availableStock }} / {{ row.occupiedStock }} / {{ row.totalStock }}</template
+            ><strong :class="{ 'stock-unavailable': row.availableStock === 0 }">可租 {{ row.availableStock }} 张</strong><div class="table-meta">占用 {{ row.occupiedStock }} / 总量 {{ row.totalStock }}</div></template
           ></ElTableColumn
         >
         <ElTableColumn label="状态" width="85"
@@ -311,6 +305,7 @@ onMounted(load)
         :disabled="saving"
         @submit.prevent="save"
       >
+        <div class="game-form-grid">
         <ElFormItem label="游戏名称" prop="name"><ElInput v-model="draft.name" /></ElFormItem>
         <ElFormItem label="分类" prop="categoryId"
           ><ElSelect v-model="draft.categoryId" filterable
@@ -320,6 +315,7 @@ onMounted(load)
               :value="category.id"
               :label="category.name + (category.enabled ? '' : '（已停用）')" /></ElSelect
         ></ElFormItem>
+        </div>
         <ElFormItem label="游戏封面" prop="coverUrl"
           ><div class="cover-editor">
             <GameCover class="editor-cover" :src="draft.coverUrl" :name="draft.name" /><ElUpload
@@ -337,13 +333,13 @@ onMounted(load)
         <ElFormItem label="游戏简介" prop="description"
           ><ElInput v-model="draft.description" type="textarea" :rows="4" maxlength="2000" show-word-limit
         /></ElFormItem>
-        <div class="game-form-grid">
-          <ElFormItem label="支持语言" prop="languages"
+        <ElFormItem label="支持语言" prop="languages"
             ><ElSelect v-model="draft.languages" multiple filterable allow-create default-first-option
               ><ElOption label="简体中文" value="zh-CN" /><ElOption label="英语" value="en-US" /><ElOption
                 label="日语"
                 value="ja-JP" /></ElSelect
           ></ElFormItem>
+        <div class="game-form-grid">
           <ElFormItem label="最少同机人数" prop="minPlayers">
             <ElInputNumber v-model="draft.minPlayers" :min="1" :max="2147483647" :precision="0" />
           </ElFormItem>
@@ -361,6 +357,7 @@ onMounted(load)
           /></ElFormItem>
           <ElFormItem><ElCheckbox v-model="draft.published">上架游戏</ElCheckbox></ElFormItem>
         </div>
+        <p class="section-hint">下架后停止新租赁，已有订单继续履约；总库存通过“调整库存”单独设置</p>
         <ElAlert v-if="error" :title="error" type="error" :closable="false" show-icon />
         <div class="editor-actions">
           <ElButton :disabled="saving || uploading" @click="editorOpen = false">取消</ElButton
@@ -394,10 +391,18 @@ onMounted(load)
 
 <style scoped>
 .table-cover {
-  width: 80px;
-  height: 64px;
+  width: 72px;
+  height: 48px;
   min-height: 0;
+  flex: none;
+  border-radius: 6px;
 }
+.catalog-game-cell { display: flex; align-items: center; gap: 16px; }
+.catalog-game-cell strong { display: block; font-weight: 600; line-height: 1.6; }
+.catalog-game-cell span { display: block; color: var(--jl-muted); font-size: 13px; margin-top: 4px; }
+.stock-unavailable { color: var(--el-color-danger); }
+.catalog-toolbar :deep(.el-input) { width: min(360px, 100%); }
+.catalog-toolbar :deep(.el-form-item:first-child) { flex: 0 1 360px; }
 .cover-editor {
   display: flex;
   gap: 20px;
@@ -405,8 +410,8 @@ onMounted(load)
   align-items: center;
 }
 .editor-cover {
-  width: 180px;
-  height: 120px;
+  width: 200px;
+  height: 134px;
   min-height: 0;
 }
 .table-cover :deep(img),

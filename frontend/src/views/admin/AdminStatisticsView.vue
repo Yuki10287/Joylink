@@ -42,7 +42,7 @@ onMounted(load)
       </div>
       <ElButton :loading="busy" @click="load">刷新统计</ElButton>
     </div>
-    <p class="section-hint">统计范围为全部历史订单，按当前保存结果计算。</p>
+    <p class="section-hint">全部历史订单 · 按当前订单状态统计</p>
     <ElAlert v-if="error" :title="error" type="error" :closable="false" show-icon />
     <ElSkeleton v-if="busy" :rows="5" animated />
     <template v-else-if="data">
@@ -74,22 +74,23 @@ onMounted(load)
 .stat-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 20px;
-  margin: 24px 0 32px;
+  gap: 0;
+  margin: 28px 0 40px;
+  border-top: 1px solid var(--jl-border);
+  border-bottom: 1px solid var(--jl-border);
 }
 .stat-card {
-  padding: 24px;
-  border: 1px solid var(--el-border-color-light);
-  border-radius: 12px;
-  background: var(--jl-surface);
+  padding: 28px 32px 28px 0;
 }
+.stat-card + .stat-card { padding-left: 32px; border-left: 1px solid var(--jl-border); }
 .stat-card h3 {
   font-size: 14px;
   margin: 0 0 18px;
 }
 .stat-card strong {
   font-size: 32px;
-  color: var(--jl-primary-strong);
+  color: var(--jl-ink);
+  font-variant-numeric: tabular-nums;
 }
 .stat-card p {
   color: var(--el-text-color-secondary);
@@ -101,5 +102,6 @@ onMounted(load)
   .stat-grid {
     grid-template-columns: 1fr;
   }
+  .stat-card + .stat-card { border-left: 0; border-top: 1px solid var(--jl-border); padding: 24px 0; }
 }
 </style>

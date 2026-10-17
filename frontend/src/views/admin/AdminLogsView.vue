@@ -159,12 +159,12 @@ onMounted(() => load())
           <h2>操作日志</h2>
         </div>
       </div>
-      <p class="section-hint">按记录编号从新到旧显示。日志用于核对状态、库存、支付退款和邮件操作，仅可查看。</p>
+      <p class="section-hint">按记录编号从新到旧排列 · 仅供查询</p>
       <ElForm
         ref="form"
         :model="filters"
         :rules="rules"
-        inline
+        label-position="top"
         :disabled="busy"
         class="admin-filters"
         @submit.prevent="search"
@@ -240,7 +240,7 @@ onMounted(() => load())
         <ElTableColumn label="发生时间" min-width="180"
           ><template #default="{ row }">{{ date(row.occurredAt) }}</template></ElTableColumn
         >
-        <ElTableColumn label="详情" width="100" fixed="right"
+        <ElTableColumn label="详情" width="120" fixed="right"
           ><template #default="{ row }"
             ><ElButton text type="primary" @click="showDetail(row as OperationLog)">查看详情</ElButton></template
           ></ElTableColumn
@@ -282,7 +282,15 @@ onMounted(() => load())
 </template>
 <style scoped>
 .entity-id-input {
-  width: 190px;
+  width: 100%;
+}
+.admin-logs .admin-filters { display: grid; grid-template-columns: repeat(4, minmax(120px, 1fr)) auto; align-items: end; gap: 16px; }
+.admin-logs .admin-filters :deep(.el-select) { width: 100%; }
+.admin-logs .admin-filters :deep(.el-form-item__content) { gap: 8px; }
+@media (max-width: 1200px) { .admin-logs .admin-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 600px) {
+  .admin-logs .admin-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .admin-logs .admin-filters :deep(.el-form-item:last-child) { grid-column: 1 / -1; }
 }
 .log-facts :deep(.el-descriptions__content) {
   overflow-wrap: anywhere;

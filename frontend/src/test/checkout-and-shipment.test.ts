@@ -89,6 +89,17 @@ it('一次建单完成后返回租赁车再次下单，使用新的确认标识'
  expect(keys[0]).not.toBe(keys[1])
 })
 
+it('没有收货地址时仍展示费用汇总，提供添加地址入口并禁用建单', async () => {
+ useSessionStore(pinia).currentUser = customer
+ http.defaults.adapter = async config => response(config, config.url === '/api/cart' ? cart : [])
+ const router = createAppRouter(pinia, createMemoryHistory()); await router.push('/cart')
+ wrapper = mount(CheckoutPanel, { global: { plugins: [pinia, router] } })
+ await flushPromises()
+ expect(wrapper.get('.order-summary').text()).toContain(cart.totalAmount)
+ expect(wrapper.get('a[href="#/account"]').text()).toBe('添加收货地址')
+ expect(wrapper.get('.order-submit').attributes('disabled')).toBeDefined()
+})
+
 it('发货返回 503 后只读取已保存订单和通知，不再次发货或发邮件', async () => {
  useSessionStore(pinia).currentUser = admin
  let shipped = false

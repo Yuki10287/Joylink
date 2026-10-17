@@ -58,13 +58,28 @@ const isWorkspace = computed(() => activeView.value !== SiteView.HOME && activeV
       class="catalog-shell"
       :class="{ 'customer-workspace': isWorkspace }"
     >
-      <header v-if="isWorkspace" class="page-heading">
+      <header v-if="activeView === SiteView.ACCOUNT" class="page-heading">
         <h1>{{ viewTitles[activeView] }}</h1>
         <RouterLink :to="{ name: SiteView.CATALOG }">← 继续挑选卡带</RouterLink>
       </header>
+      <h1 v-else-if="isWorkspace" class="workspace-title">{{ viewTitles[activeView] }}</h1>
       <RouterView v-slot="{ Component }">
         <KeepAlive><component :is="Component" /></KeepAlive>
       </RouterView>
     </main>
   </div>
 </template>
+
+<style scoped>
+.workspace-title {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+</style>

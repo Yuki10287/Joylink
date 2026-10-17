@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import { useRoute } from 'vue-router'
-import { ElAlert, ElButton, ElMenu, ElMenuItem, ElTag } from 'element-plus'
+import { ElAlert, ElButton, ElMenu, ElMenuItem } from 'element-plus'
 import 'element-plus/es/components/menu/style/css'
 import 'element-plus/es/components/menu-item/style/css'
 import { useSessionStore } from '../stores/session'
@@ -13,6 +13,13 @@ const route = useRoute()
 const mainContent = ref<HTMLElement | null>(null)
 const signingOut = ref(false)
 const logoutError = ref('')
+const navigation = [
+  { path: '/admin/orders', name: SiteView.ADMIN, label: '订单与发货', icon: 'M6 3h12v18H6zM9 7h6M9 11h6M9 15h3' },
+  { path: '/admin/catalog', name: SiteView.ADMIN_CATALOG, label: '目录与库存', icon: 'M5 3h11l3 3v15H5zM8 3v6h8V3M8 15h8M8 18h5' },
+  { path: '/admin/categories', name: SiteView.ADMIN_CATEGORIES, label: '游戏分类', icon: 'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z' },
+  { path: '/admin/statistics', name: SiteView.ADMIN_STATISTICS, label: '运营统计', icon: 'M4 3v18h17M8 16v-4M13 16V7M18 16V4' },
+  { path: '/admin/logs', name: SiteView.ADMIN_LOGS, label: '操作日志', icon: 'M6 3h12v18H6zM9 7h6M9 11h6M9 15h6' },
+]
 
 async function signOut() {
   signingOut.value = true
@@ -41,37 +48,22 @@ async function signOut() {
         <span class="logo-mark" aria-hidden="true">J<span>•</span></span
         >JoyLink
       </RouterLink>
-      <p class="admin-sidebar-label">
-        <span class="console-accent" aria-hidden="true"></span>店铺管理
-      </p>
       <nav aria-label="管理端导航">
         <ElMenu router :default-active="route.path" class="admin-menu">
-          <ElMenuItem index="/admin/orders" :route="{ name: SiteView.ADMIN }"
-            >订单与发货</ElMenuItem
-          >
-          <ElMenuItem index="/admin/catalog" :route="{ name: SiteView.ADMIN_CATALOG }"
-            >目录与库存</ElMenuItem
-          >
-          <ElMenuItem index="/admin/categories" :route="{ name: SiteView.ADMIN_CATEGORIES }"
-            >游戏分类</ElMenuItem
-          >
-          <ElMenuItem index="/admin/statistics" :route="{ name: SiteView.ADMIN_STATISTICS }"
-            >运营统计</ElMenuItem
-          >
-          <ElMenuItem index="/admin/logs" :route="{ name: SiteView.ADMIN_LOGS }"
-            >操作日志</ElMenuItem
-          >
+          <ElMenuItem v-for="item in navigation" :key="item.path" :index="item.path" :route="{ name: item.name }">
+            <svg aria-hidden="true" viewBox="0 0 24 24"><path :d="item.icon" /></svg>{{ item.label }}
+          </ElMenuItem>
         </ElMenu>
       </nav>
     </aside>
     <div class="admin-content">
       <header class="admin-header">
-        <h1>管理后台</h1>
+        <p class="admin-context"><span class="console-accent" aria-hidden="true"></span>店铺管理</p>
         <div class="admin-header-actions">
           <RouterLink class="admin-catalog-link" :to="{ name: SiteView.CATALOG }"
             >查看顾客端 ↗</RouterLink
           >
-          <ElTag type="info" effect="plain">{{ session.currentUser?.nickname }}</ElTag>
+          <span class="admin-user">{{ session.currentUser?.nickname }}</span>
           <ElButton :loading="signingOut" @click="signOut">退出登录</ElButton>
         </div>
       </header>
@@ -101,14 +93,6 @@ async function signOut() {
 .admin-logo {
   margin: 0 12px 40px;
 }
-.admin-sidebar-label {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin: 0 16px 14px;
-  color: var(--el-text-color-secondary);
-  font-size: 13px;
-}
 .admin-menu {
   --el-menu-bg-color: transparent;
   --el-menu-hover-bg-color: var(--jl-primary-soft);
@@ -120,11 +104,12 @@ async function signOut() {
   border-radius: 8px;
   font-weight: 600;
 }
+.admin-menu svg { width: 18px; height: 18px; margin-right: 12px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
 .admin-menu .el-menu-item.is-active,
 .admin-menu .el-menu-item.is-active:hover {
   color: var(--jl-primary-strong);
   background: var(--jl-primary-soft);
-  box-shadow: inset 3px 0 var(--jl-primary);
+  box-shadow: none;
 }
 .admin-content {
   min-width: 0;
@@ -140,11 +125,15 @@ async function signOut() {
   border-bottom: 1px solid var(--el-border-color-light);
   background: var(--jl-surface);
 }
-.admin-header h1 {
+.admin-context {
   margin: 0;
-  font-size: 22px;
-  letter-spacing: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--jl-muted);
+  font-size: 14px;
 }
+.admin-user { color: var(--jl-ink); font-size: 14px; }
 .admin-header-actions {
   display: flex;
   align-items: center;
@@ -160,7 +149,7 @@ async function signOut() {
   color: var(--el-color-primary);
 }
 .admin-main {
-  padding: 32px;
+  padding: 36px 40px;
   max-width: 1600px;
   margin: 0 auto;
 }
@@ -187,10 +176,8 @@ async function signOut() {
   flex-wrap: wrap;
   gap: 12px 20px;
   margin: 24px 0;
-  padding: 20px;
-  background: var(--jl-surface);
-  border: 1px solid var(--jl-border);
-  border-radius: 12px;
+  padding: 0;
+  background: transparent;
 }
 .admin-main :deep(.admin-filters .el-form-item) {
   margin: 0;
@@ -208,7 +195,10 @@ async function signOut() {
   margin: 0;
 }
 .admin-main :deep(.el-table) {
-  border-radius: 12px;
+  border-radius: 0;
+  --el-table-header-bg-color: var(--jl-background);
+  --el-table-current-row-bg-color: var(--jl-primary-soft);
+  --el-table-header-text-color: var(--jl-muted);
 }
 .admin-main :deep(.el-table .cell) {
   padding: 0 16px;
@@ -222,15 +212,29 @@ async function signOut() {
 }
 .admin-main :deep(.section-heading) {
   align-items: center;
+  margin-bottom: 24px;
 }
+.admin-main :deep(.section-heading h2) { font-size: 28px; }
+.admin-main :deep(.in-page-panel) { width: min(100%, 860px); padding: 0 0 24px; }
+.admin-main :deep(.in-page-panel > .el-form) { padding: 28px; background: var(--jl-surface); border: 1px solid var(--jl-border); border-radius: 12px; }
+.admin-main :deep(.admin-workspace) { display: block; }
+.admin-main :deep(.admin-detail) { width: 100%; padding: 0; border: 0; background: transparent; }
+.admin-main :deep(.admin-order-content) { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(280px, 1fr); gap: 36px; margin-top: 24px; align-items: start; }
+.admin-main :deep(.admin-order-content .order-details) { margin: 0; border: 0; padding: 0; }
+.admin-main :deep(.admin-order-operations) { border: 1px solid var(--jl-border); border-radius: 12px; background: var(--jl-surface); padding: 24px; }
+.admin-main :deep(.admin-order-operations h3) { font-size: 18px; }
+.admin-main :deep(.admin-shipment-result) { margin-top: 24px; }
+.admin-main :deep(.editor-actions) { padding-top: 20px; border-top: 1px solid var(--jl-border); }
+.admin-main :deep(.log-facts .el-descriptions__label) { width: 120px; color: var(--jl-muted); background: var(--jl-background); font-weight: 400; }
 .admin-main :deep(.admin-filters .el-select) {
-  width: 190px;
+  width: 100%;
 }
 .admin-main :deep(.el-pagination) {
   margin-top: 20px;
   flex-wrap: wrap;
 }
 @media (max-width: 1000px) {
+  .admin-main :deep(.admin-order-content) { grid-template-columns: 1fr; }
   .admin-site {
     grid-template-columns: 184px minmax(0, 1fr);
   }
@@ -244,7 +248,7 @@ async function signOut() {
 }
 @media (max-width: 760px) {
   .admin-site {
-    grid-template-columns: 1fr;
+    display: block;
   }
   .admin-sidebar {
     position: static;
@@ -256,9 +260,7 @@ async function signOut() {
   .admin-logo {
     margin: 0 0 16px;
   }
-  .admin-sidebar-label {
-    display: none;
-  }
+  .admin-context { display: none; }
   .admin-menu .el-menu-item {
     height: 44px;
     margin: 0;
@@ -273,8 +275,11 @@ async function signOut() {
     gap: 4px;
     padding: 4px 0;
   }
+  .admin-main :deep(.el-table-fixed-column--right) { position: static !important; box-shadow: none; }
+  .admin-main :deep(.el-table-fixed-column--right::before) { display: none; }
   .admin-header {
-    padding: 20px 16px;
+    min-height: 64px;
+    padding: 12px 16px;
   }
   .admin-header-actions {
     gap: 12px;
@@ -287,8 +292,10 @@ async function signOut() {
     padding: 0;
   }
   .admin-main :deep(.admin-filters) {
-    padding: 16px;
+    padding: 0;
   }
+  .admin-main :deep(.in-page-panel > .el-form) { padding: 20px 16px; }
+  .admin-main :deep(.section-heading h2) { font-size: 24px; }
   .admin-main :deep(.section-heading) {
     align-items: flex-start;
   }

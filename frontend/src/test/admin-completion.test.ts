@@ -135,7 +135,8 @@ it('库存只提交新总量；并发占用导致拒绝时显示原因并保留�
   button('保存库存').click()
   await flushPromises()
   expect(document.body.textContent).toContain('新总库存低于当前占用量')
-  expect(wrapper!.text()).toContain('2 / 3 / 5')
+  expect(wrapper!.text()).toContain('可租 2 张')
+  expect(wrapper!.text()).toContain('占用 3 / 总量 5')
   reject = false
   button('保存库存').click()
   await flushPromises()
@@ -143,7 +144,8 @@ it('库存只提交新总量；并发占用导致拒绝时显示原因并保留�
     ['/api/admin/games/1/stock', { totalStock: 6 }],
     ['/api/admin/games/1/stock', { totalStock: 6 }],
   ])
-  expect(wrapper!.text()).toContain('3 / 3 / 6')
+  expect(wrapper!.text()).toContain('可租 3 张')
+  expect(wrapper!.text()).toContain('占用 3 / 总量 6')
 })
 
 it('逾期筛选请求后端全部阶段的逾期订单，并显示逾期天数', async () => {
@@ -190,6 +192,30 @@ it('邮件历史按页读取，旧失败记录不允许绕过最新请求的重�
   await wrapper!.get('.admin-shipment-result .btn-next').trigger('click')
   await flushPromises()
   expect(paths.at(-1)).toBe('/api/admin/orders/101/shipment-notice/attempts?page=2&pageSize=5')
+})
+
+it('管理订单页内详情返回后保留筛选与列表，恢复入口焦点且不重复读取', async () => {
+  const paths: string[] = []
+  http.defaults.adapter = async (config) => {
+    paths.push(config.url!)
+    return response(config, config.url?.includes('?') ? page([order]) : order)
+  }
+  await render(AdminOrdersView)
+  await wrapper!.get('input[type="checkbox"]').setValue(true)
+  await flushPromises()
+  const entry = wrapper!.get('.admin-order-row').element as HTMLButtonElement
+  entry.focus()
+  entry.click()
+  await flushPromises()
+  expect(wrapper!.get('.admin-list-pane').isVisible()).toBe(false)
+  expect(wrapper!.get('.admin-detail').isVisible()).toBe(true)
+  const reads = paths.length
+  button('返回订单列表').click()
+  await flushPromises()
+  expect(wrapper!.get('.admin-list-pane').isVisible()).toBe(true)
+  expect((wrapper!.get('input[type="checkbox"]').element as HTMLInputElement).checked).toBe(true)
+  expect(document.activeElement).toBe(entry)
+  expect(paths).toHaveLength(reads)
 })
 
 it('统计展示服务端全历史结果，刷新失败不伪造零收入', async () => {

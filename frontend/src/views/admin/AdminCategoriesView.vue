@@ -92,13 +92,12 @@ onMounted(load)
         <div>
           <h2>游戏分类</h2>
         </div>
-        <ElButton type="primary" :disabled="busy" @click="edit()">新增分类</ElButton>
+        <div class="category-toolbar"><ElButton :loading="busy" @click="load">刷新分类</ElButton><ElButton type="primary" :disabled="busy" @click="edit()">新增分类</ElButton></div>
       </div>
       <p class="section-hint">
-        停用分类后，其中游戏不能新加入租赁车或建单，已有订单继续履约。只有空分类可以删除。
+        停用后停止该分类的新租赁，已有订单继续履约；只有空分类可以删除
       </p>
       <ElAlert v-if="error && !editorOpen" :title="error" type="error" :closable="false" show-icon />
-      <ElButton :loading="busy" class="refresh-categories" @click="load">刷新分类</ElButton>
       <ElTable :data="items" row-key="id" :empty-text="busy ? '正在读取分类…' : '暂无分类'">
         <ElTableColumn prop="name" label="分类名称" min-width="170" />
         <ElTableColumn label="状态" width="100"
@@ -147,9 +146,8 @@ onMounted(load)
   </section>
 </template>
 <style scoped>
-.refresh-categories {
-  margin: 12px 0;
-}
+.category-toolbar { display: flex; flex-wrap: wrap; gap: 12px; }
+.admin-categories > div > .section-hint { margin-bottom: 24px; max-width: 65ch; }
 .editor-actions {
   display: flex;
   justify-content: flex-end;

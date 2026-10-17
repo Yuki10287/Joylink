@@ -5,6 +5,7 @@
 *.iws
 .vscode/
 .vs/
+/.impeccable/
 *.code-workspace
 .DS_Store
 Thumbs.db

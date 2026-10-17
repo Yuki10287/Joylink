@@ -3,7 +3,6 @@ import {
   ElAlert,
   ElButton,
   ElCheckbox,
-  ElEmpty,
   ElForm,
   ElFormItem,
   ElInput,
@@ -30,6 +29,7 @@ import {
 } from '../../api/admin-orders'
 
 import OrderDetails from '../../components/OrderDetails.vue'
+import InPagePanel from '../../components/InPagePanel.vue'
 import { useSessionStore } from '../../stores/session'
 import { errorInfo, errorMessage } from '../../shared/errors'
 import { showMessage } from '../../shared/message'
@@ -66,6 +66,7 @@ const page = ref(1)
 const total = ref(0)
 const orders = ref<OrderSummary[]>([])
 const selected = ref<Order | null>(null)
+const panelTrigger = ref<HTMLElement | null>(null)
 const delivery = ref<ShipmentNotice | null>(null)
 const mailHistory = ref<MailAttempt[]>([]),
   mailPage = ref(1),
@@ -158,8 +159,8 @@ function loadMailPage(targetPage: number) {
 }
 
 function openOrder(id: Id) {
+  if (!selected.value) panelTrigger.value = document.activeElement as HTMLElement | null
   return perform(async (signal) => {
-    selected.value = null
     delivery.value = null
     mailHistory.value = []
     mailTotal.value = 0
@@ -268,19 +269,12 @@ async function submitShipment() {
 
 <template>
   <section class="orders-panel admin-orders" aria-labelledby="admin-orders-title" :aria-busy="busy">
-    <div class="section-heading">
+    <div v-show="!selected" class="section-heading">
       <div>
-        <h2 id="admin-orders-title">订单履约管理</h2>
+        <h2 id="admin-orders-title">订单与发货</h2>
       </div>
-      <p class="section-hint">仅管理员可用 · 不重复扣减库存</p>
     </div>
-    <ElAlert
-      title="发货后提交一次通知；已提交发送服务不等于顾客已收到，请核对发送状态。"
-      type="info"
-      :closable="false"
-      show-icon
-    />
-    <ElForm v-if="!forbidden" inline class="admin-toolbar" @submit.prevent="load(page)">
+    <ElForm v-if="!forbidden" v-show="!selected" inline class="admin-toolbar" @submit.prevent="load(page)">
       <ElFormItem label="订单状态"
         ><ElSelect
           v-model="status"
@@ -304,7 +298,7 @@ async function submitShipment() {
     </ElForm>
     <ElAlert v-if="error" :title="error" type="error" show-icon :closable="false" />
     <div v-if="!forbidden" class="admin-workspace">
-      <div class="admin-list-pane">
+      <div v-show="!selected" class="admin-list-pane">
         <ElTable
           :data="orders"
           row-key="id"
@@ -353,8 +347,9 @@ async function submitShipment() {
           @current-change="load"
         />
       </div>
-      <section v-if="selected" class="admin-detail" aria-label="管理订单详情">
-        <h3>{{ selected.id }}</h3>
+      <InPagePanel v-if="selected" class="admin-detail" aria-label="管理订单详情"
+        :title="`订单 #${selected.id}`" back-label="返回订单列表" :busy="busy"
+        :return-focus="panelTrigger" @back="selected = null">
         <p>
           <ElTag effect="plain">{{ statuses[selected.status] }}</ElTag> · 应付
           {{ money(selected.totalAmount) }}
@@ -362,106 +357,105 @@ async function submitShipment() {
         <ElTag v-if="selected.overdueDays > 0" type="danger" effect="plain"
           >逾期 {{ selected.overdueDays }} 天</ElTag
         >
-        <OrderDetails :order="selected" />
-        <div v-if="selected.status === OrderStatus.RETURNING" class="return-completion">
-          <p>请核对归还单号，并确认本订单全部卡带已收齐。确认后退还原押金，租金保留。</p>
-          <ElPopconfirm
-            title="确认本订单全部卡带已收齐？提交后将完成订单并模拟退还原押金。"
-            confirm-button-text="已收齐，完成订单"
-            cancel-button-text="暂不确认"
-            :width="300"
-            @confirm="completeReturn"
-          >
-            <template #reference
-              ><ElButton type="primary" :disabled="busy" class="complete-return-button"
-                >确认整单收齐</ElButton
-              ></template
-            >
-          </ElPopconfirm>
-        </div>
-        <ElButton :disabled="busy" @click="openOrder(selected.id)">刷新详情</ElButton>
-        <ElForm
-          v-if="selected.status === OrderStatus.PENDING_SHIPMENT"
-          ref="shipmentForm"
-          :model="form"
-          :rules="shipmentRules"
-          label-position="top"
-          class="admin-shipment-form"
-          :disabled="busy"
-          @submit.prevent="submitShipment"
-        >
-          <ElFormItem label="物流单号" prop="tracking"
-            ><ElInput v-model.trim="form.tracking" maxlength="255" placeholder="填写发货单号"
-          /></ElFormItem>
-          <p>提交后订单变为已发货，当前页面不支持修改物流信息。</p>
-          <ElButton type="primary" native-type="submit" :loading="busy">确认发货</ElButton>
-        </ElForm>
-        <div v-else-if="selected.shippedAt" class="admin-shipment-result">
-          <p>物流单号：{{ selected.shippingTracking }}</p>
-          <p>发货时间：{{ date(selected.shippedAt) }}</p>
-          <div v-if="delivery" aria-label="发货邮件状态">
-            <p>收件邮箱：{{ delivery.recipientEmail }}</p>
-            <p>通知创建：{{ date(delivery.createdAt) }}</p>
-            <p>
-              邮件状态：<ElTag :type="canRetryMail ? 'danger' : 'info'">{{
-                emailStatusLabels[delivery.latestAttempt.state]
-              }}</ElTag>
-            </p>
-            <p>请求编号：{{ delivery.latestAttempt.id }} · {{ date(delivery.latestAttempt.updatedAt) }}</p>
-            <p>平台邮件编号：{{ delivery.latestAttempt.platformMessageId ?? '尚未取得' }}</p>
-            <ElAlert
-              v-if="delivery.latestAttempt.failureReason"
-              :title="delivery.latestAttempt.failureReason"
-              type="warning"
-              :closable="false"
-            />
-            <div class="mail-actions">
-              <ElButton :disabled="busy" @click="updateMail()">核实邮件结果</ElButton
-              ><ElButton v-if="canRetryMail" :disabled="busy" @click="updateMail(true)"
-                >重试发货邮件</ElButton
+        <div class="admin-order-content">
+          <OrderDetails :order="selected" />
+          <div class="admin-order-operations">
+            <h3>订单处理</h3>
+            <div v-if="selected.status === OrderStatus.RETURNING" class="return-completion">
+              <p>请核对归还单号，并确认本订单全部卡带已收齐。确认后退还原押金，租金保留。</p>
+              <ElPopconfirm
+                title="确认本订单全部卡带已收齐？提交后将完成订单并模拟退还原押金。"
+                confirm-button-text="已收齐，完成订单"
+                cancel-button-text="暂不确认"
+                :width="300"
+                @confirm="completeReturn"
               >
+                <template #reference
+                  ><ElButton type="primary" :disabled="busy" class="complete-return-button"
+                    >确认整单收齐</ElButton
+                  ></template
+                >
+              </ElPopconfirm>
             </div>
-            <h4>发送历史</h4>
-            <p class="section-hint">每条记录对应一次发送请求；核实更新原请求结果，手动重试会产生新记录。</p>
-            <ElTable :data="mailHistory" row-key="id" empty-text="暂无发送记录" class="mail-history">
-              <ElTableColumn label="请求 / 平台邮件编号" min-width="175"
-                ><template #default="{ row }"
-                  >{{ row.id }}
-                  <div class="table-meta">{{ row.platformMessageId ?? '尚未取得' }}</div></template
-                ></ElTableColumn
-              >
-              <ElTableColumn label="状态 / 原因" min-width="155"
-                ><template #default="{ row }"
-                  >{{ emailStatusLabels[row.state as MailAttemptState] }}
-                  <div v-if="row.failureReason" class="table-meta">{{ row.failureReason }}</div></template
-                ></ElTableColumn
-              >
-              <ElTableColumn label="创建 / 更新" min-width="180"
-                ><template #default="{ row }"
-                  >{{ date(row.createdAt) }}
-                  <div class="table-meta">{{ date(row.updatedAt) }}</div></template
-                ></ElTableColumn
-              >
-            </ElTable>
-            <ElPagination
-              :current-page="mailPage"
-              :page-size="5"
-              :total="mailTotal"
+            <ElButton :disabled="busy" @click="openOrder(selected.id)">刷新详情</ElButton>
+            <ElForm
+              v-if="selected.status === OrderStatus.PENDING_SHIPMENT"
+              ref="shipmentForm"
+              :model="form"
+              :rules="shipmentRules"
+              label-position="top"
+              class="admin-shipment-form"
               :disabled="busy"
-              :pager-count="5"
-              layout="total, prev, pager, next"
-              @current-change="loadMailPage"
-            />
+              @submit.prevent="submitShipment"
+            >
+              <ElFormItem label="物流单号" prop="tracking"
+                ><ElInput v-model.trim="form.tracking" maxlength="255" placeholder="填写发货单号"
+              /></ElFormItem>
+              <p>提交后订单变为已发货，当前页面不支持修改物流信息。</p>
+              <ElButton type="primary" native-type="submit" :loading="busy">确认发货</ElButton>
+            </ElForm>
+            <div v-else-if="selected.shippedAt" class="admin-shipment-result">
+              <h3>发货通知</h3>
+              <p class="section-hint">发货后提交一次通知，发送服务已受理不代表顾客已收到</p>
+              <div v-if="delivery" aria-label="发货邮件状态">
+                <p>收件邮箱：{{ delivery.recipientEmail }}</p>
+                <p>通知创建：{{ date(delivery.createdAt) }}</p>
+                <p>
+                  邮件状态：<ElTag :type="canRetryMail ? 'danger' : 'info'">{{
+                    emailStatusLabels[delivery.latestAttempt.state]
+                  }}</ElTag>
+                </p>
+                <p>请求编号：{{ delivery.latestAttempt.id }} · {{ date(delivery.latestAttempt.updatedAt) }}</p>
+                <p>平台邮件编号：{{ delivery.latestAttempt.platformMessageId ?? '尚未取得' }}</p>
+                <ElAlert
+                  v-if="delivery.latestAttempt.failureReason"
+                  :title="delivery.latestAttempt.failureReason"
+                  type="warning"
+                  :closable="false"
+                />
+                <div class="mail-actions">
+                  <ElButton :disabled="busy" @click="updateMail()">核实邮件结果</ElButton
+                  ><ElButton v-if="canRetryMail" :disabled="busy" @click="updateMail(true)"
+                    >重试发货邮件</ElButton
+                  >
+                </div>
+                <h4>发送历史</h4>
+                <p class="section-hint">每条记录对应一次发送请求；核实更新原请求结果，手动重试会产生新记录。</p>
+                <ElTable :data="mailHistory" row-key="id" empty-text="暂无发送记录" class="mail-history">
+                  <ElTableColumn label="请求 / 平台邮件编号" min-width="175"
+                    ><template #default="{ row }"
+                      >{{ row.id }}
+                      <div class="table-meta">{{ row.platformMessageId ?? '尚未取得' }}</div></template
+                    ></ElTableColumn
+                  >
+                  <ElTableColumn label="状态 / 原因" min-width="155"
+                    ><template #default="{ row }"
+                      >{{ emailStatusLabels[row.state as MailAttemptState] }}
+                      <div v-if="row.failureReason" class="table-meta">{{ row.failureReason }}</div></template
+                    ></ElTableColumn
+                  >
+                  <ElTableColumn label="创建 / 更新" min-width="180"
+                    ><template #default="{ row }"
+                      >{{ date(row.createdAt) }}
+                      <div class="table-meta">{{ date(row.updatedAt) }}</div></template
+                    ></ElTableColumn
+                  >
+                </ElTable>
+                <ElPagination
+                  :current-page="mailPage"
+                  :page-size="5"
+                  :total="mailTotal"
+                  :disabled="busy"
+                  :pager-count="5"
+                  layout="total, prev, pager, next"
+                  @current-change="loadMailPage"
+                />
+              </div>
+            </div>
+            <p v-else-if="selected.status !== OrderStatus.RETURNING" class="section-hint">当前订单无需发货处理</p>
           </div>
         </div>
-        <p v-else>当前订单状态不能发货。</p>
-      </section>
-      <ElEmpty
-        v-else
-        class="admin-detail"
-        description="选择一笔订单，查看履约信息、登记发货或确认整单归还。"
-        :image-size="80"
-      />
+      </InPagePanel>
     </div>
   </section>
 </template>

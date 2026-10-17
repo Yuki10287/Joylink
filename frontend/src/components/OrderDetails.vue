@@ -19,6 +19,7 @@ defineProps<{ order: Order }>()
 </script>
 <template>
   <div class="order-details" aria-label="订单保存结果">
+    <h3>卡带与费用</h3>
     <ElTable :data="order.items" row-key="gameId" aria-label="订单卡带明细">
       <ElTableColumn prop="gameName" label="卡带" min-width="160" />
       <ElTableColumn label="日租金" min-width="95"
@@ -33,9 +34,10 @@ defineProps<{ order: Order }>()
         ><template #default="{ row }">{{ money(row.deposit) }}</template></ElTableColumn
       >
     </ElTable>
-    <ElDescriptions :column="1" border class="order-facts">
+    <h3>收货与履约</h3>
+    <ElDescriptions :column="1" class="order-facts">
       <ElDescriptionsItem label="收货地址">{{ orderAddressLabel(order) }}</ElDescriptionsItem>
-      <ElDescriptionsItem label="费用快照"
+      <ElDescriptionsItem label="订单费用"
         >租金 {{ money(order.rentAmount) }} + 押金 {{ money(order.depositAmount) }} = 总额
         {{ money(order.totalAmount) }}</ElDescriptionsItem
       >
@@ -90,16 +92,30 @@ defineProps<{ order: Order }>()
 <style scoped>
 .order-details {
   min-width: 0;
-  margin-top: 16px;
+  margin-top: 24px;
+  border-top: 1px solid var(--jl-border);
+  padding-top: 20px;
 }
+.order-details h3 { font-size: 15px; margin: 0 0 12px; font-weight: 600; }
+.order-details .el-table + h3 { margin-top: 24px; }
+.order-details :deep(.el-table) { --el-table-header-bg-color: var(--jl-background); }
 .order-facts {
-  margin-top: 16px;
+  margin-top: 0;
 }
 .order-facts :deep(.el-descriptions__label) {
+  display: inline-block;
   width: 116px;
+  margin: 0;
+  color: var(--jl-muted);
   white-space: nowrap;
 }
+.order-facts :deep(.el-descriptions__cell) { display: grid; grid-template-columns: 104px minmax(0, 1fr); gap: 12px; padding-bottom: 12px; font-size: 14px; }
+.order-facts :deep(.el-descriptions__body) { background: transparent; }
 .order-facts :deep(.el-descriptions__content) {
   overflow-wrap: anywhere;
+}
+@media (max-width: 640px) {
+  .order-facts :deep(.el-descriptions__cell) { grid-template-columns: 84px minmax(0, 1fr); }
+  .order-facts :deep(.el-descriptions__label) { width: auto; }
 }
 </style>

@@ -131,7 +131,6 @@ async function createPendingOrder() {
       <div>
         <h2 id="order-create-title">确认下单</h2>
       </div>
-      <p class="section-hint">只创建待支付订单，不处理支付</p>
     </div>
 
     <div v-if="!currentUser" class="order-guest">
@@ -140,13 +139,13 @@ async function createPendingOrder() {
     </div>
 
     <template v-else>
-      <ElSkeleton v-if="addressLoading" :rows="2" animated aria-label="正在读取收货地址" />
-      <ElAlert v-else-if="addressError" :title="addressError" type="error" :closable="false" show-icon
-        ><ElButton text @click="loadAddresses()">重新读取地址</ElButton></ElAlert
-      >
-      <div v-else-if="addressList.length" class="order-checkout-grid">
+      <div class="order-checkout-grid">
         <div class="order-checkout-main">
-          <div class="order-address-select">
+          <ElSkeleton v-if="addressLoading" :rows="2" animated aria-label="正在读取收货地址" />
+          <ElAlert v-else-if="addressError" :title="addressError" type="error" :closable="false" show-icon>
+            <ElButton text @click="loadAddresses()">重新读取地址</ElButton>
+          </ElAlert>
+          <div v-else-if="addressList.length" class="order-address-select">
             <span id="checkout-address-label">收货地址</span>
             <ElSelect
               v-model="selectedAddressId"
@@ -162,18 +161,21 @@ async function createPendingOrder() {
                 :label="`${address.isDefault ? '默认 · ' : ''}${address.recipientName} · ${address.phone} · ${address.addressText}`"
               />
             </ElSelect>
-            <a class="inline-link" href="#/account">管理收货地址 →</a>
+            <div v-if="selectedAddress" class="checkout-address">
+              <strong>{{ selectedAddress.recipientName }}<span>{{ selectedAddress.phone }}</span></strong>
+              <p>{{ selectedAddress.addressText }}</p>
+            </div>
+            <a class="inline-link" href="#/account">管理收货地址</a>
           </div>
+          <ElEmpty v-else description="请先添加收货地址" :image-size="64">
+            <a class="inline-link" href="#/account">添加收货地址</a>
+          </ElEmpty>
 
           <div class="order-cart-preview">
             <div class="order-preview-heading">
               <span>当前租赁车</span>
               <strong>{{ cartItemCount }} 款 · {{ cart?.rentalDays || '—' }} 天</strong>
             </div>
-            <p v-if="cartItems.length" class="order-preview-items">
-              {{ cartItems.map((item) => item.name).join('、') }}
-            </p>
-            <p v-else class="order-preview-empty">租赁车为空，请先从目录加入卡带。</p>
           </div>
         </div>
 
@@ -202,12 +204,10 @@ async function createPendingOrder() {
                   : '创建待支付订单'
             }}
           </ElButton>
+          <p class="checkout-note">提交后创建待支付订单，下一步可模拟支付</p>
         </aside>
       </div>
 
-      <ElEmpty v-else description="请先添加收货地址" :image-size="80"
-        ><a class="inline-link" href="#/account">前往账户添加收货地址 →</a></ElEmpty
-      >
     </template>
 
     <ElAlert v-if="ordersError" :title="ordersError" type="error" :closable="false" show-icon />

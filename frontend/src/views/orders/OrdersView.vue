@@ -74,13 +74,7 @@ async function submitReturn() {
 </script>
 <template>
   <ElAlert v-if="ordersError && !returnOrder" :title="ordersError" type="error" :closable="false" show-icon />
-  <section v-if="currentUser?.role === UserRole.CUSTOMER" v-show="!returnOrder" class="orders-panel" aria-labelledby="orders-title">
-    <div class="section-heading orders-heading">
-      <div>
-        <h2 id="orders-title">租赁记录</h2>
-      </div>
-      <p class="section-hint">订单金额和地址均为下单时快照 · 时间为北京时间</p>
-    </div>
+  <section v-if="currentUser?.role === UserRole.CUSTOMER" v-show="!returnOrder" class="orders-panel" aria-label="租赁记录">
     <ElForm
       inline
       class="orders-toolbar"
@@ -115,7 +109,7 @@ async function submitReturn() {
             ><span>{{ formatOrderDate(order.createdAt) }}</span>
           </div>
           <div class="order-tags">
-            <ElTag :type="order.status === OrderStatus.PENDING_PAYMENT ? 'warning' : 'info'" effect="plain">{{
+            <ElTag :type="order.status === OrderStatus.PENDING_PAYMENT ? 'warning' : order.status === OrderStatus.COMPLETED ? 'success' : 'info'" effect="plain">{{
               orderStatusLabel(order.status)
             }}</ElTag>
             <ElTag v-if="orderOverdueDays(order, now) > 0" type="danger" effect="plain"
@@ -130,6 +124,8 @@ async function submitReturn() {
           </p>
           <ElButton
             class="order-detail-toggle"
+            :aria-expanded="Boolean(orderDetails[order.id])"
+            :aria-controls="`order-details-${order.id}`"
             :disabled="orderDetailLoading !== null || actionBusy"
             @click="toggleOrderDetails(order)"
             >{{
@@ -144,7 +140,7 @@ async function submitReturn() {
           <p v-if="order.returnDueAt"><span>归还截止</span>{{ formatOrderDate(order.returnDueAt) }}</p>
           <p v-if="order.returnTracking"><span>归还单号</span>{{ order.returnTracking }}</p>
         </div>
-        <OrderDetails v-if="orderDetails[order.id]" :order="orderDetails[order.id]!" />
+        <OrderDetails v-if="orderDetails[order.id]" :id="`order-details-${order.id}`" :order="orderDetails[order.id]!" />
         <div v-if="order.status === OrderStatus.PENDING_PAYMENT" class="payment-deadline">
           <strong>剩余支付时间 {{ formatCountdown(paymentSecondsLeft(order, now)) }}</strong>
           <span v-if="paymentSecondsLeft(order, now) === 0">支付期限已到，请刷新核对订单状态。</span>
@@ -242,6 +238,7 @@ async function submitReturn() {
       layout="total, prev, pager, next"
       @current-change="(page) => loadOrders({ page })"
     />
+    <p v-if="orderList.length" class="orders-footnote">金额与地址以下单时保存的信息为准 · 时间为北京时间</p>
   </section>
   <InPagePanel :return-focus="panelTrigger" v-if="returnOrder" class="order-return-panel"
     :title="`归还订单 #${returnOrder.id}`" back-label="取消归还" :busy="actionBusy" @back="returnOrder = null">
@@ -298,6 +295,7 @@ async function submitReturn() {
   color: var(--el-text-color-secondary);
   font-size: 13px;
 }
+.orders-footnote { margin: 24px 0 0; color: var(--jl-muted); font-size: 13px; text-align: center; }
 @media (max-width: 760px) {
   .order-detail-toggle {
     grid-column: 1 / -1;
