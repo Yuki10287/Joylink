@@ -31,10 +31,8 @@ import com.joylink.shared.audit.enums.OperationResult;
 import com.joylink.shared.audit.enums.OperationSource;
 import jakarta.servlet.http.Cookie;
 import java.math.BigDecimal;
-import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDateTime;
-import java.time.ZoneOffset;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
@@ -95,14 +93,13 @@ class InfrastructureConfigurationTests {
     @Autowired SessionAuthenticationStrategy sessionStrategy;
 
     @Test
-    void bootSuppliesUtcClockHealthAndApiMetadata() throws Exception {
-        assertThat(context.getBean(Clock.class).getZone()).isEqualTo(ZoneOffset.UTC);
+    void bootSuppliesHealthAndApiMetadata() throws Exception {
         mvc.perform(get("/actuator/health")).andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("UP"))
                 .andExpect(jsonPath("$.components").doesNotExist());
         mvc.perform(get("/v3/api-docs")).andExpect(status().isOk())
                 .andExpect(jsonPath("$.info.title").value("JoyLink API"))
-                .andExpect(jsonPath("$.info.version").value("1.2"))
+                .andExpect(jsonPath("$.info.version").value("1.3"))
                 .andExpect(jsonPath("$.components.schemas.AccountProfile.properties.id.type").value("string"))
                 .andExpect(jsonPath("$.components.schemas.AddressView.properties.id.type").value("string"))
                 .andExpect(jsonPath("$.components.schemas.CategoryView.properties.id.type").value("string"))

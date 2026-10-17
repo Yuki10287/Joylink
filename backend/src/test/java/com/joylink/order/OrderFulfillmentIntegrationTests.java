@@ -59,7 +59,7 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
         matches = "jdbc:mysql://127\\.0\\.0\\.1:[0-9]+/joylink_persistence_test")
 @SpringBootTest(properties = {
         "spring.config.import=", "joylink.order.expiry-cron=-", "joylink.order.receipt-cron=-",
-        "spring.datasource.url=${JOYLINK_PERSISTENCE_TEST_DB_URL}?connectionTimeZone=UTC&forceConnectionTimeZoneToSession=true&useAffectedRows=false&sslMode=DISABLED&allowPublicKeyRetrieval=true",
+        "spring.datasource.url=${JOYLINK_PERSISTENCE_TEST_DB_URL}?connectionTimeZone=Asia/Shanghai&useAffectedRows=false&sslMode=DISABLED&allowPublicKeyRetrieval=true",
         "spring.datasource.username=${JOYLINK_TEST_DB_USERNAME:root}", "spring.datasource.password=${JOYLINK_TEST_DB_PASSWORD:}"
 })
 @AutoConfigureMockMvc(print = MockMvcPrint.NONE)
@@ -326,10 +326,10 @@ class OrderFulfillmentIntegrationTests {
 
     private void moveShipmentIntoPast(long id, int hours) {
         jdbc.update("""
-            UPDATE rental_order SET created_at = UTC_TIMESTAMP(6) - INTERVAL ? HOUR - INTERVAL 1 MINUTE,
-              payment_due_at = UTC_TIMESTAMP(6) - INTERVAL ? HOUR + INTERVAL 4 MINUTE,
-              paid_at = UTC_TIMESTAMP(6) - INTERVAL ? HOUR, shipped_at = UTC_TIMESTAMP(6) - INTERVAL ? HOUR,
-              auto_receive_at = UTC_TIMESTAMP(6) - INTERVAL ? HOUR + INTERVAL 72 HOUR WHERE id = ?
+            UPDATE rental_order SET created_at = CURRENT_TIMESTAMP(6) - INTERVAL ? HOUR - INTERVAL 1 MINUTE,
+              payment_due_at = CURRENT_TIMESTAMP(6) - INTERVAL ? HOUR + INTERVAL 4 MINUTE,
+              paid_at = CURRENT_TIMESTAMP(6) - INTERVAL ? HOUR, shipped_at = CURRENT_TIMESTAMP(6) - INTERVAL ? HOUR,
+              auto_receive_at = CURRENT_TIMESTAMP(6) - INTERVAL ? HOUR + INTERVAL 72 HOUR WHERE id = ?
             """, hours, hours, hours, hours, hours, id);
     }
 

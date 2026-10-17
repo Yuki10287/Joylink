@@ -17,7 +17,6 @@ import com.joylink.shared.audit.enums.OperationResult;
 import com.joylink.shared.audit.enums.OperationSource;
 import com.joylink.shared.error.BusinessException;
 import com.joylink.shared.error.ErrorCode;
-import java.time.Clock;
 import java.time.LocalDateTime;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
@@ -35,7 +34,6 @@ public class DefaultAddressService implements AddressService {
     private final AddressMapper addresses;
     private final AccountMapper accounts;
     private final OperationLogService operationLog;
-    private final Clock clock;
 
     @Override
     public List<AddressView> list(long customerId) {
@@ -139,6 +137,6 @@ public class DefaultAddressService implements AddressService {
 
     private void record(long customerId, long addressId, OperationAction action) {
         operationLog.append(new OperationLogEntry(ActorKind.CUSTOMER, customerId, OperationSource.REQUEST,
-                action, EntityType.ADDRESS, addressId, OperationResult.SUCCESS, null, LocalDateTime.now(clock)));
+                action, EntityType.ADDRESS, addressId, OperationResult.SUCCESS, null, LocalDateTime.now()));
     }
 }

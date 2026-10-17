@@ -29,7 +29,6 @@ import com.joylink.shared.audit.enums.OperationSource;
 import com.joylink.shared.error.BusinessException;
 import com.joylink.shared.error.ErrorCode;
 import com.joylink.shared.web.response.PageResult;
-import java.time.Clock;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.stream.Stream;
@@ -51,7 +50,6 @@ public class DefaultCatalogService implements CatalogService {
     private final GameMapper games;
     private final CoverStorage covers;
     private final OperationLogService logs;
-    private final Clock clock;
     private final PlatformTransactionManager transactionManager;
 
     @Override
@@ -226,6 +224,6 @@ public class DefaultCatalogService implements CatalogService {
 
     private void log(long actorId, OperationAction action, EntityType type, long id, ObjectNode detail) {
         logs.append(new OperationLogEntry(ActorKind.ADMIN, actorId, OperationSource.REQUEST, action,
-                type, id, OperationResult.SUCCESS, detail, LocalDateTime.now(clock)));
+                type, id, OperationResult.SUCCESS, detail, LocalDateTime.now()));
     }
 }

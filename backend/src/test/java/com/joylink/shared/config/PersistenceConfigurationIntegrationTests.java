@@ -14,6 +14,8 @@ import com.joylink.order.service.CartService;
 import com.joylink.order.service.OrderService;
 import com.joylink.shared.audit.OperationLogService;
 import java.sql.Connection;
+import java.time.Duration;
+import java.time.LocalDateTime;
 import javax.sql.DataSource;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Select;
@@ -34,7 +36,7 @@ import org.springframework.transaction.support.TransactionTemplate;
         matches = "jdbc:mysql://127\\.0\\.0\\.1:[0-9]+/joylink_config_test")
 @SpringBootTest(properties = {
         "spring.config.import=",
-        "spring.datasource.url=${JOYLINK_TEST_DB_URL}?connectionTimeZone=UTC&forceConnectionTimeZoneToSession=true&useAffectedRows=false&sslMode=DISABLED&allowPublicKeyRetrieval=true",
+        "spring.datasource.url=${JOYLINK_TEST_DB_URL}?connectionTimeZone=Asia/Shanghai&useAffectedRows=false&sslMode=DISABLED&allowPublicKeyRetrieval=true",
         "spring.datasource.username=${JOYLINK_TEST_DB_USERNAME:root}",
         "spring.datasource.password=${JOYLINK_TEST_DB_PASSWORD:}"
 })
@@ -50,14 +52,16 @@ class PersistenceConfigurationIntegrationTests {
     @Autowired ProbeMapper mapper;
 
     @Test
-    void realConnectionsUseReadCommittedAndUtc() throws Exception {
+    void realConnectionsUseReadCommittedAndBeijingTime() throws Exception {
         try (var connection = dataSource.getConnection()) {
             assertThat(connection.getTransactionIsolation()).isEqualTo(Connection.TRANSACTION_READ_COMMITTED);
         }
         assertThat(jdbc.queryForObject("SELECT @@session.transaction_isolation", String.class))
                 .isEqualTo("READ-COMMITTED");
         assertThat(jdbc.queryForObject("SELECT TIMESTAMPDIFF(SECOND, UTC_TIMESTAMP(), NOW())", Integer.class))
-                .isZero();
+                .isEqualTo(8 * 60 * 60);
+        var databaseNow = jdbc.queryForObject("SELECT CURRENT_TIMESTAMP(6)", LocalDateTime.class);
+        assertThat(Duration.between(databaseNow, LocalDateTime.now()).abs()).isLessThan(Duration.ofSeconds(2));
     }
 
     @Test

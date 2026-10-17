@@ -69,7 +69,7 @@ import org.springframework.transaction.support.TransactionTemplate;
         matches = "jdbc:mysql://127\\.0\\.0\\.1:[0-9]+/joylink_persistence_test")
 @SpringBootTest(properties = {
         "spring.config.import=", "joylink.order.expiry-cron=-", "joylink.order.receipt-cron=-",
-        "spring.datasource.url=${JOYLINK_PERSISTENCE_TEST_DB_URL}?connectionTimeZone=UTC&forceConnectionTimeZoneToSession=true&useAffectedRows=false&sslMode=DISABLED&allowPublicKeyRetrieval=true",
+        "spring.datasource.url=${JOYLINK_PERSISTENCE_TEST_DB_URL}?connectionTimeZone=Asia/Shanghai&useAffectedRows=false&sslMode=DISABLED&allowPublicKeyRetrieval=true",
         "spring.datasource.username=${JOYLINK_TEST_DB_USERNAME:root}", "spring.datasource.password=${JOYLINK_TEST_DB_PASSWORD:}"
 })
 @AutoConfigureMockMvc(print = MockMvcPrint.NONE)
@@ -147,8 +147,8 @@ class ShipmentNoticeIntegrationTests {
         var fields = json.readTree(detail);
         assertThat(fields.path("attempt_id").isTextual()).isTrue();
         assertThat(fields.path("attempt_id").asText()).isEqualTo(Long.toString(id));
-        assertThat(fields.path("started_at").asText()).matches(".*T\\d{2}:\\d{2}:\\d{2}(\\.\\d{1,6})?Z");
-        assertThat(fields.path("ended_at").asText()).matches(".*T\\d{2}:\\d{2}:\\d{2}(\\.\\d{1,6})?Z");
+        assertThat(fields.path("started_at").asText()).matches(".*T\\d{2}:\\d{2}:\\d{2}(\\.\\d{1,6})?");
+        assertThat(fields.path("ended_at").asText()).matches(".*T\\d{2}:\\d{2}:\\d{2}(\\.\\d{1,6})?");
         assertOrderUnchanged(order);
     }
 
@@ -357,10 +357,10 @@ class ShipmentNoticeIntegrationTests {
         mvc.perform(get(path).session(session(customer))).andExpect(status().isForbidden());
         mvc.perform(get(path).session(session(admin))).andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.orderId").value(Long.toString(order.getId())))
-                .andExpect(jsonPath("$.data.createdAt").value(org.hamcrest.Matchers.endsWith("Z")))
+                .andExpect(jsonPath("$.data.createdAt").value(org.hamcrest.Matchers.matchesPattern("\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{1,6})?")))
                 .andExpect(jsonPath("$.data.latestAttempt.id").value(Long.toString(id)))
-                .andExpect(jsonPath("$.data.latestAttempt.createdAt").value(org.hamcrest.Matchers.endsWith("Z")))
-                .andExpect(jsonPath("$.data.latestAttempt.updatedAt").value(org.hamcrest.Matchers.endsWith("Z")))
+                .andExpect(jsonPath("$.data.latestAttempt.createdAt").value(org.hamcrest.Matchers.matchesPattern("\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{1,6})?")))
+                .andExpect(jsonPath("$.data.latestAttempt.updatedAt").value(org.hamcrest.Matchers.matchesPattern("\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{1,6})?")))
                 .andExpect(jsonPath("$.data.recipientEmail").value("frozen@example.invalid"))
                 .andExpect(jsonPath("$.data.latestAttempt.state").value("PENDING"))
                 .andExpect(jsonPath("$.data.latestAttempt.requestKey").doesNotExist());
@@ -377,11 +377,11 @@ class ShipmentNoticeIntegrationTests {
         assertThat(asAdmin(() -> service.listAttempts(order.getId(), query)).total()).isEqualTo(1);
     }
 
-    @Test void generatedOpenApiDescribesStringIdentifiersUtcTimesAndAllMailOperations() throws Exception {
+    @Test void generatedOpenApiDescribesStringIdentifiersBeijingTimesAndAllMailOperations() throws Exception {
         mvc.perform(get("/v3/api-docs")).andExpect(status().isOk())
                 .andExpect(jsonPath("$.components.schemas.MailAttemptView.properties.id.type").value("string"))
-                .andExpect(jsonPath("$.components.schemas.MailAttemptView.properties.createdAt.format").value("date-time"))
-                .andExpect(jsonPath("$.components.schemas.MailAttemptView.properties.updatedAt.format").value("date-time"))
+                .andExpect(jsonPath("$.components.schemas.MailAttemptView.properties.createdAt.format").value("local-date-time"))
+                .andExpect(jsonPath("$.components.schemas.MailAttemptView.properties.updatedAt.format").value("local-date-time"))
                 .andExpect(jsonPath("$.components.schemas.ShipmentNoticeView.properties.orderId.type").value("string"))
                 .andExpect(jsonPath("$.paths['/api/admin/orders/{orderId}/shipment-notice'].get").exists())
                 .andExpect(jsonPath("$.paths['/api/admin/orders/{orderId}/shipment-notice/attempts/{attemptId}/verification'].post").exists())
@@ -416,7 +416,7 @@ class ShipmentNoticeIntegrationTests {
         confirmation.setConfirmationKey(UUID.randomUUID());
         confirmation.setRequestContent(new CheckoutRequestContent(List.of(1L), 3, 1L));
         confirmations.insert(confirmation);
-        var now = LocalDateTime.now(ZoneOffset.UTC).withNano(0);
+        var now = LocalDateTime.now(ZoneOffset.ofHours(8)).withNano(0);
         var order = new RentalOrder();
         order.setCustomerId(customer.getId());
         order.setConfirmationId(confirmation.getId());

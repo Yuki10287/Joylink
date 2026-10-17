@@ -1,5 +1,7 @@
 # Docker 开发与联调
 
+**版本：** 1.1 · **更新日期：** 2026-10-17
+
 后端业务和邮件 HTTP API 已接入；顾客端主要流程及管理端订单、发货和游戏资料页面已接入现有 API。配置与后端验证入口见 [后端说明](../backend/README.md)。
 
 参考 CampusHub 的环境划分：开发时后端与 Vite 在本机调试，数据库可使用本机 MySQL，或使用 `dev` 的数据库容器；`test` 运行 MySQL、后端、前端静态服务、入口 Nginx 四个容器。环境各自有独立的项目网络和数据卷。
@@ -80,8 +82,7 @@ cd backend
 cp src/main/resources/application-local.example.yml src/main/resources/application-local.yml
 # 编辑 src/main/resources/application-local.yml，填入应用账号密码。
 # 使用开发容器时，密码与 deploy/dev/.env 的 MYSQL_PASSWORD 一致。
-JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64 \
-  JAVA_TOOL_OPTIONS=-Duser.timezone=UTC sh ./mvnw spring-boot:run
+JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64 sh ./mvnw spring-boot:run
 ```
 
 开发容器只映射 `127.0.0.1:3306`，不会要求 Spring Boot 改用其他端口。后端默认 `8080`，Vite 的默认代理已经对应该端口；在另一个终端进入 `frontend` 执行 `npm ci && npm run dev`。
@@ -100,7 +101,7 @@ JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64 \
 
 邮件使用 `JOYLINK_MAIL_API_BASE` 和 `JOYLINK_MAIL_API_KEY`，仅在受保护的本机配置或 `deploy/test/.env` 中填写。模板保持空值，缺少配置不阻止启动；发货登记后会明确提示通知待核实。详见[邮件 API 接入说明](../docs/integrations/mail-api.md)。本地测试仅使用模拟 HTTP 服务，不调用真实平台的发送、查询或额度接口。
 
-MySQL 和容器 JVM 使用 UTC，JDBC 明确使用 UTC 会话及 `useAffectedRows=false`。私有 Docker 网络和本机开发的 JDBC 默认不使用数据库 TLS；连接远程数据库时通过完整 JDBC URL 配置其 TLS 要求。API 输出 UTC 时间，页面按 SRS 显示北京时间。
+运行环境统一使用北京时间。数据库连接可通过 `JOYLINK_DB_URL` 覆盖；本机开发和私有 Docker 网络默认不使用数据库 TLS，连接远程数据库时按其要求配置。
 
 主配置与测试配置不再排除 Spring Security 或 Actuator 的安全自动配置。基础安全链已提供 Session/CSRF、未登录拦截和内部 `/actuator/health` 探针访问；账户认证器、角色与归属校验、登录/退出和改密会话失效已接入。测试环境的 Cookie Secure 为 false，Swagger 和 OpenAPI 的代理路径保留，Actuator 保持内部访问。HTTPS 环境须启用 Secure Cookie。
 

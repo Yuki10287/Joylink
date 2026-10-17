@@ -1,6 +1,6 @@
 # MySQL 初始化与演示数据
 
-**版本：** 1.0 · **更新日期：** 2026-10-17
+**版本：** 1.2 · **更新日期：** 2026-10-17
 
 本目录由开发、测试部署和本机 MySQL 共用；后端集成测试也直接读取这里的脚本。
 
@@ -13,13 +13,13 @@
 
 ## 数据库初始化
 
-`schema.sql` 对应[数据库设计 1.4](../../docs/design/database-transactions.md)的 12 张表：`account`、`address`、`category`、`game`、`rental_cart`、`cart_item`、`checkout_confirmation`、`rental_order`、`order_item`、`shipment_notice`、`mail_attempt`、`operation_log`。
+`schema.sql` 对应[数据库设计 1.6](../../docs/design/database-transactions.md)的 12 张表：`account`、`address`、`category`、`game`、`rental_cart`、`cart_item`、`checkout_confirmation`、`rental_order`、`order_item`、`shipment_notice`、`mail_attempt`、`operation_log`。
 
 邮件两表采用 HTTP API 模型：`shipment_notice` 保存固定邮箱和内容；`mail_attempt` 保存唯一请求标识、平台邮件编号及当前状态，不包含轮次、次数或下次重试时间。实际调用历史由业务服务向 `operation_log` 追加保存。
 
 仅在新的空数据库中执行。MySQL 要求 8.0.16 以上，开发和测试使用 8.4。脚本不删除表、不清数据；同名表已存在时会报错。当前开发数据均为可重建的演示数据，结构变更后重新初始化开发库，不维护旧版本数据库的升级脚本，步骤见下文。
 
-表使用 InnoDB、`utf8mb4`；用户名按大小写不敏感方式唯一，业务枚举列区分大小写。引用列为有符号 BIGINT，外键默认限制删除和主键修改。时间采用 UTC `DATETIME(6)`，业务连接也须保持 UTC。
+表使用 InnoDB、`utf8mb4`；用户名按大小写不敏感方式唯一，业务枚举列区分大小写。引用列为有符号 BIGINT，外键默认限制删除和主键修改。时间使用 `DATETIME(6)`。旧库中的 UTC 时间不会自动转换，切换时按下文重新初始化可重建的开发库。
 
 脚本定义外键、唯一键及金额、库存、租期、时间关系等数据库约束。JSON 元素校验、合法状态迁移、库存与有效订单的一致性及历史只追加等规则由业务服务保证；建表成功不代表业务验收通过。通用建表脚本不写入凭据；开发演示账号由独立脚本创建，其他环境的管理员仍由账户模块通过外部配置初始化，见[后端账户与初始化说明](../../backend/README.md#认证与账户)。
 

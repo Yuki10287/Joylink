@@ -1,11 +1,11 @@
--- AI 辅助：按 docs/design/database-transactions.md 1.4 的 12 表模型编写。
+-- AI 辅助：按 docs/design/database-transactions.md 1.6 的 12 表模型编写。
 -- 仅用于全新数据库；不迁移、覆盖或清空旧 16 表数据，不预置凭据。
 -- 已有同名表时 CREATE TABLE 失败，避免 IF NOT EXISTS 掩盖模型不兼容。
--- MySQL 8.0.16+，InnoDB；业务连接和本脚本统一使用 UTC。
+-- MySQL 8.0.16+，InnoDB；业务连接和本脚本统一使用北京时间（UTC+08:00）。
 CREATE DATABASE IF NOT EXISTS joylink
   CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;
 USE joylink;
-SET time_zone = '+00:00';
+SET time_zone = '+08:00';
 
 CREATE TABLE account (
   id BIGINT NOT NULL AUTO_INCREMENT,

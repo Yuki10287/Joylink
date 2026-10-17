@@ -7,7 +7,7 @@ import java.time.LocalDateTime;
 import lombok.Getter;
 import lombok.Setter;
 
-/** shipment_notice 表映射；DATETIME 字段按 UTC 解释，业务规则由所属模块服务校验。 */
+/** shipment_notice 表映射；DATETIME 字段按北京时间解释，业务规则由所属模块服务校验。 */
 @Getter
 @Setter
 @TableName(value = "shipment_notice", autoResultMap = true)

@@ -377,9 +377,9 @@ it('目录优先显示已有中文语言，并按最少和最多人数显示范�
 
 it('支付倒计时使用保存期限，重开继续减少，到期显示零且禁用支付', async () => {
   vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'] })
-  vi.setSystemTime(new Date('2026-10-16T00:00:00Z'))
+  vi.setSystemTime(new Date('2026-10-16T00:00:00'))
   http.defaults.adapter = async (config) =>
-    response(config, page([{ ...order, paymentDueAt: '2026-10-16T00:00:05Z' }]))
+    response(config, page([{ ...order, paymentDueAt: '2026-10-16T00:00:05' }]))
   await mountOrders()
   expect(wrapper!.text()).toContain('剩余支付时间 00:05')
   await vi.advanceTimersByTimeAsync(2000)
@@ -439,7 +439,7 @@ it('整单归还校验单号，成功后保留首次单号与逾期天数并等�
     status: OrderStatus.RENTING,
     receivedAt: order.createdAt,
     receiptSource: ReceiptSource.CUSTOMER,
-    returnDueAt: '2026-10-15T00:00:00Z',
+    returnDueAt: '2026-10-15T00:00:00',
   }
   http.defaults.adapter = async (config) => {
     if (config.method === 'post') {
@@ -448,7 +448,7 @@ it('整单归还校验单号，成功后保留首次单号与逾期天数并等�
         ...renting,
         status: OrderStatus.RETURNING,
         returnTracking: 'RETURN-101',
-        returnSubmittedAt: '2026-10-16T00:00:00Z',
+        returnSubmittedAt: '2026-10-16T00:00:00',
         overdueDays: 1,
       })
     }
@@ -536,8 +536,8 @@ it.each([
   [86401000, 2],
   [172800000, 2],
 ])('逾期边界：超出截止 %s 毫秒时为 %s 天，提交后不继续增长', (delta, expected) => {
-  const due = Date.parse('2026-10-16T00:00:00Z')
-  const renting = { ...order, status: OrderStatus.RENTING, returnDueAt: new Date(due).toISOString() }
+  const due = Date.parse('2026-10-16T00:00:00')
+  const renting = { ...order, status: OrderStatus.RENTING, returnDueAt: '2026-10-16T00:00:00' }
   expect(orderOverdueDays(renting, due + delta)).toBe(expected)
   expect(
     orderOverdueDays(

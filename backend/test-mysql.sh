@@ -13,8 +13,8 @@ trap cleanup EXIT
 test_password="$(openssl rand -hex 24)"
 test_container_id="$(docker run --rm -d --label joylink.test=persistence \
     --tmpfs /var/lib/mysql:rw,size=512m -p 127.0.0.1::3306 \
-    -e MYSQL_ROOT_PASSWORD="$test_password" -e MYSQL_DATABASE=joylink_config_test \
-    mysql:8.4 --default-time-zone=+00:00)"
+    -e TZ=Asia/Shanghai -e MYSQL_ROOT_PASSWORD="$test_password" -e MYSQL_DATABASE=joylink_config_test \
+    mysql:8.4 --default-time-zone=+08:00)"
 mysql_test() {
     docker exec -i "$test_container_id" sh -c \
         'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" mysql --protocol=TCP --host=127.0.0.1 --user=root --default-character-set=utf8mb4 "$@"' sh "$@"
@@ -82,6 +82,7 @@ export JOYLINK_PERSISTENCE_TEST_DB_URL="jdbc:mysql://127.0.0.1:${test_binding##*
 export JOYLINK_CONSISTENCY_TEST_DB_URL="jdbc:mysql://127.0.0.1:${test_binding##*:}/joylink_inventory_consistency_test"
 export JOYLINK_TEST_DB_USERNAME=root
 export JOYLINK_TEST_DB_PASSWORD="$test_password"
+export TZ=Asia/Shanghai
 export JAVA_HOME="${JAVA_HOME:-/usr/lib/jvm/java-17-openjdk-amd64}"
 mvn -B -ntp -f "$task_root/backend/pom.xml" -Djoylink.order.expiry-cron=- \
     -Djoylink.order.receipt-cron=- "$@" clean verify

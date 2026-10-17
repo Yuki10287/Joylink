@@ -26,7 +26,6 @@ import com.joylink.shared.audit.OperationLogService;
 import com.joylink.shared.error.BusinessException;
 import com.joylink.shared.error.ErrorCode;
 import com.joylink.shared.web.json.MoneySerializer;
-import com.joylink.shared.web.json.UtcDateTimeSerializer;
 import com.joylink.shared.web.response.ApiResponse;
 import com.joylink.shared.web.response.PageResult;
 import jakarta.servlet.http.Cookie;
@@ -145,11 +144,11 @@ class ResponseInfrastructureTests {
     }
 
     @Test
-    void dtoSerializersPreserveIdentifierMoneyAndUtcMicroseconds() throws Exception {
+    void dtoSerializersPreserveIdentifierMoneyAndBeijingMicroseconds() throws Exception {
         mvc.perform(get(ROOT + "/values").session(session("ROLE_CUSTOMER")))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.data.id").value("9007199254740993"))
                 .andExpect(jsonPath("$.data.amount").value("100.00"))
-                .andExpect(jsonPath("$.data.time").value("2026-10-14T08:30:00.123456Z"));
+                .andExpect(jsonPath("$.data.time").value("2026-10-14T08:30:00.123456"));
         // DTO 注解没有把所有 long（例如分页计数）、BigDecimal 或持久化时间改成字符串。
         assertThat(mapper.readTree(mapper.writeValueAsString(Map.of("count", 10L, "amount", new BigDecimal("1.23"))))
                 .get("count").isIntegralNumber()).isTrue();
@@ -351,8 +350,7 @@ class ResponseInfrastructureTests {
     public record Nested(@Valid List<Child> items) {}
     public record Query(@NotNull(message = "请填写页码") @Min(value = 1, message = "页码不能小于 1") Integer page) {}
     public record Values(@JsonSerialize(using = ToStringSerializer.class) Long id,
-            @JsonSerialize(using = MoneySerializer.class) BigDecimal amount,
-            @JsonSerialize(using = UtcDateTimeSerializer.class) LocalDateTime time) {}
+            @JsonSerialize(using = MoneySerializer.class) BigDecimal amount, LocalDateTime time) {}
     public record InternalInvariant(@Min(1) int internalCount) {}
 
     @RestController

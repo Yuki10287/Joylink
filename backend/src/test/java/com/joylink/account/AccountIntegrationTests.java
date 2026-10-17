@@ -61,7 +61,7 @@ import org.springframework.web.bind.annotation.RestController;
         matches = "jdbc:mysql://127\\.0\\.0\\.1:[0-9]+/joylink_persistence_test")
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {
         "spring.config.import=",
-        "spring.datasource.url=${JOYLINK_PERSISTENCE_TEST_DB_URL}?connectionTimeZone=UTC&forceConnectionTimeZoneToSession=true&useAffectedRows=false&sslMode=DISABLED&allowPublicKeyRetrieval=true",
+        "spring.datasource.url=${JOYLINK_PERSISTENCE_TEST_DB_URL}?connectionTimeZone=Asia/Shanghai&useAffectedRows=false&sslMode=DISABLED&allowPublicKeyRetrieval=true",
         "spring.datasource.username=${JOYLINK_TEST_DB_USERNAME:root}",
         "spring.datasource.password=${JOYLINK_TEST_DB_PASSWORD:}",
         "joylink.admin.username=bootstrap_admin",
@@ -162,7 +162,7 @@ class AccountIntegrationTests {
                 .andReturn();
         var data = data(result);
         assertThat(data.get("id").isTextual()).isTrue();
-        assertThat(data.get("createdAt").asText()).endsWith("Z");
+        assertThat(data.get("createdAt").asText()).matches("\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{1,6})?");
         assertThat(data.properties()).hasSize(6);
         assertThat(result.getRequest().getSession(false)).isNull();
         var account = account(username);

@@ -1,5 +1,7 @@
 # 操作记录服务
 
+**版本：** 1.1 · **更新日期：** 2026-10-17
+
 `shared.audit.OperationLogService.append(OperationLogEntry)` 是模块内部协作接口，对应 FR-LOG-01/02、NFR-AUD-01，以及[数据库设计](database-transactions.md)中的 `operation_log`。业务模块通过该接口追加记录，不直接使用日志 Mapper。
 
 ## 事务与字段
@@ -16,7 +18,7 @@
 | `entityType` / `entityId` | 操作对象类型及编号；记录不随对象删除而删除。 |
 | `result` | 实际操作结果枚举。 |
 | `detail` | 该操作需要的 JSON 对象，可为空；由调用业务服务选择字段。 |
-| `occurredAt` | 业务生效时间，按 UTC 保存；订单期限事件由订单模块按其时间规则提供。 |
+| `occurredAt` | 业务生效时间；订单期限事件由订单模块按其时间规则提供。 |
 
 记录编号和 `recordedAt` 由数据库生成。服务使用 Jakarta Validation 校验必填项和编号，检查操作者与编号匹配、详情为对象；已约定的 `ORDER_STATE_CHANGED` 要求订单编号、成功结果和 `from_status`、`to_status`、`reason`，实际状态迁移是否合法仍由订单服务负责。数据库继续执行已有 FK 和 CHECK 约束。
 

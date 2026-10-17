@@ -11,7 +11,7 @@ spring:
       max-file-size: 5MB
       max-request-size: 6MB
   datasource:
-    url: ${JOYLINK_DB_URL:jdbc:mysql://localhost:3306/joylink?connectionTimeZone=UTC&forceConnectionTimeZoneToSession=true&useAffectedRows=false&sslMode=DISABLED&allowPublicKeyRetrieval=true}
+    url: ${JOYLINK_DB_URL:jdbc:mysql://localhost:3306/joylink?connectionTimeZone=Asia/Shanghai&useAffectedRows=false&sslMode=DISABLED&allowPublicKeyRetrieval=true}
     username: ${JOYLINK_DB_USERNAME:joylink_app}
     password: ${JOYLINK_DB_PASSWORD}
     driver-class-name: com.mysql.cj.jdbc.Driver

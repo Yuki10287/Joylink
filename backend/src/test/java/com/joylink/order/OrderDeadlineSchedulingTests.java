@@ -35,7 +35,7 @@ import org.springframework.test.annotation.DirtiesContext;
         matches = "jdbc:mysql://127\\.0\\.0\\.1:[0-9]+/joylink_persistence_test")
 @SpringBootTest(properties = {
         "spring.config.import=", "joylink.order.expiry-cron=* * * * * *", "joylink.order.receipt-cron=* * * * * *",
-        "spring.datasource.url=${JOYLINK_PERSISTENCE_TEST_DB_URL}?connectionTimeZone=UTC&forceConnectionTimeZoneToSession=true&useAffectedRows=false&sslMode=DISABLED&allowPublicKeyRetrieval=true",
+        "spring.datasource.url=${JOYLINK_PERSISTENCE_TEST_DB_URL}?connectionTimeZone=Asia/Shanghai&useAffectedRows=false&sslMode=DISABLED&allowPublicKeyRetrieval=true",
         "spring.datasource.username=${JOYLINK_TEST_DB_USERNAME:root}",
         "spring.datasource.password=${JOYLINK_TEST_DB_PASSWORD:}"
 })
@@ -53,7 +53,7 @@ class OrderDeadlineSchedulingTests {
     void scheduledTaskCancelsExpiredOrderWithoutAnyCustomerRequest() {
         long id = createOrder();
         var game = games.selectById(jdbc.queryForObject("SELECT game_id FROM order_item WHERE order_id = ?", Long.class, id));
-        jdbc.update("UPDATE rental_order SET created_at = UTC_TIMESTAMP(6) - INTERVAL 6 MINUTE, payment_due_at = UTC_TIMESTAMP(6) - INTERVAL 1 MINUTE WHERE id = ?", id);
+        jdbc.update("UPDATE rental_order SET created_at = CURRENT_TIMESTAMP(6) - INTERVAL 6 MINUTE, payment_due_at = CURRENT_TIMESTAMP(6) - INTERVAL 1 MINUTE WHERE id = ?", id);
         await().atMost(Duration.ofSeconds(5)).untilAsserted(() -> {
             assertThat(orders.selectById(id).getStatus()).isEqualTo(OrderStatus.CANCELLED);
             assertThat(games.selectById(game.getId()).getOccupiedStock()).isZero();
@@ -69,11 +69,11 @@ class OrderDeadlineSchedulingTests {
         long id = createOrder();
         jdbc.update("""
                 UPDATE rental_order SET status = 'SHIPPED', payment_result = 'SUCCESS', shipping_tracking = 'S',
-                  created_at = UTC_TIMESTAMP(6) - INTERVAL 75 HOUR,
-                  payment_due_at = UTC_TIMESTAMP(6) - INTERVAL 75 HOUR + INTERVAL 5 MINUTE,
-                  paid_at = UTC_TIMESTAMP(6) - INTERVAL 75 HOUR + INTERVAL 1 MINUTE,
-                  shipped_at = UTC_TIMESTAMP(6) - INTERVAL 74 HOUR,
-                  auto_receive_at = UTC_TIMESTAMP(6) - INTERVAL 2 HOUR WHERE id = ?
+                  created_at = CURRENT_TIMESTAMP(6) - INTERVAL 75 HOUR,
+                  payment_due_at = CURRENT_TIMESTAMP(6) - INTERVAL 75 HOUR + INTERVAL 5 MINUTE,
+                  paid_at = CURRENT_TIMESTAMP(6) - INTERVAL 75 HOUR + INTERVAL 1 MINUTE,
+                  shipped_at = CURRENT_TIMESTAMP(6) - INTERVAL 74 HOUR,
+                  auto_receive_at = CURRENT_TIMESTAMP(6) - INTERVAL 2 HOUR WHERE id = ?
                 """, id);
         var due = orders.selectById(id).getAutoReceiveAt();
         await().atMost(Duration.ofSeconds(5)).untilAsserted(() -> {

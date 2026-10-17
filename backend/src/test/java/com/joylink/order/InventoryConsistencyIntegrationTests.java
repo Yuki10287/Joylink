@@ -68,7 +68,7 @@ import org.springframework.transaction.support.TransactionTemplate;
         matches = "jdbc:mysql://127\\.0\\.0\\.1:[0-9]+/joylink_inventory_consistency_test")
 @SpringBootTest(properties = {
         "spring.config.import=", "joylink.order.expiry-cron=-", "joylink.order.receipt-cron=-",
-        "spring.datasource.url=${JOYLINK_CONSISTENCY_TEST_DB_URL}?connectionTimeZone=UTC&forceConnectionTimeZoneToSession=true&useAffectedRows=false&sslMode=DISABLED&allowPublicKeyRetrieval=true",
+        "spring.datasource.url=${JOYLINK_CONSISTENCY_TEST_DB_URL}?connectionTimeZone=Asia/Shanghai&useAffectedRows=false&sslMode=DISABLED&allowPublicKeyRetrieval=true",
         "spring.datasource.username=${JOYLINK_TEST_DB_USERNAME:root}",
         "spring.datasource.password=${JOYLINK_TEST_DB_PASSWORD:}"
 })
@@ -194,7 +194,7 @@ class InventoryConsistencyIntegrationTests {
         assertInventoryConsistent();
 
         // 仅替换判定时间；订单、快照和库存仍由正常建单事务产生。
-        var earlier = jdbc.queryForObject("SELECT UTC_TIMESTAMP(6)", LocalDateTime.class).minusMinutes(6);
+        var earlier = jdbc.queryForObject("SELECT CURRENT_TIMESTAMP(6)", LocalDateTime.class).minusMinutes(6);
         doReturn(earlier).when(orderMapper).currentTime();
         var expired = create(customer, game);
         reset(orderMapper);

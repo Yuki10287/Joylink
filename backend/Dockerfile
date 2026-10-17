@@ -16,6 +16,6 @@ WORKDIR /app
 RUN mkdir -p /app/runtime/covers && chown -R joylink:joylink /app/runtime
 COPY --from=build --chown=joylink:joylink /workspace/target/joylink-backend-0.0.1-SNAPSHOT.jar app.jar
 USER joylink
-ENV JAVA_TOOL_OPTIONS="-Duser.timezone=UTC"
+ENV TZ=Asia/Shanghai
 EXPOSE 8080
 ENTRYPOINT ["java", "-jar", "app.jar"]

@@ -1,12 +1,14 @@
 # JoyLink｜Switch 卡带租赁平台
 
+**版本：** 1.1 · **更新日期：** 2026-10-17
+
 JoyLink 是单店运营的 Switch 卡带租赁平台，提供游戏查询、在线租赁、订单履约和运营管理功能。
 
 ## 当前规格
 
-- [需求基线 1.2](docs/requirements.md)：项目目标、范围和核心规则。
-- [SRS 1.2](docs/requirements/srs.md)：开发与测试的行为依据。
-- [验收场景 1.2](docs/requirements/acceptance.md)：73 个场景，供测试设计与功能演示使用。
+- [需求基线 1.5](docs/requirements.md)：项目目标、范围和核心规则。
+- [SRS 1.12](docs/requirements/srs.md)：开发与测试的行为依据。
+- [验收场景 1.12](docs/requirements/acceptance.md)：73 个场景，供测试设计与功能演示使用。
 - [文档导航](docs/README.md)：配套事项、运行说明和历史资料入口。
 
 ## 当前实现

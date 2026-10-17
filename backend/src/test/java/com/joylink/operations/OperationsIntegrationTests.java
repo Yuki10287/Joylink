@@ -62,7 +62,7 @@ import org.springframework.transaction.support.TransactionTemplate;
         matches = "jdbc:mysql://127\\.0\\.0\\.1:[0-9]+/joylink_persistence_test")
 @SpringBootTest(properties = {
         "spring.config.import=", "joylink.order.expiry-cron=-", "joylink.order.receipt-cron=-",
-        "spring.datasource.url=${JOYLINK_PERSISTENCE_TEST_DB_URL}?connectionTimeZone=UTC&forceConnectionTimeZoneToSession=true&useAffectedRows=false&sslMode=DISABLED&allowPublicKeyRetrieval=true",
+        "spring.datasource.url=${JOYLINK_PERSISTENCE_TEST_DB_URL}?connectionTimeZone=Asia/Shanghai&useAffectedRows=false&sslMode=DISABLED&allowPublicKeyRetrieval=true",
         "spring.datasource.username=${JOYLINK_TEST_DB_USERNAME:root}", "spring.datasource.password=${JOYLINK_TEST_DB_PASSWORD:}"
 })
 @AutoConfigureMockMvc(print = MockMvcPrint.NONE)
@@ -252,7 +252,7 @@ class OperationsIntegrationTests {
                 .andExpect(status().isOk()).andExpect(jsonPath("$.data.total").value(2))
                 .andExpect(jsonPath("$.data.list[0].entityId").value(Long.toString(entityId)))
                 .andExpect(jsonPath("$.data.list[0].actorId").value(admin.getId().toString()))
-                .andExpect(jsonPath("$.data.list[0].occurredAt").value("2026-10-16T01:02:03Z"));
+                .andExpect(jsonPath("$.data.list[0].occurredAt").value("2026-10-16T01:02:03"));
         query.setPageSize(101);
         assertThatThrownBy(() -> as(admin, () -> logs.list(query))).isInstanceOf(ConstraintViolationException.class);
         var csrf = mvc.perform(get("/api/auth/csrf")).andReturn().getResponse().getCookie("XSRF-TOKEN");

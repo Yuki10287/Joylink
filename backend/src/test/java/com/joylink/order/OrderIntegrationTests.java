@@ -64,7 +64,7 @@ import org.springframework.transaction.support.TransactionTemplate;
         matches = "jdbc:mysql://127\\.0\\.0\\.1:[0-9]+/joylink_persistence_test")
 @SpringBootTest(properties = {
         "spring.config.import=", "joylink.order.expiry-cron=-",
-        "spring.datasource.url=${JOYLINK_PERSISTENCE_TEST_DB_URL}?connectionTimeZone=UTC&forceConnectionTimeZoneToSession=true&useAffectedRows=false&sslMode=DISABLED&allowPublicKeyRetrieval=true",
+        "spring.datasource.url=${JOYLINK_PERSISTENCE_TEST_DB_URL}?connectionTimeZone=Asia/Shanghai&useAffectedRows=false&sslMode=DISABLED&allowPublicKeyRetrieval=true",
         "spring.datasource.username=${JOYLINK_TEST_DB_USERNAME:root}",
         "spring.datasource.password=${JOYLINK_TEST_DB_PASSWORD:}"
 })
@@ -433,7 +433,7 @@ class OrderIntegrationTests {
         mvc.perform(get("/api/orders/" + id).session(session)).andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.id").value(Long.toString(id)))
                 .andExpect(jsonPath("$.data.totalAmount").value("36.00"))
-                .andExpect(jsonPath("$.data.createdAt").value(org.hamcrest.Matchers.endsWith("Z")))
+                .andExpect(jsonPath("$.data.createdAt").value(org.hamcrest.Matchers.matchesPattern("\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{1,6})?")))
                 .andExpect(jsonPath("$.data.items[0].gameId").value(game.getId().toString()));
         create(customer, game);
         mvc.perform(get("/api/orders?page=1&pageSize=1&status=PENDING_PAYMENT").session(session))
@@ -789,7 +789,7 @@ class OrderIntegrationTests {
     }
 
     private void expire(long id) {
-        jdbc.update("UPDATE rental_order SET created_at = UTC_TIMESTAMP(6) - INTERVAL 6 MINUTE, payment_due_at = UTC_TIMESTAMP(6) - INTERVAL 1 MINUTE WHERE id = ?", id);
+        jdbc.update("UPDATE rental_order SET created_at = CURRENT_TIMESTAMP(6) - INTERVAL 6 MINUTE, payment_due_at = CURRENT_TIMESTAMP(6) - INTERVAL 1 MINUTE WHERE id = ?", id);
     }
 
     private void failNextStateLog() {

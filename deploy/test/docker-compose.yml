@@ -8,8 +8,8 @@ services:
       MYSQL_DATABASE: joylink
       MYSQL_USER: joylink_app
       MYSQL_PASSWORD: ${MYSQL_PASSWORD:?请在 .env 中填写 MYSQL_PASSWORD}
-      TZ: UTC
-    command: ["--character-set-server=utf8mb4", "--collation-server=utf8mb4_0900_ai_ci", "--default-time-zone=+00:00"]
+      TZ: Asia/Shanghai
+    command: ["--character-set-server=utf8mb4", "--collation-server=utf8mb4_0900_ai_ci", "--default-time-zone=+08:00"]
     ports:
       - "127.0.0.1:3307:3306"
     volumes:
@@ -41,7 +41,8 @@ services:
     volumes:
       - game-covers:/app/runtime/covers
     environment:
-      JOYLINK_DB_URL: jdbc:mysql://mysql:3306/joylink?connectionTimeZone=UTC&forceConnectionTimeZoneToSession=true&useAffectedRows=false&sslMode=DISABLED&allowPublicKeyRetrieval=true
+      TZ: Asia/Shanghai
+      JOYLINK_DB_URL: jdbc:mysql://mysql:3306/joylink?connectionTimeZone=Asia/Shanghai&useAffectedRows=false&sslMode=DISABLED&allowPublicKeyRetrieval=true
       JOYLINK_DB_USERNAME: joylink_app
       JOYLINK_DB_PASSWORD: ${MYSQL_PASSWORD:?请在 .env 中填写 MYSQL_PASSWORD}
       JOYLINK_ADMIN_USERNAME: ${JOYLINK_ADMIN_USERNAME:-}

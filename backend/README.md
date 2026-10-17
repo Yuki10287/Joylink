@@ -1,6 +1,6 @@
 # JoyLink 后端
 
-**版本：** 1.0 · **更新日期：** 2026-10-17
+**版本：** 1.2 · **更新日期：** 2026-10-17
 
 后端已实现认证与账户、地址、目录与库存、租赁车与订单、发货通知、运营统计和操作记录查询。订单覆盖建单预占、模拟支付/退款、取消、发货、收货与整单归还；邮件接入使用 HTTP API，仅管理员核实和手动重试。顾客端主要流程及管理端订单、目录库存、分类、邮件历史、统计和日志页面已接入现有 API；后端验证不等于前后端完整验收。
 
@@ -15,7 +15,7 @@ HTTP 接口文档由 Springdoc 根据 Controller、DTO、校验约束及必要�
 
 仓库只保留从 Springdoc 导出的 [OpenAPI YAML](../docs/generated/openapi.yaml)，不另存 JSON 文件。接口变更随代码更新并重新导出；对框架不能推断的字段格式、权限或错误响应，补充必要注解并核对生成结果。
 
-当前 API 契约版本为 1.2，游戏资料用 `minPlayers` / `maxPlayers` 替代 `playerCounts`，目录支持多选筛选和排序；契约与需求、数据库设计的文档版本分别维护。游戏新增与修改均要求封面和简介，`GameRequest` 与继承它的 `CreateGameRequest` 的简介 Schema 应为 `minLength: 1`、`maxLength: 2000` 且列入 `required`；全空白仍由 `@NotBlank` 拒绝。修正生成文档须先改 DTO 来源，不能只手改 YAML。
+当前 API 契约版本为 1.3，游戏资料用 `minPlayers` / `maxPlayers` 替代 `playerCounts`，目录支持多选筛选和排序；契约与需求、数据库设计的文档版本分别维护。游戏新增与修改均要求封面和简介，`GameRequest` 与继承它的 `CreateGameRequest` 的简介 Schema 应为 `minLength: 1`、`maxLength: 2000` 且列入 `required`；全空白仍由 `@NotBlank` 拒绝。修正生成文档须先改 DTO 来源，不能只手改 YAML。
 
 后端在本机 `8080` 启动后，从仓库根目录导出；此命令使用 Python 3 和 PyYAML，将 JSON 临时文件放在 `/tmp`，仓库仍只保留 YAML：
 
@@ -46,10 +46,10 @@ PY
 | --- | --- |
 | `JoyLinkBackendApplication` | Spring Boot 入口、组件扫描和类型化配置属性扫描。 |
 | `shared.config.MybatisPlusConfiguration` | MySQL 分页拦截器；普通自增主键与下划线映射在 YAML 中配置。 |
-| `shared.config.JsonConfiguration` | 定制 Boot 的 ObjectMapper：UTC、拒绝数字枚举及小数转整数时静默截断；保留 Boot 的 Java Time 支持。 |
+| `shared.config.JsonConfiguration` | 定制 Boot 的 ObjectMapper：拒绝数字枚举及小数转整数时静默截断；保留 Boot 的 Java Time 支持。 |
 | `shared.config.SecurityConfiguration` | BCrypt、认证管理器、安全链、Session 安全上下文仓库、认证成功时的会话策略，以及适配 SPA 的 CSRF Cookie/Header 处理。 |
 | `shared.config.WebConfiguration` | 在安全链之前为普通请求注册请求关联过滤器。 |
-| `shared.config.SchedulingConfiguration` | UTC Clock 和订单调度线程池。 |
+| `shared.config.SchedulingConfiguration` | 订单调度线程池。 |
 | `shared.config.OpenApiConfiguration` | Springdoc 的 JoyLink 文档元信息。 |
 | `shared.config.CoverResourceConfiguration` | 将公开封面路径映射到本地持久化目录。 |
 
@@ -62,7 +62,7 @@ DataSource、事务管理器、ObjectMapper、Bean Validation 等基础组件由
 - `src/test/resources/application-test.yml`：仅供隔离持久化的 Mock 测试，排除 DataSource/MyBatis-Plus 自动配置，保留完整安全过滤链。真实 MySQL 配置测试不使用此 Profile。
 - [Compose 配置](../deploy/README.md)：开发 MySQL 对外 `3306`；完整环境内部连接 `mysql:3306`，宿主机测试数据库端口为 `3307`。环境配置不另建 Spring Profile。
 
-Hikari 默认隔离级别为 `READ COMMITTED`；统计用例须显式开启 `REPEATABLE READ` 只读事务。JDBC 保留 UTC 会话和 `useAffectedRows=false` 的匹配行语义。应用不执行初始化 SQL；`deploy/mysql/schema.sql` 已按目标 12 表编写，仅供新空库初始化，不迁移已有旧模型。初始化边界见[数据库说明](../deploy/mysql/README.md)。
+Hikari 默认隔离级别为 `READ COMMITTED`；统计用例须显式开启 `REPEATABLE READ` 只读事务。JDBC 使用 `useAffectedRows=false` 的匹配行语义。应用不执行初始化 SQL；`deploy/mysql/schema.sql` 已按目标 12 表编写，仅供新空库初始化，不迁移已有旧模型。初始化边界见[数据库说明](../deploy/mysql/README.md)。
 
 数据库使用 `JOYLINK_DB_URL/USERNAME/PASSWORD`，也可通过标准 `SPRING_DATASOURCE_*` 外部属性覆盖。
 
@@ -83,7 +83,7 @@ Hikari 默认隔离级别为 `READ COMMITTED`；统计用例须显式开启 `REP
 
 简短且仅单处使用的 Wrapper 直接由所属 Service 构造，例如库存释放和总量调整。游戏列表的分类联表、JSON 成员筛选和库存列间比较集中在 `GameMapper.xml`，直接取得分类名称，分页计数和 LIMIT 由 MyBatis-Plus 插件处理。库存预扣由 `GameMapper.reserve` 以一条条件 UPDATE 校验资格并增加占用；重复使用的分类共享锁和排他锁查询集中在 `CategoryMapper`。所有外部值通过参数绑定传入，Service 负责锁定顺序、事务及失败原因判断。
 
-- 金额使用 `BigDecimal`，时间用 `LocalDateTime` 对应 UTC `DATETIME(6)`；不增加可租量、应付总额、逾期天数等派生列。
+- 金额使用 `BigDecimal`，时间用 `LocalDateTime` 对应 `DATETIME(6)`；不增加可租量、应付总额、逾期天数等派生列。
 - 状态、角色和结果采用普通枚举，MyBatis 默认 `EnumTypeHandler` 和 Jackson 按枚举名称映射字符串，不保存 ordinal，也不重复声明同名 `code` 属性。枚举名称是数据库和 JSON 契约，重命名须同步处理已有数据与调用方。日志操作及对象类型随实际业务用例补充，包含订单状态事件、地址和目录管理，以及邮件提交、核实和重试记录。
 - `Game.languages` 使用类型化 List，游玩人数使用 `minPlayers` / `maxPlayers` 两个整数；确认内容使用 `CheckoutRequestContent`，日志详情使用 `JsonNode`。JSON 字段启用 `JacksonTypeHandler` 和 `autoResultMap`。
 - 确认 UUID 通过 `UuidBinaryTypeHandler` 映射 `BINARY(16)`，字节顺序与 `UUID_TO_BIN(uuid, 0)` 一致；全局注册保证 Wrapper 查询参数也能正确绑定。
@@ -93,7 +93,7 @@ Mapper 是模块内部的数据访问能力，不能替代业务 Service。地�
 
 ## 统一响应与异常
 
-对外格式见[公共响应与异常规范](../docs/design/response-and-error-contract.md)。`shared.error` 保存业务异常和错误码枚举；`shared.web` 负责协议适配，多个响应类型归入 `response`，金额与 UTC 时间序列化器归入 `json`。
+对外格式见[公共响应与异常规范](../docs/design/response-and-error-contract.md)。`shared.error` 保存业务异常和错误码枚举；`shared.web` 负责协议适配，多个响应类型归入 `response`，金额序列化器归入 `json`，时间沿用框架默认格式。
 
 - Controller 使用 `ApiResponse.ok(data, requestId)`；请求编号通过 `RequestIdFilter.requestId(request)` 取得。无结果调用 `ApiResponse.ok(requestId)`，仍返回 `data: null` 的成功 JSON，不使用 204。分页通过 `PageResult.from(page, toDto)` 转成 `list/total/page/pageSize`。没有自动包装所有返回值的 Advice，健康检查、OpenAPI、原始文本和二进制内容保持原格式。
 - Service 使用 `BusinessException(ErrorCode)`，或传入经过控制的公开提示；不传入 SQL/第三方异常消息，也不在业务层选择 HTTP 状态。`ErrorCode` 声明 HTTP 状态与默认提示，`ErrorResponse.of(...)` 构造错误响应。MVC 保留 `ResponseEntityExceptionHandler` 的处理流程，只转换已登记的响应；未登记的 HTTP 错误保留 Spring 默认响应。
@@ -102,7 +102,7 @@ Mapper 是模块内部的数据访问能力，不能替代业务 Service。地�
 - `RequestIdFilter` 只负责生成 `X-Request-Id`、设置和清理普通请求的 MDC，使统一 JSON 与请求处理日志可关联；不捕获下游异常，也不额外处理错误/异步分派。MVC 未预期异常在 `GlobalExceptionHandler` 统一处理，诊断只记录异常类型和代码位置。
 - 禁止缓存的响应头使用 Spring Security 默认配置，`X-Request-Id` 只由过滤器设置。MVC 使用框架的格式协商与序列化；安全层拒绝输出 JSON。HEAD 不输出响应体，响应已提交后的处理沿用框架和安全处理器的基本检查。
 - 程序异常日志在 `GlobalExceptionHandler` 中记录，与数据库 `operation_log` 无关。数据库操作记录由 `OperationLogService` 统一追加并加入相应业务事务，见[操作记录服务](../docs/design/operation-log-service.md)。
-- 响应 DTO 的 BIGINT 编号显式使用 Jackson `ToStringSerializer`；金额使用 `MoneySerializer`（不允许静默舍入），数据库 UTC `LocalDateTime` 使用 `UtcDateTimeSerializer`。这些转换不全局修改 ObjectMapper，分页计数、持久化 JSON 和框架元数据保持原类型。DTO 的 OpenAPI schema 同步声明实际字符串类型。
+- 响应 DTO 的 BIGINT 编号显式使用 Jackson `ToStringSerializer`；金额使用 `MoneySerializer`（不允许静默舍入）。这些转换不全局修改 ObjectMapper，分页计数、持久化 JSON 和框架元数据保持原类型。DTO 的 OpenAPI schema 同步声明实际字符串类型。
 
 所有验证用探针接口和模拟故障过滤器只存在于 `src/test`，不进入应用 JAR。前端统一请求层已消费上述响应结构，并处理 Session 失效及 CSRF。
 
@@ -132,7 +132,7 @@ HTTP 入口放在 `account.controller`，业务接口放在 `account.service`，
 
 `taskScheduler` 使用两个线程处理订单侧任务。
 
-应用关闭时停止接收新任务、取消尚未执行的延迟任务，并通过 Spring 生命周期等待正在执行的任务结束；订单任务重启后继续扫描数据库中的期限。当前停机等待配置为 20 秒。UTC Clock 用于记录服务端调用时间，不能替代“取得业务锁后读取数据库时间”的订单期限规则。
+应用关闭时停止接收新任务、取消尚未执行的延迟任务，并通过 Spring 生命周期等待正在执行的任务结束；订单任务重启后继续扫描数据库中的期限。当前停机等待配置为 20 秒。
 
 `OrderDeadlineTask` 默认每 10 秒分别扫描到期待支付订单和满 72 小时的已发货订单，每批最多 100 条、每单独立事务。支付和手动收货入口另在锁内检查原期限。
 
@@ -163,7 +163,7 @@ bash backend/test-mysql.sh
 
 上面的命令从仓库根目录执行。脚本创建随机本机端口、tmpfs 存储的一次性 MySQL 8.4 容器，仅替换正式 SQL 的数据库名后初始化测试库；重复加载目录 fixture 并核对其不重置库存，然后执行 `mvn -B -ntp clean verify`。普通测试关闭订单扫描，专门的调度测试单独启用并在结束后关闭上下文。Surefire 清空本机配置导入，将邮件地址与密钥默认设为本地测试值；HTTP 用例用动态 loopback 端口覆盖，禁止为测试填写真实平台配置。退出时删除该临时容器，不触碰现有数据卷。
 
-真实连接配置测试使用 `JOYLINK_TEST_DB_URL=jdbc:mysql://127.0.0.1:<端口>/joylink_config_test`；持久层及业务测试使用 `JOYLINK_PERSISTENCE_TEST_DB_URL=jdbc:mysql://127.0.0.1:<端口>/joylink_persistence_test`。全量库存一致性测试另用 `JOYLINK_CONSISTENCY_TEST_DB_URL` 指向 `joylink_inventory_consistency_test`，避免持久层夹具干扰。三者共享 `JOYLINK_TEST_DB_USERNAME/PASSWORD`，覆盖连接隔离、UTC、12 表映射、联合主键、UUID/JSON/枚举、DECIMAL/微秒时间、分页、外键、唯一键和 CHECK。业务测试还验证认证、地址归属、日志同事务、目录权限、订单快照、幂等、库存并发、支付/取消/发货竞争、收货与逾期边界、归还退款及自动任务；另外验证邮件本地 HTTP 契约、发货与通知原子性、原标识核实、手动重试并发、统计快照及日志只读权限；真实提交和回滚仅使用一次性测试库。
+真实连接配置测试使用 `JOYLINK_TEST_DB_URL=jdbc:mysql://127.0.0.1:<端口>/joylink_config_test`；持久层及业务测试使用 `JOYLINK_PERSISTENCE_TEST_DB_URL=jdbc:mysql://127.0.0.1:<端口>/joylink_persistence_test`。全量库存一致性测试另用 `JOYLINK_CONSISTENCY_TEST_DB_URL` 指向 `joylink_inventory_consistency_test`，避免持久层夹具干扰。三者共享 `JOYLINK_TEST_DB_USERNAME/PASSWORD`，覆盖连接隔离、数据库与应用时间一致性、12 表映射、联合主键、UUID/JSON/枚举、DECIMAL/微秒时间、分页、外键、唯一键和 CHECK。业务测试还验证认证、地址归属、日志同事务、目录权限、订单快照、幂等、库存并发、支付/取消/发货竞争、收货与逾期边界、归还退款及自动任务；另外验证邮件本地 HTTP 契约、发货与通知原子性、原标识核实、手动重试并发、统计快照及日志只读权限；真实提交和回滚仅使用一次性测试库。
 
 以下是核心验收的测试定位，表示已有用例及预期覆盖，不表示当前工作区已重新执行通过：
 

@@ -27,7 +27,7 @@ export function formatLanguages(languages: string[], limit = languages.length) {
   return languages.length > limit ? `${names} 等 ${languages.length} 种` : names
 }
 export function orderStatusLabel(status: OrderStatus) { return orderStatusLabels[status] || status || '未知状态' }
-export function formatOrderDate(value?: string | null) { if (!value) return '—'; const date = new Date(value); return Number.isNaN(date.getTime()) ? value : date.toLocaleString('zh-CN', { timeZone: 'Asia/Shanghai', dateStyle: 'medium', timeStyle: 'short' }) }
+export function formatOrderDate(value?: string | null) { if (!value) return '—'; const date = new Date(value); return Number.isNaN(date.getTime()) ? value : date.toLocaleString('zh-CN', { dateStyle: 'medium', timeStyle: 'short' }) }
 export function orderItemsLabel(order: Order) { return order.items.map(item => item.gameName).filter(Boolean).join('、') || '暂无条目' }
 export function orderAddressLabel(address: AddressInput | null) { return address ? address.recipientName + ' ' + address.phone + ' · ' + address.addressText : '地址快照暂缺' }
 export function rentalSubtotal(dailyRent: Money, days: number): Money {

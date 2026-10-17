@@ -10,7 +10,7 @@ import java.util.List;
 import lombok.Getter;
 import lombok.Setter;
 
-/** game 表映射；DATETIME 字段按 UTC 解释，业务规则由所属模块服务校验。 */
+/** game 表映射；DATETIME 字段按北京时间解释，业务规则由所属模块服务校验。 */
 @Getter
 @Setter
 @TableName(value = "game", autoResultMap = true)

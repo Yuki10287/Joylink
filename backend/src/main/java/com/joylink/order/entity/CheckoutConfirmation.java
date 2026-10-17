@@ -11,7 +11,7 @@ import java.util.UUID;
 import lombok.Getter;
 import lombok.Setter;
 
-/** checkout_confirmation 表映射；DATETIME 字段按 UTC 解释，业务规则由所属模块服务校验。 */
+/** checkout_confirmation 表映射；DATETIME 字段按北京时间解释，业务规则由所属模块服务校验。 */
 @Getter
 @Setter
 @TableName(value = "checkout_confirmation", autoResultMap = true)

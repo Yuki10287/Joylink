@@ -1,6 +1,5 @@
 package com.joylink.shared.config;
 
-import java.time.Clock;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.scheduling.annotation.EnableScheduling;
@@ -10,17 +9,10 @@ import org.springframework.scheduling.concurrent.ThreadPoolTaskScheduler;
 @EnableScheduling
 public class SchedulingConfiguration {
     @Bean
-    Clock clock() {
-        // 供调用时间记录使用；订单期限的判定时间仍须在取得锁后读取数据库。
-        return Clock.systemUTC();
-    }
-
-    @Bean
-    ThreadPoolTaskScheduler taskScheduler(Clock clock) {
+    ThreadPoolTaskScheduler taskScheduler() {
         var scheduler = new ThreadPoolTaskScheduler();
         scheduler.setThreadNamePrefix("joylink-order-");
         scheduler.setPoolSize(2);
-        scheduler.setClock(clock);
         scheduler.setRemoveOnCancelPolicy(true);
         scheduler.setContinueExistingPeriodicTasksAfterShutdownPolicy(false);
         scheduler.setExecuteExistingDelayedTasksAfterShutdownPolicy(false);

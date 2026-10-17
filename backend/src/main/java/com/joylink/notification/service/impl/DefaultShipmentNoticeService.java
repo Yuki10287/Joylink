@@ -24,8 +24,8 @@ import com.joylink.shared.error.BusinessException;
 import com.joylink.shared.error.ErrorCode;
 import com.joylink.shared.web.response.PageResult;
 import java.time.LocalDateTime;
-import java.time.ZoneOffset;
 import java.time.temporal.ChronoUnit;
+import java.time.format.DateTimeFormatter;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -109,7 +109,7 @@ public class DefaultShipmentNoticeService implements ShipmentNoticeService {
                     .eq(MailAttempt::getNoticeOrderId, orderId).gt(MailAttempt::getId, failedAttemptId)
                     .orderByAsc(MailAttempt::getId).last("LIMIT 1"));
             if (next != null) return new Retry(next, false);
-            var now = LocalDateTime.now(ZoneOffset.UTC).truncatedTo(ChronoUnit.MICROS);
+            var now = LocalDateTime.now().truncatedTo(ChronoUnit.MICROS);
             next = newAttempt(orderId, now);
             var detail = JsonNodeFactory.instance.objectNode().put("failed_attempt_id", Long.toString(failedAttemptId))
                     .put("attempt_id", next.getId().toString());
@@ -124,10 +124,10 @@ public class DefaultShipmentNoticeService implements ShipmentNoticeService {
     private MailAttemptView call(MailAttempt attempt, Long adminId, boolean verification) {
         var notice = transaction().execute(status -> requireNotice(attempt.getNoticeOrderId()));
         boolean query = verification && attempt.getPlatformMessageId() != null;
-        var startedAt = LocalDateTime.now(ZoneOffset.UTC).truncatedTo(ChronoUnit.MICROS);
+        var startedAt = LocalDateTime.now().truncatedTo(ChronoUnit.MICROS);
         var result = query ? client.query(attempt.getPlatformMessageId())
                 : client.submit(attempt.getRequestKey(), notice.getRecipientEmail(), notice.getSubject(), notice.getBody());
-        var endedAt = LocalDateTime.now(ZoneOffset.UTC).truncatedTo(ChronoUnit.MICROS);
+        var endedAt = LocalDateTime.now().truncatedTo(ChronoUnit.MICROS);
         var saved = transaction().execute(status -> {
             var current = requireOwnedAttempt(notice.getOrderId(), attempt.getId());
             if (!isFinished(current.getState()) && (result.hasMailState() || !verification)) {
@@ -144,8 +144,8 @@ public class DefaultShipmentNoticeService implements ShipmentNoticeService {
             var outcome = result.hasMailState() ? OperationResult.SUCCESS
                     : !verification && result.rejected() ? OperationResult.REJECTED : OperationResult.FAILED;
             var detail = JsonNodeFactory.instance.objectNode().put("attempt_id", attempt.getId().toString())
-                    .put("started_at", startedAt.toInstant(ZoneOffset.UTC).toString())
-                    .put("ended_at", endedAt.toInstant(ZoneOffset.UTC).toString())
+                    .put("started_at", startedAt.format(DateTimeFormatter.ISO_LOCAL_DATE_TIME))
+                    .put("ended_at", endedAt.format(DateTimeFormatter.ISO_LOCAL_DATE_TIME))
                     .put("verification", verification);
             if (result.state() != null) detail.put("mail_state", result.state().name());
             if (result.httpStatus() != null) detail.put("http_status", result.httpStatus());

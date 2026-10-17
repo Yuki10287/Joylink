@@ -8,7 +8,6 @@ import com.joylink.shared.audit.enums.EntityType;
 import com.joylink.shared.audit.enums.OperationAction;
 import com.joylink.shared.audit.enums.OperationResult;
 import com.joylink.shared.audit.enums.OperationSource;
-import com.joylink.shared.web.json.UtcDateTimeSerializer;
 import io.swagger.v3.oas.annotations.media.Schema;
 import java.time.LocalDateTime;
 import java.util.Map;
@@ -28,10 +27,10 @@ public record OperationLogView(
         @JsonSerialize(using = ToStringSerializer.class) Long entityId,
         OperationResult result,
         @Schema(implementation = Map.class, types = {"object", "null"}) JsonNode detail,
-        @Schema(type = "string", format = "date-time")
-        @JsonSerialize(using = UtcDateTimeSerializer.class) LocalDateTime occurredAt,
-        @Schema(type = "string", format = "date-time")
-        @JsonSerialize(using = UtcDateTimeSerializer.class) LocalDateTime recordedAt) {
+        @Schema(type = "string", format = "local-date-time", description = "北京时间，无时区后缀", example = "2026-10-17T20:30:00")
+        LocalDateTime occurredAt,
+        @Schema(type = "string", format = "local-date-time", description = "北京时间，无时区后缀", example = "2026-10-17T20:30:00")
+        LocalDateTime recordedAt) {
     public static OperationLogView from(OperationLog log) {
         return new OperationLogView(log.getId(), log.getActorKind(), log.getActorId(), log.getSource(),
                 log.getAction(), log.getEntityType(), log.getEntityId(), log.getResult(), log.getDetail(),

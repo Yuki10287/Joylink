@@ -59,7 +59,7 @@ import org.springframework.transaction.support.TransactionTemplate;
         matches = "jdbc:mysql://127\\.0\\.0\\.1:[0-9]+/joylink_persistence_test")
 @SpringBootTest(properties = {
         "spring.config.import=", "joylink.order.expiry-cron=-", "joylink.order.receipt-cron=-",
-        "spring.datasource.url=${JOYLINK_PERSISTENCE_TEST_DB_URL}?connectionTimeZone=UTC&forceConnectionTimeZoneToSession=true&useAffectedRows=false&sslMode=DISABLED&allowPublicKeyRetrieval=true",
+        "spring.datasource.url=${JOYLINK_PERSISTENCE_TEST_DB_URL}?connectionTimeZone=Asia/Shanghai&useAffectedRows=false&sslMode=DISABLED&allowPublicKeyRetrieval=true",
         "spring.datasource.username=${JOYLINK_TEST_DB_USERNAME:root}", "spring.datasource.password=${JOYLINK_TEST_DB_PASSWORD:}"
 })
 @DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_CLASS)
@@ -225,7 +225,7 @@ class ShipmentOrderIntegrationTests {
         confirmation.setConfirmationKey(UUID.randomUUID());
         confirmation.setRequestContent(new CheckoutRequestContent(List.of(1L), 3, 1L));
         confirmations.insert(confirmation);
-        var now = LocalDateTime.now(ZoneOffset.UTC).withNano(0);
+        var now = LocalDateTime.now(ZoneOffset.ofHours(8)).withNano(0);
         var order = new RentalOrder();
         order.setCustomerId(customer.getId());
         order.setConfirmationId(confirmation.getId());

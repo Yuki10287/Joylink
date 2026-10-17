@@ -45,7 +45,7 @@ public class OpenApiConfiguration {
                 new ApiResponse().description(description).content(new Content().addMediaType("application/json",
                         new MediaType().schema(new Schema<>().$ref("#/components/schemas/ErrorResponse"))))));
         return new OpenAPI().components(components).info(new Info()
-                .title("JoyLink API").version("1.2")
+                .title("JoyLink API").version("1.3")
                 .description("""
                         Switch 游戏卡带租赁平台业务接口。
                         使用 Session Cookie 认证；公开接口无需登录，顾客和管理员接口按各操作说明授权。
@@ -53,7 +53,7 @@ public class OpenApiConfiguration {
                         成功响应固定包含 code、message、data、requestId；无业务数据时 data 为 null。
                         错误响应另含 errors，非字段校验错误时为空数组；requestId 与 X-Request-Id 响应头一致。
                         BIGINT 业务编号按十进制字符串传递，前端不要转换为 Number；服务端内部仍使用 Long。
-                        响应金额为固定两位小数的元字符串，时间为带 Z 的 UTC 字符串。
+                        响应金额为固定两位小数的元字符串，时间为无时区后缀的 ISO 8601 北京时间字符串。
                         406 无法满足 Accept 时允许空响应体；不使用 204。
                         """));
     }
