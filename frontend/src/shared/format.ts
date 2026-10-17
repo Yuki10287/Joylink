@@ -17,6 +17,8 @@ export const languageNames: Record<string, string> = {
   'nl-NL': '荷兰语',
   'pt-PT': '葡萄牙语',
   'ru-RU': '俄语',
+  'th-TH': '泰语',
+  'pl-PL': '波兰语',
 }
 export function formatLanguages(languages: string[], limit = languages.length) {
   if (!languages.length) return '语言信息待补充'

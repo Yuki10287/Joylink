@@ -44,7 +44,7 @@ load_fixture
 fixture_counts="$(mysql_test --batch --skip-column-names joylink_persistence_test --execute=\
 "SELECT CONCAT((SELECT COUNT(*) FROM category), ':', (SELECT COUNT(*) FROM game), ':',
  (SELECT total_stock FROM game WHERE name = '塞尔达传说 王国之泪'))")"
-[[ "$fixture_counts" == "6:24:7" ]]
+[[ "$fixture_counts" == "6:91:7" ]]
 printf 'Schema initialized; repeated fixture import preserved existing stock\n'
 
 # 独立新库验证开发演示数据，不干扰业务测试中的账号场景。
@@ -59,7 +59,7 @@ demo_counts="$(mysql_test --batch --skip-column-names joylink_demo_test --execut
 "SELECT CONCAT((SELECT COUNT(*) FROM game WHERE cover_url <> '' AND description <> ''), ':',
  (SELECT COUNT(*) FROM account), ':', (SELECT COUNT(*) FROM address), ':',
  (SELECT COUNT(*) FROM address WHERE is_default))")"
-[[ "$demo_counts" == "24:3:3:2" ]]
+[[ "$demo_counts" == "91:3:3:2" ]]
 initial_game="$(mysql_test --batch --skip-column-names joylink_demo_test --execute=\
 "SELECT CONCAT(total_stock, ':', daily_rent, ':', deposit) FROM game WHERE name = '塞尔达传说 王国之泪'")"
 [[ "$initial_game" == "2:1.20:228.00" ]]
