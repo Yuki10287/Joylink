@@ -139,5 +139,5 @@ it.each(['无库存', '管理员', '已在租赁车'])('%s 时详情禁用加入
   const view = await start()
   expect(view.get('.detail-cart-button').attributes('disabled')).toBeDefined()
   expect(view.get('.detail-cart-button').text()).toBe(reason === '管理员' ? '仅顾客可租赁' : reason === '无库存' ? '暂无库存' : '已在租赁车')
-  expect(view.find('.game-detail-actions a[href="/cart"]').exists()).toBe(reason === '已在租赁车')
+  expect(view.find('.game-detail-actions button.inline-link').exists()).toBe(reason === '已在租赁车')
 })

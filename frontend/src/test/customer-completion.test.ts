@@ -69,7 +69,7 @@ it('资料修改校验必填字段，保存后更新会话昵称与邮箱且保�
     return response(config, config.url === '/api/account' ? customer : [])
   }
   const router = createAppRouter(pinia, createMemoryHistory())
-  await router.push('/account')
+  await router.push('/account?section=profile')
   wrapper = mount(AccountView, { global: { plugins: [pinia, router] } })
   await flushPromises()
   await wrapper.get('input[name="profileNickname"]').setValue(' ')
@@ -107,7 +107,7 @@ it('改密失败保留会话；确认密码不一致不提交；成功后清空�
   const cartStore = useCartStore(pinia)
   await cartStore.loadCart()
   const router = createAppRouter(pinia, createMemoryHistory())
-  await router.push('/account')
+  await router.push('/account?section=profile')
   wrapper = mount(App, { global: { plugins: [pinia, router] } })
   await flushPromises()
   await wrapper.get('input[name="currentPassword"]').setValue('old-password')
@@ -338,7 +338,7 @@ it.each(['.game-cover-button', '.game-title-button'])('精简列表通过 %s 打
   expect(paths).toContain('/api/games/' + game.id)
   const detail = document.querySelector('.game-detail-page')!
   expect(router.currentRoute.value.path).toBe('/catalog/' + game.id)
-  expect(document.querySelector('[role="dialog"]')).toBeNull()
+  expect(document.querySelector('.el-overlay:not([style*="display: none"]) [role="dialog"]')).toBeNull()
   expect(detail.textContent).toContain(latestGame.description)
   expect(detail.textContent).toContain('同机游玩')
   expect(detail.textContent).toContain('1–4 人')
@@ -390,7 +390,7 @@ it('支付倒计时使用保存期限，重开继续减少，到期显示零且�
   await vi.advanceTimersByTimeAsync(5000)
   expect(wrapper!.text()).toContain('剩余支付时间 00:00')
   expect(button('模拟支付').disabled).toBe(true)
-  expect(wrapper!.text()).not.toContain('已取消')
+  expect(wrapper!.get('.order-card').text()).not.toContain('已取消')
 })
 
 it('取消已支付订单须确认，并展示原租金与押金的模拟退款结果', async () => {
@@ -426,8 +426,7 @@ it('取消已支付订单须确认，并展示原租金与押金的模拟退款�
   await flushPromises()
   expect(writes).toEqual(['/api/orders/101/cancellation'])
   expect(wrapper!.text()).toContain('已取消')
-  expect(wrapper!.text()).toContain('模拟退款成功')
-  expect(wrapper!.text()).toContain('¥109.00')
+  expect(wrapper!.get('.order-details').text()).toContain('退款成功 · ¥109.00')
   expect(wrapper!.text()).toContain('本人取消')
   expect(wrapper!.find('.order-cancel-button').exists()).toBe(false)
 })
@@ -457,7 +456,7 @@ it('整单归还校验单号，成功后保留首次单号与逾期天数并等�
   await mountOrders()
   button('提交整单归还').click()
   await flushPromises()
-  expect(document.querySelector('[role="dialog"]')).toBeNull()
+  expect(document.querySelector('.el-overlay:not([style*="display: none"]) [role="dialog"]')).toBeNull()
   expect(wrapper!.get('.order-return-panel').text()).toContain('归还订单 #101')
   button('确认提交归还').click()
   await flushPromises()
@@ -471,8 +470,8 @@ it('整单归还校验单号，成功后保留首次单号与逾期天数并等�
   expect(wrapper!.text()).toContain('归还中')
   expect(wrapper!.text()).toContain('RETURN-101')
   expect(wrapper!.text()).toContain('逾期 1 天')
-  expect(wrapper!.text()).toContain('等待管理员确认全部卡带收齐')
-  expect(wrapper!.text()).not.toContain('模拟退款成功')
+  expect(wrapper!.get('.order-card').text()).toContain('等待商家收齐后退押金')
+  expect(wrapper!.text()).not.toContain('退款成功')
 })
 
 it.each(['payment', 'cancellation', 'return'] as const)(

@@ -18,7 +18,7 @@ info:
     406 无法满足 Accept 时允许空响应体；不使用 204。
 
     '
-  version: '1.4'
+  version: '1.6'
 servers:
 - url: http://localhost:8080/api
   description: Generated server url
@@ -630,7 +630,7 @@ paths:
       tags:
       - 顾客订单
       summary: 分页查询本人订单
-      description: 仅顾客，始终限定本人订单。
+      description: 仅顾客，始终限定本人订单；games 按游戏编号排列，包含下单时名称及当前目录封面，下架卡带仍可在本人订单中识别。
       operationId: listCustomerOrders
       parameters:
       - name: status
@@ -675,7 +675,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ApiResponsePageResultOrderSummary'
+                $ref: '#/components/schemas/ApiResponsePageResultOrderListItem'
         '403':
           $ref: '#/components/responses/Error403'
         '500':
@@ -1680,7 +1680,7 @@ paths:
       tags:
       - 订单管理
       summary: 分页查询全部订单
-      description: 仅管理员。
+      description: 仅管理员；附订单卡带名称快照及当前封面，下架卡带仍可识别。
       operationId: listAdminOrders
       parameters:
       - name: status
@@ -1725,7 +1725,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ApiResponsePageResultOrderSummary'
+                $ref: '#/components/schemas/ApiResponsePageResultOrderListItem'
         '403':
           $ref: '#/components/responses/Error403'
         '500':
@@ -2563,170 +2563,6 @@ components:
       - deposit
       - gameId
       - gameName
-    OrderSummary:
-      type: object
-      properties:
-        id:
-          type: string
-          pattern: ^[0-9]+$
-        status:
-          type: string
-          enum:
-          - PENDING_PAYMENT
-          - PENDING_SHIPMENT
-          - SHIPPED
-          - RENTING
-          - RETURNING
-          - COMPLETED
-          - CANCELLED
-        rentalDays:
-          type: integer
-          format: int32
-        rentAmount:
-          type: string
-          example: '36.00'
-        depositAmount:
-          type: string
-          example: '36.00'
-        totalAmount:
-          type: string
-          example: '36.00'
-        createdAt:
-          type: string
-          format: local-date-time
-          description: 北京时间，无时区后缀
-          example: '2026-10-17T20:30:00'
-        paymentDueAt:
-          type: string
-          format: local-date-time
-          description: 北京时间，无时区后缀
-          example: '2026-10-17T20:30:00'
-        paymentResult:
-          type:
-          - string
-          - 'null'
-          enum:
-          - SUCCESS
-          - null
-        paidAt:
-          type:
-          - string
-          - 'null'
-          format: local-date-time
-          description: 北京时间，无时区后缀
-        cancelledAt:
-          type:
-          - string
-          - 'null'
-          format: local-date-time
-          description: 北京时间，无时区后缀
-        cancelReason:
-          type:
-          - string
-          - 'null'
-          enum:
-          - CUSTOMER
-          - PAYMENT_TIMEOUT
-          - null
-        refundResult:
-          type:
-          - string
-          - 'null'
-          enum:
-          - SUCCESS
-          - null
-        refundAmount:
-          type:
-          - string
-          - 'null'
-          example: '36.00'
-        refundedAt:
-          type:
-          - string
-          - 'null'
-          format: local-date-time
-          description: 北京时间，无时区后缀
-        shippingTracking:
-          type:
-          - string
-          - 'null'
-        shippedAt:
-          type:
-          - string
-          - 'null'
-          format: local-date-time
-          description: 北京时间，无时区后缀
-        autoReceiveAt:
-          type:
-          - string
-          - 'null'
-          format: local-date-time
-          description: 北京时间，无时区后缀
-        receivedAt:
-          type:
-          - string
-          - 'null'
-          format: local-date-time
-          description: 北京时间，无时区后缀
-        receiptSource:
-          type:
-          - string
-          - 'null'
-          enum:
-          - CUSTOMER
-          - SYSTEM
-          - null
-        returnDueAt:
-          type:
-          - string
-          - 'null'
-          format: local-date-time
-          description: 北京时间，无时区后缀
-        returnTracking:
-          type:
-          - string
-          - 'null'
-        returnSubmittedAt:
-          type:
-          - string
-          - 'null'
-          format: local-date-time
-          description: 北京时间，无时区后缀
-        completedAt:
-          type:
-          - string
-          - 'null'
-          format: local-date-time
-          description: 北京时间，无时区后缀
-        overdueDays:
-          type: integer
-          format: int64
-      required:
-      - autoReceiveAt
-      - cancelReason
-      - cancelledAt
-      - completedAt
-      - createdAt
-      - depositAmount
-      - id
-      - overdueDays
-      - paidAt
-      - paymentDueAt
-      - paymentResult
-      - receiptSource
-      - receivedAt
-      - refundAmount
-      - refundResult
-      - refundedAt
-      - rentAmount
-      - rentalDays
-      - returnDueAt
-      - returnSubmittedAt
-      - returnTracking
-      - shippedAt
-      - shippingTracking
-      - status
-      - totalAmount
     OrderView:
       type: object
       properties:
@@ -3100,7 +2936,7 @@ components:
           type: string
       required:
       - coverUrl
-    ApiResponsePageResultOrderSummary:
+    ApiResponsePageResultOrderListItem:
       type: object
       properties:
         code:
@@ -3110,7 +2946,7 @@ components:
         message:
           type: string
         data:
-          $ref: '#/components/schemas/PageResultOrderSummary'
+          $ref: '#/components/schemas/PageResultOrderListItem'
           description: 业务数据；字段始终存在。
         requestId:
           type: string
@@ -3119,13 +2955,196 @@ components:
       - data
       - message
       - requestId
-    PageResultOrderSummary:
+    OrderGamePreview:
+      type: object
+      properties:
+        gameId:
+          type: string
+          pattern: ^[0-9]+$
+        gameName:
+          type: string
+        coverUrl:
+          type: string
+      required:
+      - coverUrl
+      - gameId
+      - gameName
+    OrderListItem:
+      type: object
+      properties:
+        id:
+          type: string
+          pattern: ^[0-9]+$
+        status:
+          type: string
+          enum:
+          - PENDING_PAYMENT
+          - PENDING_SHIPMENT
+          - SHIPPED
+          - RENTING
+          - RETURNING
+          - COMPLETED
+          - CANCELLED
+        rentalDays:
+          type: integer
+          format: int32
+        rentAmount:
+          type: string
+          example: '36.00'
+        depositAmount:
+          type: string
+          example: '36.00'
+        totalAmount:
+          type: string
+          example: '36.00'
+        createdAt:
+          type: string
+          format: local-date-time
+          description: 北京时间，无时区后缀
+          example: '2026-10-17T20:30:00'
+        paymentDueAt:
+          type: string
+          format: local-date-time
+          description: 北京时间，无时区后缀
+          example: '2026-10-17T20:30:00'
+        paymentResult:
+          type:
+          - string
+          - 'null'
+          enum:
+          - SUCCESS
+          - null
+        paidAt:
+          type:
+          - string
+          - 'null'
+          format: local-date-time
+          description: 北京时间，无时区后缀
+        cancelledAt:
+          type:
+          - string
+          - 'null'
+          format: local-date-time
+          description: 北京时间，无时区后缀
+        cancelReason:
+          type:
+          - string
+          - 'null'
+          enum:
+          - CUSTOMER
+          - PAYMENT_TIMEOUT
+          - null
+        refundResult:
+          type:
+          - string
+          - 'null'
+          enum:
+          - SUCCESS
+          - null
+        refundAmount:
+          type:
+          - string
+          - 'null'
+          example: '36.00'
+        refundedAt:
+          type:
+          - string
+          - 'null'
+          format: local-date-time
+          description: 北京时间，无时区后缀
+        shippingTracking:
+          type:
+          - string
+          - 'null'
+        shippedAt:
+          type:
+          - string
+          - 'null'
+          format: local-date-time
+          description: 北京时间，无时区后缀
+        autoReceiveAt:
+          type:
+          - string
+          - 'null'
+          format: local-date-time
+          description: 北京时间，无时区后缀
+        receivedAt:
+          type:
+          - string
+          - 'null'
+          format: local-date-time
+          description: 北京时间，无时区后缀
+        receiptSource:
+          type:
+          - string
+          - 'null'
+          enum:
+          - CUSTOMER
+          - SYSTEM
+          - null
+        returnDueAt:
+          type:
+          - string
+          - 'null'
+          format: local-date-time
+          description: 北京时间，无时区后缀
+        returnTracking:
+          type:
+          - string
+          - 'null'
+        returnSubmittedAt:
+          type:
+          - string
+          - 'null'
+          format: local-date-time
+          description: 北京时间，无时区后缀
+        completedAt:
+          type:
+          - string
+          - 'null'
+          format: local-date-time
+          description: 北京时间，无时区后缀
+        overdueDays:
+          type: integer
+          format: int64
+        games:
+          type: array
+          items:
+            $ref: '#/components/schemas/OrderGamePreview'
+      required:
+      - autoReceiveAt
+      - cancelReason
+      - cancelledAt
+      - completedAt
+      - createdAt
+      - depositAmount
+      - games
+      - id
+      - overdueDays
+      - paidAt
+      - paymentDueAt
+      - paymentResult
+      - receiptSource
+      - receivedAt
+      - refundAmount
+      - refundResult
+      - refundedAt
+      - rentAmount
+      - rentalDays
+      - returnDueAt
+      - returnSubmittedAt
+      - returnTracking
+      - shippedAt
+      - shippingTracking
+      - status
+      - totalAmount
+    PageResultOrderListItem:
       type: object
       properties:
         list:
           type: array
           items:
-            $ref: '#/components/schemas/OrderSummary'
+            $ref: '#/components/schemas/OrderListItem'
         total:
           type: integer
           format: int64
@@ -3599,18 +3618,6 @@ components:
       - message
       - requestId
   responses:
-    Error413:
-      description: 上传文件或请求体超过大小限制。
-      content:
-        application/json:
-          schema:
-            $ref: '#/components/schemas/ErrorResponse'
-    Error400:
-      description: 参数格式或字段校验失败；具体原因见 code，字段问题见 errors。
-      content:
-        application/json:
-          schema:
-            $ref: '#/components/schemas/ErrorResponse'
     Error401:
       description: 会话未登录、已失效，或登录凭据错误。
       content:
@@ -3649,6 +3656,18 @@ components:
             $ref: '#/components/schemas/ErrorResponse'
     Error503:
       description: 服务暂不可用或邮件结果核实失败。
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    Error413:
+      description: 上传文件或请求体超过大小限制。
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    Error400:
+      description: 参数格式或字段校验失败；具体原因见 code，字段问题见 errors。
       content:
         application/json:
           schema:

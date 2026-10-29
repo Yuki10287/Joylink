@@ -12,13 +12,14 @@ import { UserRole } from '../domain/enums'
 export const useCartStore = defineStore('cart', () => {
  const session = useSessionStore()
  const cart = ref<Cart | null>(null)
+ const drawerOpen = ref(false)
  const cartLoading = ref(false)
  const cartError = ref('')
  const cartAction = ref('')
  const cartItems = computed(() => cart.value?.items ?? [])
  const cartItemCount = computed(() => cartItems.value.length)
  const cartGameIds = computed(() => new Set(cartItems.value.map(item => item.id)))
- function reset() { cart.value = null; cartLoading.value = false; cartAction.value = ''; cartError.value = '' }
+ function reset() { cart.value = null; drawerOpen.value = false; cartLoading.value = false; cartAction.value = ''; cartError.value = '' }
  const scope = useSessionScope(reset)
  let listRequest: ReturnType<typeof scope.request> | undefined
  async function loadCart({ silent = false } = {}) {
@@ -71,5 +72,5 @@ export const useCartStore = defineStore('cart', () => {
   return cartAction.value === 'add:' + game.id ? '加入中…' : '加入租赁车'
  }
  watch(() => session.identity, () => { if (session.currentUser?.role === UserRole.CUSTOMER) void loadCart({ silent: true }) }, { immediate: true })
- return { cart, cartLoading, cartError, cartAction, cartItems, cartItemCount, loadCart, setRentalDays, addToCart, removeFromCart, isInCart, cartButtonLabel }
+ return { cart, drawerOpen, cartLoading, cartError, cartAction, cartItems, cartItemCount, loadCart, setRentalDays, addToCart, removeFromCart, isInCart, cartButtonLabel }
 })

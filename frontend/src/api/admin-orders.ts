@@ -4,7 +4,7 @@ import type {
   MailAttempt,
   ShipmentNotice,
   Order,
-  OrderSummary,
+  OrderListItem,
   Page,
   ShipmentInput,
 } from '../domain/types'
@@ -21,7 +21,7 @@ export function fetchAdminOrders(
   const params = new URLSearchParams({ page: String(page), pageSize: String(pageSize) })
   if (status) params.set('status', status)
   if (overdue !== undefined) params.set('overdue', String(overdue))
-  return requestJson<Page<OrderSummary>>('/api/admin/orders?' + params, { signal })
+  return requestJson<Page<OrderListItem>>('/api/admin/orders?' + params, { signal })
 }
 export function fetchAdminOrder(id: Id, signal?: AbortSignal) {
   return requestJson<Order>('/api/admin/orders/' + encodeURIComponent(id), { signal })

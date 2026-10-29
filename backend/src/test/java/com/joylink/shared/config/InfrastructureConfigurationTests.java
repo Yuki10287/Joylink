@@ -16,6 +16,7 @@ import com.joylink.order.dto.CartView;
 import com.joylink.order.dto.CheckoutRequest;
 import com.joylink.order.dto.ConfirmationView;
 import com.joylink.order.dto.OrderSummary;
+import com.joylink.order.dto.OrderListItem;
 import com.joylink.order.dto.OrderView;
 import com.joylink.order.entity.RentalOrder;
 import com.joylink.order.enums.OrderStatus;
@@ -100,7 +101,10 @@ class InfrastructureConfigurationTests {
                 .andExpect(jsonPath("$.components").doesNotExist());
         mvc.perform(get("/api/v3/api-docs")).andExpect(status().isOk())
                 .andExpect(jsonPath("$.info.title").value("JoyLink API"))
-                .andExpect(jsonPath("$.info.version").value("1.4"))
+                .andExpect(jsonPath("$.info.version").value("1.6"))
+                .andExpect(jsonPath("$.components.schemas.OrderListItem.properties.games.type").value("array"))
+                .andExpect(jsonPath("$.components.schemas.OrderGamePreview.properties.gameId.type").value("string"))
+                .andExpect(jsonPath("$.components.schemas.OrderGamePreview.properties.orderId").doesNotExist())
                 .andExpect(jsonPath("$.components.schemas.AccountProfile.properties.id.type").value("string"))
                 .andExpect(jsonPath("$.components.schemas.AddressView.properties.id.type").value("string"))
                 .andExpect(jsonPath("$.components.schemas.CategoryView.properties.id.type").value("string"))
@@ -220,7 +224,7 @@ class InfrastructureConfigurationTests {
         var stringListType = new TypeReference<List<String>>() {};
         for (String name : List.of("AccountProfile", "AddressView", "CategoryView", "GameView", "PublicGameView",
                 "RentalGameView", "CartView", "ConfirmationView", "OrderItemView", "OrderStatistics",
-                "GameRentalCount", "OrderSummary", "OrderView", "MailAttemptView", "ShipmentNoticeView",
+                "GameRentalCount", "OrderListItem", "OrderGamePreview", "OrderView", "MailAttemptView", "ShipmentNoticeView",
                 "OperationLogView")) {
             var schema = schemas.path(name);
             assertThat(schema.path("required")).as(name).isNotEmpty();
@@ -242,7 +246,7 @@ class InfrastructureConfigurationTests {
         pending.setPhone("13800000000");
         pending.setAddressText("测试地址");
         Map<String, Object> examples = Map.of(
-                "OrderSummary", OrderSummary.from(pending, 0),
+                "OrderListItem", new OrderListItem(OrderSummary.from(pending, 0), List.of()),
                 "OrderView", OrderView.from(pending, List.of(), 0),
                 "CartView", CartView.from(null, List.of()),
                 "ConfirmationView", new ConfirmationView(UUID.randomUUID(), new CheckoutRequest(List.of(1L), 3, 1L), null),

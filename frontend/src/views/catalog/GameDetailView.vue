@@ -122,7 +122,7 @@ async function addToCart() {
               :disabled="isAdmin || cart.isInCart(game) || Boolean(cartAction) || game.availableStock <= 0"
               @click="addToCart"
             >{{ game.availableStock <= 0 ? '暂无库存' : cart.cartButtonLabel(game) }}</ElButton>
-            <RouterLink v-if="cart.isInCart(game)" class="inline-link" :to="{ name: SiteView.CART }">前往租赁车</RouterLink>
+            <ElButton v-if="cart.isInCart(game)" text class="inline-link" @click="cart.drawerOpen = true">打开租赁车</ElButton>
           </div>
         </div>
         <ul class="game-rental-terms">

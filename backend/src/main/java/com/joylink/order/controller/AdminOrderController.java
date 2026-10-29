@@ -2,7 +2,7 @@ package com.joylink.order.controller;
 
 import com.joylink.account.security.AccountPrincipal;
 import com.joylink.order.dto.OrderQuery;
-import com.joylink.order.dto.OrderSummary;
+import com.joylink.order.dto.OrderListItem;
 import com.joylink.order.dto.OrderView;
 import com.joylink.order.dto.ReturnCompletionRequest;
 import com.joylink.order.dto.TrackingRequest;
@@ -41,10 +41,10 @@ import org.springframework.web.bind.annotation.RestController;
 public class AdminOrderController {
     private final OrderService orders;
 
-    @Operation(operationId = "listAdminOrders", summary = "分页查询全部订单", description = "仅管理员。")
+    @Operation(operationId = "listAdminOrders", summary = "分页查询全部订单", description = "仅管理员；附订单卡带名称快照及当前封面，下架卡带仍可识别。")
     @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "请求成功", useReturnTypeSchema = true)
     @GetMapping
-    public ApiResponse<PageResult<OrderSummary>> list(@ParameterObject @Valid @ModelAttribute OrderQuery query,
+    public ApiResponse<PageResult<OrderListItem>> list(@ParameterObject @Valid @ModelAttribute OrderQuery query,
             HttpServletRequest request) {
         return ApiResponse.ok(orders.listForAdmin(query), RequestIdFilter.requestId(request));
     }

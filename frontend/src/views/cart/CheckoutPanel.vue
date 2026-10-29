@@ -165,10 +165,10 @@ async function createPendingOrder() {
               <strong>{{ selectedAddress.recipientName }}<span>{{ selectedAddress.phone }}</span></strong>
               <p>{{ selectedAddress.addressText }}</p>
             </div>
-            <a class="inline-link" href="#/account">管理收货地址</a>
+            <RouterLink class="inline-link" :to="{ name: SiteView.ACCOUNT, query: { section: 'addresses' } }">管理收货地址</RouterLink>
           </div>
           <ElEmpty v-else description="请先添加收货地址" :image-size="64">
-            <a class="inline-link" href="#/account">添加收货地址</a>
+            <RouterLink class="inline-link" :to="{ name: SiteView.ACCOUNT, query: { section: 'addresses' } }">添加收货地址</RouterLink>
           </ElEmpty>
 
           <div class="order-cart-preview">

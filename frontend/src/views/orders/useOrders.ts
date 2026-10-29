@@ -5,7 +5,7 @@ import { cancelOrder, confirmOrderReceipt, fetchOrder, fetchOrders, submitOrderR
 import { payOrder } from '../../api/payment'
 import { isCancelled } from '../../api/http'
 import { OrderStatus, UserRole } from '../../domain/enums'
-import type { Id, Order, OrderSummary } from '../../domain/types'
+import type { OrderListItem, Id, Order, OrderSummary } from '../../domain/types'
 import { useSessionStore } from '../../stores/session'
 import { useSessionScope } from '../../shared/sessionScope'
 import { orderErrorMessage } from '../../shared/errors'
@@ -18,7 +18,7 @@ export function useOrders() {
     route = useRoute(),
     router = useRouter()
   const { currentUser } = storeToRefs(session)
-  const orderList = ref<OrderSummary[]>([])
+  const orderList = ref<OrderListItem[]>([])
   const ordersLoading = ref(false),
     ordersError = ref('')
   const orderPage = ref(1),
@@ -103,7 +103,7 @@ export function useOrders() {
   }
   function applyOrder(result: Order) {
     const index = orderList.value.findIndex((item) => item.id === result.id)
-    if (index !== -1) orderList.value[index] = result
+    if (index !== -1) orderList.value[index] = { ...orderList.value[index]!, ...result }
     orderDetails[result.id] = result
     if (result.returnSubmittedAt) {
       returnOrder.value = null

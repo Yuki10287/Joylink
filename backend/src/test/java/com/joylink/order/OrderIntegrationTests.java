@@ -717,6 +717,67 @@ class OrderIntegrationTests {
         assertStock(game, 0);
     }
 
+    @Test
+    void customerOrderPreviewsStayOwnedPagedAndUseSnapshotNamesEvenAfterUnpublishing() throws Exception {
+        var owner = customer();
+        var other = customer();
+        var a = game(5);
+        var b = game(5);
+        var privateGame = game(5);
+        create(other, privateGame);
+        var older = create(owner, a);
+        var recent = create(owner, a, b);
+        jdbc.update("UPDATE game SET name = ?, cover_url = ?, published = FALSE WHERE id = ?",
+                "目录中的新名称", "/api/media/covers/updated.jpg", a.getId());
+
+        mvc.perform(get("/api/orders?page=1&pageSize=1").session(session(owner)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.total").value(2))
+                .andExpect(jsonPath("$.data.list[0].id").value(recent.order().id().toString()))
+                .andExpect(jsonPath("$.data.list[0].games.length()").value(2))
+                .andExpect(jsonPath("$.data.list[0].games[0].gameId").value(a.getId().toString()))
+                .andExpect(jsonPath("$.data.list[0].games[0].gameName").value(a.getName()))
+                .andExpect(jsonPath("$.data.list[0].games[0].coverUrl").value("/api/media/covers/updated.jpg"))
+                .andExpect(jsonPath("$.data.list[0].games[0].orderId").doesNotExist())
+                .andExpect(jsonPath("$.data.list[0].games[1].gameId").value(b.getId().toString()));
+        mvc.perform(get("/api/orders?page=2&pageSize=1").session(session(owner)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.list[0].id").value(older.order().id().toString()))
+                .andExpect(jsonPath("$.data.list[0].games.length()").value(1));
+        mvc.perform(get("/api/orders?status=COMPLETED").session(session(owner)))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.data.list").isEmpty());
+    }
+
+    @Test
+    void adminOrderPreviewsSpanCustomersButStayPagedAndRespectAuthorization() throws Exception {
+        var first = customer();
+        var second = customer();
+        var a = game(2);
+        var b = game(2);
+        var older = create(first, a);
+        var recent = create(second, b);
+        jdbc.update("UPDATE game SET name = ?, cover_url = ?, published = FALSE WHERE id = ?",
+                "改名后的卡带", "/api/media/covers/admin-preview.jpg", b.getId());
+        var admin = customer();
+        admin.setRole(AccountRole.ADMIN);
+        accounts.updateById(admin);
+        mvc.perform(get("/api/admin/orders")).andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/admin/orders").session(session(first))).andExpect(status().isForbidden());
+        mvc.perform(get("/api/admin/orders?page=1&pageSize=1&status=PENDING_PAYMENT").session(session(admin)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.list.length()").value(1))
+                .andExpect(jsonPath("$.data.list[0].id").value(recent.order().id().toString()))
+                .andExpect(jsonPath("$.data.list[0].games.length()").value(1))
+                .andExpect(jsonPath("$.data.list[0].games[0].gameId").value(b.getId().toString()))
+                .andExpect(jsonPath("$.data.list[0].games[0].gameName").value(b.getName()))
+                .andExpect(jsonPath("$.data.list[0].games[0].coverUrl").value("/api/media/covers/admin-preview.jpg"))
+                .andExpect(jsonPath("$.data.list[0].games[0].orderId").doesNotExist());
+        mvc.perform(get("/api/admin/orders?page=2&pageSize=1&status=PENDING_PAYMENT").session(session(admin)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.list[0].id").value(older.order().id().toString()))
+                .andExpect(jsonPath("$.data.list[0].games[0].gameId").value(a.getId().toString()));
+    }
+
     private void awaitOrderLockWait() {
         await().atMost(java.time.Duration.ofSeconds(5)).untilAsserted(() -> assertThat(jdbc.queryForObject("""
                 SELECT COUNT(*) FROM performance_schema.data_lock_waits w

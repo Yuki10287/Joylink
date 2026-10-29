@@ -11,6 +11,8 @@ import com.joylink.notification.service.ShipmentNoticeService;
 import com.joylink.order.dto.CheckoutRequest;
 import com.joylink.order.dto.ConfirmationView;
 import com.joylink.order.dto.CreateOrderRequest;
+import com.joylink.order.dto.OrderListItem;
+import com.joylink.order.dto.OrderGamePreview;
 import com.joylink.order.dto.OrderQuery;
 import com.joylink.order.dto.OrderSummary;
 import com.joylink.order.dto.OrderView;
@@ -42,6 +44,8 @@ import java.math.BigDecimal;
 import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.Arrays;
+import java.util.List;
+import java.util.stream.Collectors;
 import java.util.UUID;
 import java.util.function.Supplier;
 import lombok.RequiredArgsConstructor;
@@ -221,8 +225,17 @@ public class DefaultOrderService implements OrderService {
     @Override
     @PreAuthorize("hasRole('CUSTOMER')")
     @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
-    public PageResult<OrderSummary> list(long customerId, OrderQuery query) {
-        return listOrders(customerId, query);
+    public PageResult<OrderListItem> list(long customerId, OrderQuery query) {
+        return withGamePreviews(listOrders(customerId, query));
+    }
+
+    private PageResult<OrderListItem> withGamePreviews(PageResult<OrderSummary> page) {
+        if (page.list().isEmpty()) return new PageResult<>(List.of(), page.total(), page.page(), page.pageSize());
+        var previews = items.selectPreviews(page.list().stream().map(OrderSummary::id).toList()).stream()
+                .collect(Collectors.groupingBy(OrderGamePreview::orderId));
+        return new PageResult<>(page.list().stream()
+                .map(order -> new OrderListItem(order, previews.getOrDefault(order.id(), List.of())))
+                .toList(), page.total(), page.page(), page.pageSize());
     }
 
     @Override
@@ -235,8 +248,8 @@ public class DefaultOrderService implements OrderService {
     @Override
     @PreAuthorize("hasRole('ADMIN')")
     @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
-    public PageResult<OrderSummary> listForAdmin(OrderQuery query) {
-        return listOrders(null, query);
+    public PageResult<OrderListItem> listForAdmin(OrderQuery query) {
+        return withGamePreviews(listOrders(null, query));
     }
 
     @Override

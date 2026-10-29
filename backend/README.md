@@ -1,6 +1,6 @@
 # JoyLink 后端
 
-**版本：** 1.10 · **更新日期：** 2026-10-18
+**版本：** 1.12 · **更新日期：** 2026-10-30
 
 Java 17、Spring Boot 3.x、Spring Security、MyBatis-Plus 和 Maven 工程，提供租赁业务 API、订单期限任务及发货邮件接入。
 
@@ -25,7 +25,7 @@ Java 17、Spring Boot 3.x、Spring Security、MyBatis-Plus 和 Maven 工程，�
 
 ## 接口文档
 
-Springdoc 从 Controller、DTO、校验约束及必要注解生成接口文档，API 契约版本为 **1.4**。后端启动后访问：
+Springdoc 从 Controller、DTO、校验约束及必要注解生成接口文档，API 契约版本为 **1.6**。后端启动后访问：
 
 - Swagger UI：`http://localhost:8080/api/swagger-ui/index.html`。
 - OpenAPI JSON：`http://localhost:8080/api/v3/api-docs`。

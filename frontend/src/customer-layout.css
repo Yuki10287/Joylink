@@ -1,0 +1,87 @@
+/* AI 辅助：调整顾客端入口与布局，沿用现有颜色、卡片和游戏机样式。 */
+.customer-layout { padding-bottom: 104px; }
+.customer-layout .site-header { position: relative; border-bottom: 0; background: transparent; }
+.customer-layout .site-header-inner { width: min(1240px, calc(100% - 80px)); min-height: 96px; justify-content: space-between; }
+.header-actions { display: flex; align-items: center; gap: 28px; }
+.rental-notes-link { display: inline-flex; align-items: center; gap: 8px; border: 0; padding: 8px 0; background: transparent; color: var(--jl-muted); font: inherit; font-size: 13px; cursor: pointer; }
+.rental-notes-link .site-icon { width: 17px; height: 17px; }
+.customer-rail { position: fixed; z-index: 110; inset: auto 0 0; width: 100%; display: flex; align-items: center; padding: 8px 96px; border-top: 1px solid var(--jl-border); background: var(--jl-surface); }
+.rail-brand, .rail-caption { display: none; }
+.customer-rail .site-nav { align-items: stretch; justify-content: space-around; width: min(360px, 100%); gap: 8px; margin: 0 auto; }
+.customer-rail .site-nav a { display: flex; flex: 1; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 9px 4px; min-height: 62px; border-radius: 15px; border: 0; font-size: 12px; text-decoration: none; }
+.customer-rail .site-nav a::after { display: none; }
+.customer-rail .site-nav a:hover { background: var(--jl-subtle); }
+.customer-rail .site-nav :is(a.router-link-exact-active, a.is-current) { color: var(--jl-primary-strong); background: var(--jl-primary-soft); }
+
+.cart-float { position: fixed; z-index: 120; right: 30px; bottom: 10px; width: 62px; height: 62px; display: grid; justify-items: center; align-content: center; gap: 3px; padding: 5px; border: 4px solid var(--jl-background); border-radius: 50%; background: var(--jl-primary-strong); color: var(--jl-surface); box-shadow: 0 5px 20px #29272422; cursor: pointer; }
+.cart-float-label { font-size: 10px; line-height: 1.1; }
+.cart-float .site-icon { width: 22px; height: 22px; }
+.cart-float-count { position: absolute; top: -4px; right: -2px; min-width: 22px; height: 22px; padding: 0 5px; display: grid; place-items: center; border: 2px solid var(--jl-background); border-radius: 12px; background: var(--jl-ink); color: var(--jl-surface); font-size: 11px; }
+.customer-layout .catalog-shell { width: min(1180px, calc(100% - 80px)); padding-top: 18px; }
+.customer-layout .home-hero { min-height: 470px; padding-top: 20px; padding-bottom: 54px; }
+.home-library { padding: 20px 0 30px; }
+.home-library-heading { display: flex; align-items: center; justify-content: space-between; gap: 18px; margin-bottom: 26px; }
+.home-library-heading h2 { font-size: 28px; margin: 0; }
+.home-library-heading p { margin: 8px 0 0; color: var(--jl-muted); font-size: 14px; }
+.home-library-heading a { display: inline-flex; align-items: center; gap: 10px; flex: none; color: var(--jl-primary-strong); font-size: 14px; text-decoration: none; }
+.home-library-heading .site-icon { width: 18px; }
+.home-library .game-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.home-library-foot { margin: 36px 0 0; padding-top: 24px; border-top: 1px solid var(--jl-border); color: var(--jl-muted); font-size: 13px; text-align: center; }
+.cart-drawer .el-drawer__header, .rental-notes-drawer .el-drawer__header { margin: 0; padding: 26px; border-bottom: 1px solid var(--jl-border); }
+.cart-drawer .el-drawer__title, .rental-notes-drawer .el-drawer__title { color: var(--jl-ink); font-size: 23px; font-weight: 700; }
+.cart-drawer .el-drawer__body { padding: 0; display: flex; overflow: hidden; }
+.cart-drawer .cart-workspace-drawer { display: flex; flex-direction: column; align-items: stretch; gap: 0; width: 100%; min-height: 0; }
+.cart-drawer .cart-layout { display: block; }
+.cart-drawer .cart-panel { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 24px 28px; border: 0; background: transparent; box-shadow: none; }
+.cart-drawer .cart-toolbar { flex-direction: column; align-items: stretch; gap: 14px; padding-bottom: 22px; }
+.cart-drawer .rental-days { justify-content: space-between; flex-wrap: wrap; gap: 12px; }
+.cart-drawer .el-radio-button__inner { min-width: 66px; justify-content: center; }
+.drawer-summary { flex: none; display: grid; gap: 14px; padding: 20px 28px max(12px, env(safe-area-inset-bottom)); border-top: 1px solid var(--jl-border); background: var(--jl-surface); }
+.drawer-breakdown { display: flex; flex-wrap: wrap; gap: 8px 24px; color: var(--jl-muted); font-size: 13px; }
+.drawer-breakdown strong { color: var(--jl-ink); font-weight: 500; }
+.drawer-checkout-row { display: flex; align-items: center; justify-content: space-between; gap: 18px; }
+.drawer-total { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 12px; font-size: 13px; }
+.drawer-total strong { font-size: 32px; line-height: 1.2; font-variant-numeric: tabular-nums; color: var(--jl-primary-strong); }
+.drawer-summary .cart-checkout-button { flex: none; min-width: 176px; min-height: 48px; font-size: 16px; }
+.drawer-footer-note { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.drawer-footer-note p { font-size: 12px; color: var(--jl-muted); margin: 0; }
+.drawer-footer-note .el-button { margin: 0 -8px 0 0; padding: 8px; min-height: 36px; font-size: 12px; color: var(--jl-muted); }
+.checkout-heading { display: flex; justify-content: space-between; align-items: center; margin-bottom: 26px; }
+.checkout-heading h1 { margin: 0; font-size: 30px; }
+.customer-layout .catalog-back-top { right: 38px; bottom: 114px; }
+@media (max-width: 1100px) {
+  .customer-layout .home-hero { min-height: 0; padding-bottom: 42px; }
+  .customer-layout .catalog-shell, .customer-layout .site-header-inner { width: calc(100% - 48px); }
+}
+@media (max-width: 780px) {
+  .home-library .game-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .header-actions { gap: 14px; }
+  .customer-layout .logo-caption { display: none; }
+}
+@media (max-width: 560px) {
+  .customer-layout { padding-right: 0; padding-bottom: 78px; }
+  .customer-layout .site-header-inner { width: calc(100% - 32px); min-height: 76px; }
+  .customer-layout .catalog-shell { width: calc(100% - 32px); padding-top: 16px; }
+  .customer-rail { inset: auto 0 0; transform: none; width: 100%; padding: 7px 80px 7px 12px; border: 0; border-radius: 0; border-top: 1px solid var(--jl-border); }
+  .customer-rail .site-nav { flex-direction: row; justify-content: space-around; gap: 4px; }
+  .customer-rail .site-nav a { flex: 1; min-height: 57px; padding: 6px; gap: 4px; }
+  .rail-brand, .rail-caption { display: none; }
+  .cart-float { right: 15px; bottom: 11px; width: 54px; height: 54px; border-width: 2px; }
+  .customer-layout .catalog-back-top { right: 20px; bottom: 90px; }
+  .rental-notes-link { font-size: 12px; }
+  .rental-notes-link .site-icon { display: none; }
+  .customer-layout .account-name { max-width: 65px; }
+  .home-library { padding-top: 8px; }
+  .home-library-heading { align-items: flex-start; gap: 10px; }
+  .home-library-heading h2 { font-size: 23px; }
+  .home-library-heading p { font-size: 12px; }
+  .home-library-heading a { font-size: 13px; padding-block: 6px; }
+  .home-library-foot { line-height: 1.9; }
+  .cart-drawer .el-drawer__header { padding: 20px; }
+  .cart-drawer .cart-panel { padding: 20px; }
+  .cart-drawer .rental-days { gap: 12px; }
+  .drawer-summary { padding: 16px 20px max(10px, env(safe-area-inset-bottom)); gap: 10px; }
+  .drawer-summary .cart-checkout-button { min-width: 124px; }
+  .drawer-total { gap: 4px 8px; }
+  .drawer-total strong { font-size: 28px; }
+}

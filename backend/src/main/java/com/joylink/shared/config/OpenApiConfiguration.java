@@ -45,7 +45,7 @@ public class OpenApiConfiguration {
                 new ApiResponse().description(description).content(new Content().addMediaType("application/json",
                         new MediaType().schema(new Schema<>().$ref("#/components/schemas/ErrorResponse"))))));
         return new OpenAPI().components(components).info(new Info()
-                .title("JoyLink API").version("1.4")
+                .title("JoyLink API").version("1.6")
                 .description("""
                         Switch 游戏卡带租赁平台业务接口。
                         使用 Session Cookie 认证；公开接口无需登录，顾客和管理员接口按各操作说明授权。

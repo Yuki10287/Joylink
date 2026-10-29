@@ -5,7 +5,7 @@ import com.joylink.order.dto.CheckoutRequest;
 import com.joylink.order.dto.ConfirmationView;
 import com.joylink.order.dto.CreateOrderRequest;
 import com.joylink.order.dto.OrderQuery;
-import com.joylink.order.dto.OrderSummary;
+import com.joylink.order.dto.OrderListItem;
 import com.joylink.order.dto.OrderView;
 import com.joylink.order.dto.TrackingRequest;
 import com.joylink.order.enums.CancelReason;
@@ -76,10 +76,10 @@ public class OrderController {
                 RequestIdFilter.requestId(request));
     }
 
-    @Operation(operationId = "listCustomerOrders", summary = "分页查询本人订单", description = "仅顾客，始终限定本人订单。")
+    @Operation(operationId = "listCustomerOrders", summary = "分页查询本人订单", description = "仅顾客，始终限定本人订单；games 按游戏编号排列，包含下单时名称及当前目录封面，下架卡带仍可在本人订单中识别。")
     @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "请求成功", useReturnTypeSchema = true)
     @GetMapping("/orders")
-    public ApiResponse<PageResult<OrderSummary>> list(@AuthenticationPrincipal AccountPrincipal principal,
+    public ApiResponse<PageResult<OrderListItem>> list(@AuthenticationPrincipal AccountPrincipal principal,
             @ParameterObject @Valid @ModelAttribute OrderQuery query, HttpServletRequest request) {
         return ApiResponse.ok(orders.list(principal.getAccountId(), query), RequestIdFilter.requestId(request));
     }

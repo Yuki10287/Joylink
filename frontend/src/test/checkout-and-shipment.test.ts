@@ -96,7 +96,7 @@ it('没有收货地址时仍展示费用汇总，提供添加地址入口并禁�
  wrapper = mount(CheckoutPanel, { global: { plugins: [pinia, router] } })
  await flushPromises()
  expect(wrapper.get('.order-summary').text()).toContain(cart.totalAmount)
- expect(wrapper.get('a[href="#/account"]').text()).toBe('添加收货地址')
+ expect(wrapper.get('a[href="/account?section=addresses"]').text()).toBe('添加收货地址')
  expect(wrapper.get('.order-submit').attributes('disabled')).toBeDefined()
 })
 
@@ -123,6 +123,9 @@ it('发货返回 503 后只读取已保存订单和通知，不再次发货或�
  await wrapper.get('.admin-shipment-form input').setValue('SHIP-101')
  await wrapper.get('.admin-shipment-form').trigger('submit'); await flushPromises()
  expect(writes).toEqual(['/api/admin/orders/101/shipment'])
+ expect(wrapper.get('.checklist-games img').attributes('src')).toBe(order.games[0]!.coverUrl)
+ expect(wrapper.get('.mail-records').attributes('open')).toBeUndefined()
+ expect(wrapper.get('.order-records').attributes('open')).toBeUndefined()
  expect(document.querySelector('.el-message')?.textContent).toContain('已核实订单已发货')
  expect(wrapper.text()).toContain('邮件服务未配置')
  expect(wrapper.text()).toContain('核实邮件结果')
@@ -135,12 +138,17 @@ it('选择全部状态后清除状态请求参数，并保留可见的筛选标�
  http.defaults.adapter = async config => { paths.push(config.url ?? ''); return response(config, page([])) }
  wrapper = mount(AdminOrdersView, { attachTo: document.body, global: { plugins: [pinia] } }); await flushPromises()
  expect(paths[0]).toContain('status=PENDING_SHIPMENT')
- await wrapper.get('[role="combobox"]').trigger('click'); await flushPromises()
- const allStatuses = Array.from(document.querySelectorAll<HTMLElement>('[role="option"]')).find(option => option.textContent === '全部状态')
- expect(allStatuses).toBeDefined()
- allStatuses!.click(); await flushPromises()
+ const allStatuses = wrapper.findAll('.status-filters button').find(button => button.text() === '全部订单')!
+ await allStatuses.trigger('click'); await flushPromises()
  expect(paths.at(-1)).toBe('/api/admin/orders?page=1&pageSize=10')
- expect(wrapper.get('.el-select__selection').text()).toBe('全部状态')
+ expect(allStatuses.attributes('aria-pressed')).toBe('true')
+ await wrapper.get('input[type="checkbox"]').setValue(true); await flushPromises()
+ expect(paths.at(-1)).toContain('overdue=true')
+ const returning = wrapper.findAll('.status-filters button').find(button => button.text() === '待验收')!
+ await returning.trigger('click'); await flushPromises()
+ expect(paths.at(-1)).toBe('/api/admin/orders?page=1&pageSize=10&status=RETURNING')
+ expect(returning.attributes('aria-pressed')).toBe('true')
+ expect((wrapper.get('input[type="checkbox"]').element as HTMLInputElement).checked).toBe(false)
 })
 
 it('收货确认弹层不直接写入，确认后只提交一次并更新订单', async () => {

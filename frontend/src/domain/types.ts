@@ -27,6 +27,8 @@ export interface CheckoutContent { gameIds: Id[]; rentalDays: number; addressId:
 export interface CheckoutInput { confirmationKey: string; content: CheckoutContent }
 export interface CheckoutConfirmation extends CheckoutInput { orderId: Id | null }
 export interface OrderItem { gameId: Id; gameName: string; dailyRent: Money; deposit: Money }
+export interface OrderGamePreview { gameId: Id; gameName: string; coverUrl: string }
+export interface OrderListItem extends OrderSummary { games: OrderGamePreview[] }
 export interface OrderSummary {
  id: Id; status: OrderStatus; rentalDays: number; rentAmount: Money; depositAmount: Money; totalAmount: Money;
  createdAt: string; paymentDueAt: string; paymentResult: PaymentResult | null; paidAt: string | null;

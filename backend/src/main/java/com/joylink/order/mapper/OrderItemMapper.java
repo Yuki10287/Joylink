@@ -1,6 +1,7 @@
 package com.joylink.order.mapper;
 
 import com.joylink.order.entity.OrderItem;
+import com.joylink.order.dto.OrderGamePreview;
 import java.util.List;
 import org.apache.ibatis.annotations.Insert;
 import org.apache.ibatis.annotations.Mapper;
@@ -27,4 +28,16 @@ public interface OrderItemMapper {
             FROM order_item WHERE order_id = #{orderId} ORDER BY game_id
             """)
     List<OrderItem> selectByOrderId(@Param("orderId") long orderId);
+
+    /** 只读联表：批量读取当前已授权订单页的卡带快照与封面，避免逐单、逐游戏请求。 */
+    @Select("""
+            <script>
+            SELECT i.order_id, i.game_id, i.game_name_snapshot AS game_name, g.cover_url
+            FROM order_item i JOIN game g ON g.id = i.game_id
+            WHERE i.order_id IN
+            <foreach collection="orderIds" item="id" open="(" separator="," close=")">#{id}</foreach>
+            ORDER BY i.order_id, i.game_id
+            </script>
+            """)
+    List<OrderGamePreview> selectPreviews(@Param("orderIds") List<Long> orderIds);
 }
