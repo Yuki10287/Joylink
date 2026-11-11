@@ -1,6 +1,6 @@
 # JoyLink 前端
 
-**版本：** 1.20 · **更新日期：** 2026-10-17
+**版本：** 1.21 · **更新日期：** 2026-11-11
 
 Vue 3 + TypeScript + Vite 工程，使用 Vue Router、Element Plus、Axios 和 Pinia。顾客端与管理端采用独立布局和路由，共享认证、请求、业务类型和主题。
 
@@ -18,6 +18,7 @@ Vue 3 + TypeScript + Vite 工程，使用 Vue Router、Element Plus、Axios 和 
 | `#/account` | 顾客资料、密码及收货地址。 |
 | `#/cart` | 租赁车、租期和确认下单。 |
 | `#/orders` | 顾客订单及对应操作。 |
+| `#/admin/password` | 管理员修改本人密码。 |
 | `#/admin/orders` | 管理员订单履约、发货与邮件结果核实。 |
 | `#/admin/catalog`、`#/admin/categories` | 游戏、封面、库存及分类管理。 |
 | `#/admin/statistics`、`#/admin/logs` | 运营统计与操作记录。 |

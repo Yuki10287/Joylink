@@ -1,14 +1,14 @@
 # 文档导航
 
-**版本：** 1.19 · **更新日期：** 2026-11-11
+**版本：** 1.20 · **更新日期：** 2026-11-11
 
 ## 当前规格
 
 | 文档 | 用途 |
 | --- | --- |
 | [需求基线 1.5](requirements.md) | 项目目标、范围和核心规则。 |
-| [SRS 1.16](requirements/srs.md) | 系统业务行为与非功能要求。 |
-| [验收场景 1.16](requirements/acceptance.md) | 具体场景、操作和预期结果。 |
+| [SRS 1.17](requirements/srs.md) | 系统业务行为与非功能要求。 |
+| [验收场景 1.17](requirements/acceptance.md) | 具体场景、操作和预期结果。 |
 | [配套事项与决策索引 1.3](requirements/open-questions.md) | 交付准备、需求决策及其追溯关系。 |
 
 ## 系统设计
