@@ -82,7 +82,7 @@ describe('独立布局、角色入口与顾客页面缓存', () => {
   expect(wrapper.find('[role="alert"]').exists()).toBe(false)
   expect(wrapper.get('.showcase-caption').text()).toContain(game.name)
  })
- it.each(['/cart?confirmation=checkout-1', '/orders', '/account', '/admin/catalog'])('访客直接访问 %s 时进入登录，不加载受限页面或业务数据', async target => {
+ it.each(['/cart?confirmation=checkout-1', '/orders', '/account', '/admin/catalog', '/admin/password'])('访客直接访问 %s 时进入登录，不加载受限页面或业务数据', async target => {
   const paths: string[] = []
   http.defaults.adapter = async config => {
    paths.push(config.url ?? '')

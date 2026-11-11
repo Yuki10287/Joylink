@@ -1,4 +1,4 @@
-import { ref } from 'vue'
+import { nextTick, ref } from 'vue'
 import { storeToRefs } from 'pinia'
 import { useRouter } from 'vue-router'
 import { SiteView } from '../../domain/enums'
@@ -28,6 +28,8 @@ export function useAccount() {
 
   async function passwordChanged() {
     session.clear()
+    // 等待会话守卫响应身份清除，再跳转以保留改密成功提示。
+    await nextTick()
     await router.replace({ name: SiteView.LOGIN, query: { passwordChanged: '1' } })
   }
 

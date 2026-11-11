@@ -64,6 +64,7 @@ async function signOut() {
             >查看顾客端 ↗</RouterLink
           >
           <span class="admin-user">{{ session.currentUser?.nickname }}</span>
+          <RouterLink class="admin-password-link" :to="{ name: SiteView.ADMIN_PASSWORD }">修改密码</RouterLink>
           <ElButton :loading="signingOut" @click="signOut">退出登录</ElButton>
         </div>
       </header>
@@ -140,14 +141,17 @@ async function signOut() {
   flex-wrap: wrap;
   gap: 16px;
 }
-.admin-catalog-link {
+.admin-catalog-link,
+.admin-password-link {
   font-size: 14px;
   color: var(--el-text-color-secondary);
   text-decoration: none;
 }
-.admin-catalog-link:hover {
+.admin-catalog-link:hover,
+.admin-password-link:hover {
   color: var(--el-color-primary);
 }
+.admin-password-link { display: inline-flex; align-items: center; min-height: 44px; }
 .admin-main {
   padding: 36px 40px;
   max-width: 1600px;

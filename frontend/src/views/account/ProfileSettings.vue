@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onDeactivated, reactive, ref, watch } from 'vue'
+import { reactive, ref, watch } from 'vue'
 import {
   ElAlert,
   ElButton,
@@ -9,27 +9,22 @@ import {
   type FormInstance,
   type FormRules,
 } from 'element-plus'
-import { updateProfile, changePassword } from '../../api/auth'
+import { updateProfile } from '../../api/auth'
 import { isCancelled } from '../../api/http'
 import { useSessionStore } from '../../stores/session'
 import { useSessionScope } from '../../shared/sessionScope'
 import { authErrorMessage } from '../../shared/errors'
 import { showMessage } from '../../shared/message'
+import PasswordForm from './PasswordForm.vue'
 import { formatOrderDate } from '../../shared/format'
 
 const emit = defineEmits<{ passwordChanged: [] }>()
 const session = useSessionStore()
 const profile = reactive({ nickname: '', email: '' })
-const passwords = reactive({ currentPassword: '', newPassword: '', confirmPassword: '' })
-const profileForm = ref<FormInstance>(),
-  passwordForm = ref<FormInstance>()
+const profileForm = ref<FormInstance>()
 const saving = ref(false),
   error = ref('')
-function clearPasswords() {
-  Object.assign(passwords, { currentPassword: '', newPassword: '', confirmPassword: '' })
-}
 const scope = useSessionScope(() => {
-  clearPasswords()
   error.value = ''
   saving.value = false
 })
@@ -41,10 +36,6 @@ watch(
   },
   { immediate: true },
 )
-onDeactivated(() => {
-  clearPasswords()
-  passwordForm.value?.clearValidate()
-})
 const profileRules: FormRules = {
   nickname: [
     {
@@ -58,25 +49,6 @@ const profileRules: FormRules = {
   ],
   email: [{ required: true, type: 'email', message: '请输入有效的邮箱地址。', trigger: 'blur' }],
 }
-const passwordRules: FormRules = {
-  currentPassword: [{ required: true, message: '请输入当前密码。', trigger: 'blur' }],
-  newPassword: [
-    {
-      required: true,
-      pattern: /^[\x21-\x7E]{8,32}$/,
-      message: '新密码须为 8～32 位字母、数字或常见符号。',
-      trigger: 'blur',
-    },
-  ],
-  confirmPassword: [
-    { required: true, message: '请再次输入新密码。', trigger: 'blur' },
-    {
-      validator: (_rule, value, done) =>
-        done(value === passwords.newPassword ? undefined : new Error('两次输入的新密码不一致。')),
-      trigger: 'blur',
-    },
-  ],
-}
 async function saveProfile() {
   if (saving.value || !(await profileForm.value?.validate().catch(() => false))) return
   const request = scope.request()
@@ -87,27 +59,6 @@ async function saveProfile() {
     if (request.valid()) {
       session.currentUser = user
       showMessage('资料已保存，登录用户名保持不变。')
-    }
-  } catch (cause) {
-    if (request.valid() && !isCancelled(cause)) error.value = authErrorMessage(cause)
-  } finally {
-    request.done()
-    if (request.valid()) saving.value = false
-  }
-}
-async function savePassword() {
-  if (saving.value || !(await passwordForm.value?.validate().catch(() => false))) return
-  const request = scope.request()
-  saving.value = true
-  error.value = ''
-  try {
-    await changePassword(
-      { currentPassword: passwords.currentPassword, newPassword: passwords.newPassword },
-      request.signal,
-    )
-    if (request.valid()) {
-      clearPasswords()
-      emit('passwordChanged')
     }
   } catch (cause) {
     if (request.valid() && !isCancelled(cause)) error.value = authErrorMessage(cause)
@@ -154,44 +105,7 @@ async function savePassword() {
     </ElForm>
     <details class="password-section">
       <summary><span>修改密码</span><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m8 10 4 4 4-4" /></svg></summary>
-      <p class="section-hint">修改后所有设备需使用新密码重新登录</p>
-      <ElForm
-        ref="passwordForm"
-        class="password-form"
-        :model="passwords"
-        :rules="passwordRules"
-        :disabled="saving"
-        label-position="top"
-        @submit.prevent="savePassword"
-      >
-        <ElFormItem label="当前密码" prop="currentPassword"
-          ><ElInput
-            v-model="passwords.currentPassword"
-            name="currentPassword"
-            type="password"
-            autocomplete="current-password"
-            show-password
-        /></ElFormItem>
-        <ElFormItem label="新密码" prop="newPassword"
-          ><ElInput
-            v-model="passwords.newPassword"
-            name="newPassword"
-            type="password"
-            autocomplete="new-password"
-            maxlength="32"
-            show-password
-        /></ElFormItem>
-        <ElFormItem label="确认新密码" prop="confirmPassword"
-          ><ElInput
-            v-model="passwords.confirmPassword"
-            name="confirmNewPassword"
-            type="password"
-            autocomplete="new-password"
-            maxlength="32"
-            show-password
-        /></ElFormItem>
-        <ElFormItem><ElButton native-type="submit" :loading="saving">修改密码并重新登录</ElButton></ElFormItem>
-      </ElForm>
+      <PasswordForm v-model:saving="saving" @password-changed="emit('passwordChanged')" />
     </details>
   </section>
 </template>
@@ -244,8 +158,7 @@ async function savePassword() {
   font-size: 14px;
   overflow-wrap: anywhere;
 }
-.profile-form,
-.password-form {
+.profile-form {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0 24px;
@@ -255,10 +168,8 @@ async function savePassword() {
 .profile-form > :last-child {
   grid-column: 1 / -1;
 }
-.password-form > :last-child { grid-column: 1 / -1; }
 @media (max-width: 760px) {
-  .profile-form,
-  .password-form {
+  .profile-form {
     grid-template-columns: 1fr;
   }
   .profile-settings {

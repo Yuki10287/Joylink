@@ -89,7 +89,8 @@ it('资料修改校验必填字段，保存后更新会话昵称与邮箱且保�
   expect(wrapper.get('.auth-user-name').text()).toBe('新的昵称')
 })
 
-it('改密失败保留会话；确认密码不一致不提交；成功后清空私有数据并返回登录', async () => {
+it.each([customer, admin])('$role 改密失败保留会话；确认密码不一致不提交；成功后清空私有数据并返回登录', async user => {
+  useSessionStore(pinia).currentUser = { ...user }
   let accepted = false
   const writes: unknown[] = []
   http.defaults.adapter = async (config) => {
@@ -102,14 +103,16 @@ it('改密失败保留会话；确认密码不一致不提交；成功后清空�
             message: '当前密码不正确',
           })
     }
-    return response(config, config.url === '/api/cart' ? cart : config.url === '/api/account' ? customer : [])
+    return response(config, config.url === '/api/cart' ? cart : config.url === '/api/account' ? user : [])
   }
   const cartStore = useCartStore(pinia)
-  await cartStore.loadCart()
+  if (user === customer) await cartStore.loadCart()
   const router = createAppRouter(pinia, createMemoryHistory())
-  await router.push('/account?section=profile')
+  await router.push(user === admin ? '/admin/password' : '/account?section=profile')
   wrapper = mount(App, { global: { plugins: [pinia, router] } })
   await flushPromises()
+  if (user === admin) expect(wrapper.get('.admin-password-link').attributes('href')).toBe('/admin/password')
+  expect(wrapper.get('input[name="currentPassword"]').attributes('type')).toBe('password')
   await wrapper.get('input[name="currentPassword"]').setValue('old-password')
   await wrapper.get('input[name="newPassword"]').setValue('new-password')
   await wrapper.get('input[name="confirmNewPassword"]').setValue('different')
@@ -120,7 +123,7 @@ it('改密失败保留会话；确认密码不一致不提交；成功后清空�
   await wrapper.get('.password-form').trigger('submit')
   await flushPromises()
   expect(wrapper.text()).toContain('当前密码不正确')
-  expect(useSessionStore(pinia).currentUser?.id).toBe(customer.id)
+  expect(useSessionStore(pinia).currentUser?.id).toBe(user.id)
   accepted = true
   await wrapper.get('.password-form').trigger('submit')
   await flushPromises()

@@ -27,7 +27,7 @@ export enum ReceiptSource { CUSTOMER = 'CUSTOMER', SYSTEM = 'SYSTEM' }
 export enum CancelReason { CUSTOMER = 'CUSTOMER', PAYMENT_TIMEOUT = 'PAYMENT_TIMEOUT' }
 export enum MailAttemptState { PENDING = 'PENDING', QUEUED = 'QUEUED', SUBMITTED = 'SUBMITTED', FAILED = 'FAILED', CANCELLED = 'CANCELLED', UNKNOWN = 'UNKNOWN' }
 export enum AuthMode { LOGIN = 'login', REGISTER = 'register' }
-export enum SiteView { HOME = 'home', CATALOG = 'catalog', GAME_DETAIL = 'game-detail', CART = 'cart', ORDERS = 'orders', LOGIN = 'login', REGISTER = 'register', ACCOUNT = 'account', ADMIN = 'admin', ADMIN_CATALOG = 'admin-catalog', ADMIN_CATEGORIES = 'admin-categories', ADMIN_STATISTICS = 'admin-statistics', ADMIN_LOGS = 'admin-logs' }
+export enum SiteView { HOME = 'home', CATALOG = 'catalog', GAME_DETAIL = 'game-detail', CART = 'cart', ORDERS = 'orders', LOGIN = 'login', REGISTER = 'register', ACCOUNT = 'account', ADMIN = 'admin', ADMIN_CATALOG = 'admin-catalog', ADMIN_CATEGORIES = 'admin-categories', ADMIN_STATISTICS = 'admin-statistics', ADMIN_LOGS = 'admin-logs', ADMIN_PASSWORD = 'admin-password' }
 export enum ErrorCode {
  INVALID_REQUEST = 'INVALID_REQUEST', VALIDATION_FAILED = 'VALIDATION_FAILED',
  AUTHENTICATION_REQUIRED = 'AUTHENTICATION_REQUIRED', INVALID_CREDENTIALS = 'INVALID_CREDENTIALS',
@@ -53,7 +53,7 @@ export const viewTitles: Record<SiteView, string> = {
  [SiteView.HOME]: '首页', [SiteView.CATALOG]: '卡带库',
  [SiteView.GAME_DETAIL]: '卡带详情', [SiteView.CART]: '我的租赁车', [SiteView.ORDERS]: '我的订单',
  [SiteView.LOGIN]: '登录', [SiteView.REGISTER]: '注册', [SiteView.ACCOUNT]: '账户与地址', [SiteView.ADMIN]: '管理后台', [SiteView.ADMIN_CATALOG]: '目录与库存',
- [SiteView.ADMIN_CATEGORIES]: '游戏分类', [SiteView.ADMIN_STATISTICS]: '运营统计', [SiteView.ADMIN_LOGS]: '操作日志',
+ [SiteView.ADMIN_CATEGORIES]: '游戏分类', [SiteView.ADMIN_STATISTICS]: '运营统计', [SiteView.ADMIN_LOGS]: '操作日志', [SiteView.ADMIN_PASSWORD]: '修改密码',
 }
 export const paymentResultLabels: Record<PaymentResult, string> = { [PaymentResult.SUCCESS]: '支付成功' }
 export const refundResultLabels: Record<RefundResult, string> = { [RefundResult.SUCCESS]: '退款成功' }
