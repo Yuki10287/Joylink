@@ -761,21 +761,26 @@ class OrderIntegrationTests {
         var admin = customer();
         admin.setRole(AccountRole.ADMIN);
         accounts.updateById(admin);
-        mvc.perform(get("/api/admin/orders")).andExpect(status().isUnauthorized());
-        mvc.perform(get("/api/admin/orders").session(session(first))).andExpect(status().isForbidden());
-        mvc.perform(get("/api/admin/orders?page=1&pageSize=1&status=PENDING_PAYMENT").session(session(admin)))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.data.list.length()").value(1))
-                .andExpect(jsonPath("$.data.list[0].id").value(recent.order().id().toString()))
-                .andExpect(jsonPath("$.data.list[0].games.length()").value(1))
-                .andExpect(jsonPath("$.data.list[0].games[0].gameId").value(b.getId().toString()))
-                .andExpect(jsonPath("$.data.list[0].games[0].gameName").value(b.getName()))
-                .andExpect(jsonPath("$.data.list[0].games[0].coverUrl").value("/api/media/covers/admin-preview.jpg"))
-                .andExpect(jsonPath("$.data.list[0].games[0].orderId").doesNotExist());
-        mvc.perform(get("/api/admin/orders?page=2&pageSize=1&status=PENDING_PAYMENT").session(session(admin)))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.data.list[0].id").value(older.order().id().toString()))
-                .andExpect(jsonPath("$.data.list[0].games[0].gameId").value(a.getId().toString()));
+        try {
+            mvc.perform(get("/api/admin/orders")).andExpect(status().isUnauthorized());
+            mvc.perform(get("/api/admin/orders").session(session(first))).andExpect(status().isForbidden());
+            mvc.perform(get("/api/admin/orders?page=1&pageSize=1&status=PENDING_PAYMENT").session(session(admin)))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.data.list.length()").value(1))
+                    .andExpect(jsonPath("$.data.list[0].id").value(recent.order().id().toString()))
+                    .andExpect(jsonPath("$.data.list[0].games.length()").value(1))
+                    .andExpect(jsonPath("$.data.list[0].games[0].gameId").value(b.getId().toString()))
+                    .andExpect(jsonPath("$.data.list[0].games[0].gameName").value(b.getName()))
+                    .andExpect(jsonPath("$.data.list[0].games[0].coverUrl").value("/api/media/covers/admin-preview.jpg"))
+                    .andExpect(jsonPath("$.data.list[0].games[0].orderId").doesNotExist());
+            mvc.perform(get("/api/admin/orders?page=2&pageSize=1&status=PENDING_PAYMENT").session(session(admin)))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.data.list[0].id").value(older.order().id().toString()))
+                    .andExpect(jsonPath("$.data.list[0].games[0].gameId").value(a.getId().toString()));
+        } finally {
+            admin.setRole(AccountRole.CUSTOMER);
+            accounts.updateById(admin);
+        }
     }
 
     private void awaitOrderLockWait() {

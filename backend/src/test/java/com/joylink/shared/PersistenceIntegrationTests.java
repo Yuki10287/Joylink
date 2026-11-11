@@ -197,9 +197,11 @@ class PersistenceIntegrationTests {
     @ParameterizedTest
     @EnumSource(OrderStatus.class)
     void everyOrderStateRoundTripsWithMicrosecondTimesAmountsAndNullableFields(OrderStatus state) {
+        order(state);
         var order = order(state);
         assertThat(orders.selectById(order.getId())).usingRecursiveComparison().isEqualTo(order);
-        assertThat(orders.selectOne(Wrappers.<RentalOrder>lambdaQuery().eq(RentalOrder::getStatus, state)))
+        assertThat(orders.selectOne(Wrappers.<RentalOrder>lambdaQuery()
+                .eq(RentalOrder::getId, order.getId()).eq(RentalOrder::getStatus, state)))
                 .usingRecursiveComparison().isEqualTo(order);
         assertThat(jdbc.queryForObject("SELECT status FROM rental_order WHERE id = ?", String.class, order.getId()))
                 .isEqualTo(state.name());
