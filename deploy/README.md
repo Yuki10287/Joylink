@@ -1,6 +1,6 @@
 # 开发、联调与服务器部署
 
-**版本：** 1.12 · **更新日期：** 2026-10-18
+**版本：** 1.13 · **更新日期：** 2026-11-11
 
 本说明提供本机调试、容器联调和 Linux 服务器部署步骤。需要 Docker Engine 与 Docker Compose v2；本机使用 WSL 工具链，开发另需 Java 17 和 Node.js 24。
 
@@ -64,14 +64,16 @@ docker compose ps
 
 服务器需安装 Docker 和 Compose v2，登录用户能直接执行 `docker compose`，并按上节准备好 `~/joylink`。私有 GHCR 镜像需先由同一用户执行 `docker login ghcr.io -u Yuki10287`，使用有镜像读取权限的 `read:packages` classic PAT；后续 CD 使用服务器保存的登录凭据。
 
-推送到 `main` 后，测试通过 → 构建并发布镜像 → SSH 执行以下命令：
+推送到 `main` 后，按[变更范围规则](../README.md#持续集成与部署)运行检查；本次触发的检查全部通过后，只构建、发布并更新受影响组件。仅前端变化时，SSH 执行以下命令：
 
 ```bash
 set -e
 cd ~/joylink
-docker compose -f docker-compose.yml pull
-docker compose -f docker-compose.yml up -d --wait
+docker compose -f docker-compose.yml pull frontend
+docker compose -f docker-compose.yml up -d --no-deps --wait frontend
 ```
+
+仅后端变化时选择 `backend`，两端变化时同时选择 `backend frontend`。纯文档改动跳过测试、镜像发布和部署。
 
 任一步失败都会使部署任务失败，`--wait` 会等待容器健康检查通过。PR 和其他分支只运行检查。CD 只更新容器镜像；Compose、`.env`、MySQL 配置和宿主机 Nginx 配置发生变更时，需同步更新服务器上的对应文件。
 

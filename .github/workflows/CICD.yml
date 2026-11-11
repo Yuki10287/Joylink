@@ -6,8 +6,41 @@ permissions:
   contents: read
 
 jobs:
+  changes:
+    name: Detect changed components
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      backend: ${{ steps.filter.outputs.backend }}
+      frontend: ${{ steps.filter.outputs.frontend }}
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v7
+
+      - name: Detect changed paths
+        id: filter
+        uses: dorny/paths-filter@v4
+        with:
+          base: ${{ github.ref }}
+          predicate-quantifier: some-with-excludes
+          filters: |
+            backend:
+              - 'backend/**'
+              - 'deploy/mysql/*.sql'
+              - 'deploy/dev/*.sql'
+              - '.github/workflows/CICD.yml'
+              - '!**/*.md'
+            frontend:
+              - 'frontend/**'
+              - '.github/workflows/CICD.yml'
+              - '!**/*.md'
+
   backend:
     name: Backend tests and package
+    needs: changes
+    if: needs.changes.outputs.backend == 'true'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout source
@@ -26,6 +59,8 @@ jobs:
 
   frontend:
     name: Frontend tests and build
+    needs: changes
+    if: needs.changes.outputs.frontend == 'true'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout source
@@ -47,8 +82,11 @@ jobs:
 
   publish:
     name: Build and publish Docker images
-    needs: [backend, frontend]
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [changes, backend, frontend]
+    if: >-
+      !cancelled() && !failure() &&
+      github.event_name == 'push' && github.ref == 'refs/heads/main' &&
+      (needs.backend.result == 'success' || needs.frontend.result == 'success')
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -62,17 +100,24 @@ jobs:
           GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: echo "$GHCR_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
 
-      - name: Build and push images
+      - name: Build and push backend image
+        if: needs.changes.outputs.backend == 'true'
         run: |
           registry="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}"
           docker build --tag "$registry/joylink-backend:latest" backend
-          docker build --tag "$registry/joylink-frontend:latest" frontend
           docker push "$registry/joylink-backend:latest"
+
+      - name: Build and push frontend image
+        if: needs.changes.outputs.frontend == 'true'
+        run: |
+          registry="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}"
+          docker build --tag "$registry/joylink-frontend:latest" frontend
           docker push "$registry/joylink-frontend:latest"
 
   deploy:
     name: Deploy to server
-    needs: publish
+    needs: [changes, publish]
+    if: ${{ !cancelled() && needs.publish.result == 'success' }}
     runs-on: ubuntu-latest
     steps:
       - name: Update containers over SSH
@@ -84,5 +129,12 @@ jobs:
           script: |
             set -e
             cd ~/joylink
-            docker compose -f docker-compose.yml pull
-            docker compose -f docker-compose.yml up -d --wait
+            set --
+            if [ '${{ needs.changes.outputs.backend }}' = 'true' ]; then
+              set -- "$@" backend
+            fi
+            if [ '${{ needs.changes.outputs.frontend }}' = 'true' ]; then
+              set -- "$@" frontend
+            fi
+            docker compose -f docker-compose.yml pull "$@"
+            docker compose -f docker-compose.yml up -d --no-deps --wait "$@"
