@@ -1,29 +1,5 @@
 name: joylink-prod
 services:
-  mysql:
-    image: mysql:8.0
-    restart: unless-stopped
-    environment:
-      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?请在 .env 中填写 MYSQL_ROOT_PASSWORD}
-      MYSQL_DATABASE: joylink
-      MYSQL_USER: joylink_app
-      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?请在 .env 中填写 MYSQL_PASSWORD}
-      TZ: Asia/Shanghai
-    volumes:
-      - mysql-data:/var/lib/mysql
-      - ./mysql/my.cnf:/etc/mysql/conf.d/joylink.cnf:ro
-      - ./mysql/schema.sql:/docker-entrypoint-initdb.d/10-schema.sql:ro
-    healthcheck:
-      test:
-        - CMD-SHELL
-        - >-
-          MYSQL_PWD="$${MYSQL_PASSWORD}" mysql --protocol=TCP --host=127.0.0.1
-          --user="$${MYSQL_USER}" --database="$${MYSQL_DATABASE}" --execute="SELECT 1" >/dev/null
-      interval: 5s
-      timeout: 5s
-      retries: 30
-      start_period: 40s
-
   frontend:
     image: ${FRONTEND_IMAGE}
     restart: unless-stopped
@@ -44,7 +20,7 @@ services:
       - ./covers:/app/runtime/covers
     environment:
       TZ: Asia/Shanghai
-      JOYLINK_DB_URL: jdbc:mysql://mysql:3306/joylink?connectionTimeZone=Asia/Shanghai&sslMode=DISABLED&allowPublicKeyRetrieval=true
+      JOYLINK_DB_URL: jdbc:mysql://shared-mysql:3306/joylink?connectionTimeZone=Asia/Shanghai&sslMode=DISABLED&allowPublicKeyRetrieval=true
       JOYLINK_DB_USERNAME: joylink_app
       JOYLINK_DB_PASSWORD: ${MYSQL_PASSWORD:?请在 .env 中填写 MYSQL_PASSWORD}
       JOYLINK_ADMIN_USERNAME: ${JOYLINK_ADMIN_USERNAME:-}
@@ -54,9 +30,9 @@ services:
       JOYLINK_SESSION_COOKIE_SECURE: "true"
       JOYLINK_MAIL_API_BASE: ${JOYLINK_MAIL_API_BASE:-}
       JOYLINK_MAIL_API_KEY: ${JOYLINK_MAIL_API_KEY:-}
-    depends_on:
-      mysql:
-        condition: service_healthy
+    networks:
+      - default
+      - database
     stop_grace_period: 30s
     healthcheck:
       test: ["CMD", "curl", "--fail", "--silent", "--max-time", "4", "http://127.0.0.1:8080/api/actuator/health"]
@@ -65,5 +41,7 @@ services:
       retries: 12
       start_period: 40s
 
-volumes:
-  mysql-data:
+networks:
+  database:
+    name: shared-mysql
+    external: true
