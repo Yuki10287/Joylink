@@ -43,7 +43,7 @@ import {
   refundResultLabels,
 } from '../../domain/enums'
 import type { Id, MailAttempt, Order, OrderListItem, OrderGamePreview, ShipmentNotice } from '../../domain/types'
-import { formatMoney as money, formatOrderDate as date } from '../../shared/format'
+import { formatMoney as money, formatOrderDate as date, rentalSubtotal } from '../../shared/format'
 
 const session = useSessionStore()
 const route = useRoute(), router = useRouter()
@@ -421,7 +421,7 @@ async function submitShipment() {
             <ul class="checklist-games">
               <li v-for="item in selected.items" :key="item.gameId">
                 <GameCover :src="selectedGames.find(game => game.gameId === item.gameId)?.coverUrl ?? ''" :name="item.gameName" />
-                <div><strong>{{ item.gameName }}</strong><p>{{ money(item.dailyRent) }} / 天 <span>押金 {{ money(item.deposit) }}</span></p></div>
+                <div><strong>{{ item.gameName }}</strong><p>租金 {{ money(rentalSubtotal(item.dailyRent, selected.rentalDays)) }} <span>押金 {{ money(item.deposit) }}</span></p><p>{{ money(item.dailyRent) }} / 天 × {{ selected.rentalDays }} 天</p></div>
                 <span class="item-quantity">× 1</span>
               </li>
             </ul>
@@ -505,7 +505,7 @@ async function submitShipment() {
         </section>
         <details class="record-disclosure order-records">
           <summary>费用与完整订单记录<span>支付、退款、物流与关键时间</span></summary>
-          <OrderDetails :order="selected" />
+          <OrderDetails :order="selected" records-expanded />
         </details>
       </InPagePanel>
     </div>

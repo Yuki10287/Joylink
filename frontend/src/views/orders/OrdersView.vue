@@ -5,6 +5,7 @@ import {
   ElAlert,
   ElButton,
   ElCheckbox,
+  ElCollapseTransition,
   ElEmpty,
   ElForm,
   ElFormItem,
@@ -129,7 +130,8 @@ function showOverview() {
     <div class="order-list-heading"><h3>{{ listTitle }}</h3><ElButton v-if="!overview" text :disabled="ordersLoading || actionBusy || orderDetailLoading !== null" @click="showOverview">返回概览</ElButton></div>
     <ElSkeleton v-if="ordersLoading" :rows="4" animated aria-label="正在读取订单" />
     <div v-else-if="orderList.length" class="orders-list">
-      <article v-for="order in visibleOrders" :key="order.id" class="order-card" :data-order-id="order.id">
+      <article v-for="order in visibleOrders" :key="order.id" class="order-card"
+        :class="{ 'is-expanded': Boolean(orderDetails[order.id]) }" :data-order-id="order.id">
         <div class="order-card-heading">
           <div>
             <strong>订单 #{{ order.id }}</strong
@@ -145,8 +147,10 @@ function showOverview() {
           </div>
         </div>
         <div class="order-card-overview">
-          <OrderCartridges :games="order.games" />
-          <div class="order-card-copy">
+          <OrderCartridges :games="order.games" :order="orderDetails[order.id]"
+            :disabled="orderDetailLoading !== null || actionBusy" :controls-id="`order-details-${order.id}`"
+            @toggle="toggleOrderDetails(order)" />
+          <div v-show="!orderDetails[order.id]" class="order-card-copy">
             <h4 class="order-game-names">{{ gameNames(order) }}</h4>
             <p v-if="order.status === OrderStatus.PENDING_SHIPMENT" class="order-next-step">付款成功，等待商家发货</p>
             <p v-else-if="order.status === OrderStatus.SHIPPED" class="order-next-step">卡带已寄出，收到后请确认收货</p>
@@ -240,9 +244,11 @@ function showOverview() {
           >
         </div>
         </div>
-        <div v-if="orderDetails[order.id]" class="order-expanded-details">
-          <OrderDetails :id="`order-details-${order.id}`" :order="orderDetails[order.id]!" />
-        </div>
+        <ElCollapseTransition>
+          <div v-if="orderDetails[order.id]" class="order-expanded-details">
+            <OrderDetails :id="`order-details-${order.id}`" :order="orderDetails[order.id]!" />
+          </div>
+        </ElCollapseTransition>
         <p v-if="orderOverdueDays(order, now) > 0" class="order-stage-hint">
           逾期仅作记录，不增加费用；整单收齐后仍退还原押金。
         </p>
@@ -331,6 +337,10 @@ function showOverview() {
 .order-actions-row .el-button { margin-left: 0; }
 .order-actions-row .order-pay-hint { text-align: center; font-size: 11px; }
 .order-expanded-details { grid-column: 1 / -1; }
+.order-card.is-expanded .order-card-overview { grid-column: 1 / -1; padding: 18px 0 24px; }
+.order-card.is-expanded .order-actions-row { grid-column: 1 / -1; flex-direction: row; align-items: center; justify-content: space-between; flex-wrap: wrap; padding-top: 16px; border-top: 1px solid var(--jl-border); }
+.order-card.is-expanded .order-card-actions { flex-direction: row; flex-wrap: wrap; align-items: center; }
+.order-card.is-expanded .order-detail-toggle { margin-right: auto; }
 .order-stage-hint { grid-column: 1 / -1; }
 .order-tags {
   justify-items: end;
@@ -382,4 +392,5 @@ function showOverview() {
   .order-actions-row .order-detail-toggle { margin-right: auto; }
   .order-actions-row .order-card-actions { gap: 7px; }
 }
+@media (prefers-reduced-motion: reduce) { .order-expanded-details { transition: none !important; } }
 </style>

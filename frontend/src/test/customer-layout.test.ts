@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, expect, it } from 'vitest'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { createPinia, disposePinia, type Pinia } from 'pinia'
 import { createMemoryHistory } from 'vue-router'
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
@@ -7,7 +7,8 @@ import { createAppRouter } from '../router'
 import { useSessionStore } from '../stores/session'
 import { useCartStore } from '../stores/cart'
 import { OrderStatus } from '../domain/enums'
-import { cart, customer, game, order, page, response } from './fixtures'
+import { cart, customer, deferred, game, order, page, rejectResponse, response } from './fixtures'
+import type { Order, OrderListItem } from '../domain/types'
 import App from '../App.vue'
 import OrderCartridges from '../components/OrderCartridges.vue'
 
@@ -24,7 +25,7 @@ beforeEach(() => {
     return response(config, config.url?.startsWith('/api/games') ? page([game]) : [])
   }
 })
-afterEach(() => { wrapper?.unmount(); disposePinia(pinia); http.defaults.adapter = original; document.body.innerHTML = '' })
+afterEach(() => { wrapper?.unmount(); disposePinia(pinia); http.defaults.adapter = original; vi.restoreAllMocks(); document.body.innerHTML = '' })
 async function start(path: string) {
   const router = createAppRouter(pinia, createMemoryHistory())
   await router.push(path)
@@ -103,4 +104,81 @@ it('我的默认只展示最近两单，全部订单和历史筛选可进入，�
   expect(orderQueries.at(-1)).toContain('status=COMPLETED')
   await wrapper!.get('.order-list-heading .el-button').trigger('click'); await flushPromises()
   expect(wrapper!.findAll('.order-card')).toHaveLength(2)
+})
+
+function multipleCartridges(): Order & OrderListItem {
+  const items = Array.from({ length: 5 }, (_, index) => ({ gameId: String(index + 1), gameName: `下单名称 ${index + 1}`, dailyRent: '0.10', deposit: '10.00' }))
+  return { ...order, items, games: items.map(item => ({ gameId: item.gameId, gameName: item.gameName, coverUrl: `/cover-${item.gameId}.jpg` })).reverse(), rentAmount: '1.50', depositAmount: '50.00', totalAmount: '51.50' }
+}
+
+it('展开全部卡带按编号关联封面和快照，保留原卡带节点，收起恢复前三张', async () => {
+  const detail = multipleCartridges()
+  wrapper = mount(OrderCartridges, { props: { games: detail.games }, attachTo: document.body })
+  const first = wrapper.get('[data-game-id="5"]').element
+  await wrapper.setProps({ order: detail })
+  await flushPromises()
+  expect(wrapper.findAll('.order-cartridge')).toHaveLength(5)
+  expect(wrapper.get('[data-game-id="5"]').element).toBe(first)
+  const firstItem = wrapper.get('[data-game-id="1"]')
+  expect(firstItem.get('h4').text()).toBe('下单名称 1')
+  expect(firstItem.findComponent({ name: 'GameCover' }).props('src')).toBe('/cover-1.jpg')
+  expect(firstItem.get('.cartridge-rent').text()).toBe('租金 ¥0.30')
+  expect(firstItem.get('.cartridge-deposit').text()).toContain('¥10.00')
+  await wrapper.setProps({ order: undefined })
+  expect(wrapper.findAll('.order-cartridge')).toHaveLength(3)
+  expect(wrapper.get('.order-cartridge-count').text()).toBe('5 款卡带')
+  expect(wrapper.find('.order-cartridge-info').exists()).toBe(false)
+})
+
+it('点击叠放卡带读取详情，等待时不提前展开，失败后保留总览并可重试', async () => {
+  const detail = multipleCartridges(), pending = deferred<Order>()
+  let reads = 0
+  http.defaults.adapter = async config => {
+    if (config.url === '/api/account') return response(config, customer)
+    if (config.url === '/api/cart') return response(config, cart)
+    if (config.url?.startsWith('/api/orders?')) return response(config, page([detail]))
+    if (config.url === '/api/orders/101') {
+      reads++
+      if (reads === 1) return rejectResponse(config, 500, { code: 'INTERNAL_ERROR', message: '详情读取失败', requestId: 'test' })
+      return response(config, await pending.promise)
+    }
+    return response(config, [])
+  }
+  await start('/account')
+  await wrapper!.get('.order-cartridge').trigger('click'); await flushPromises()
+  expect(wrapper!.findAll('.order-cartridge')).toHaveLength(3)
+  expect(wrapper!.get('.order-detail-toggle').attributes('aria-expanded')).toBe('false')
+  await wrapper!.get('.order-detail-toggle').trigger('click')
+  expect(wrapper!.get('.order-detail-toggle').text()).toBe('读取中…')
+  expect(wrapper!.get('.order-cartridge').attributes('disabled')).toBeDefined()
+  pending.resolve(detail); await flushPromises()
+  expect(reads).toBe(2)
+  expect(wrapper!.findAll('.order-cartridge')).toHaveLength(5)
+  expect(wrapper!.get('.order-fee-total').text()).toContain('¥51.50')
+  expect(wrapper!.get('.order-details .order-records').attributes('open')).toBeUndefined()
+  await wrapper!.get('.order-detail-toggle').trigger('click'); await flushPromises()
+  expect(wrapper!.get('.order-detail-toggle').attributes('aria-expanded')).toBe('false')
+  expect(wrapper!.findAll('.order-cartridge')).toHaveLength(3)
+})
+
+it('减少动态效果时直接展开，缺失封面仍展示快照与费用', async () => {
+  vi.spyOn(window, 'matchMedia').mockReturnValue({ matches: true, media: '(prefers-reduced-motion: reduce)', onchange: null, addListener: vi.fn(), removeListener: vi.fn(), addEventListener: vi.fn(), removeEventListener: vi.fn(), dispatchEvent: vi.fn(() => true) })
+  const animate = vi.spyOn(HTMLElement.prototype, 'animate')
+  const detail = multipleCartridges()
+  wrapper = mount(OrderCartridges, { props: { games: [] } })
+  await wrapper.setProps({ order: detail }); await flushPromises()
+  expect(animate).not.toHaveBeenCalled()
+  expect(wrapper.findAll('.order-cartridge-info')).toHaveLength(5)
+  expect(wrapper.get('.cover-placeholder').text()).toBe('暂无封面')
+  expect(wrapper.get('.order-cartridge').attributes('disabled')).toBeDefined()
+})
+
+it('展开后的封面可放大，关闭预览后焦点回到对应卡带', async () => {
+  wrapper = mount(OrderCartridges, { props: { games: order.games, order }, attachTo: document.body })
+  const cover = wrapper.get<HTMLButtonElement>('.order-cartridge')
+  cover.element.focus()
+  await cover.trigger('click'); await flushPromises()
+  expect(document.querySelector('.el-image-viewer__wrapper img')?.getAttribute('src')).toBe(game.coverUrl)
+  document.querySelector<HTMLElement>('.el-image-viewer__close')!.click(); await flushPromises()
+  expect(document.activeElement).toBe(cover.element)
 })
