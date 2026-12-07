@@ -101,10 +101,23 @@ function showOverview() {
   overdueOnly.value = false
   void loadOrders({ page: 1 })
 }
+function collapseDetailsFromBlank(event: MouseEvent) {
+  const target = event.target
+  if (!(target instanceof HTMLElement) || !target.matches('article, section, div') ||
+      target.closest('.order-cartridge-item, .order-card-actions, button, a, input, label, textarea, select, summary, [role="button"]') ||
+      window.getSelection()?.type === 'Range') return
+  const orderId = target.closest<HTMLElement>('.order-card')?.dataset.orderId
+  if (orderId) {
+    const detail = orderDetails[orderId]
+    if (detail) void toggleOrderDetails(detail)
+  } else {
+    Object.values(orderDetails).forEach(detail => { void toggleOrderDetails(detail) })
+  }
+}
 </script>
 <template>
   <ElAlert v-if="ordersError && !returnOrder" :title="ordersError" type="error" :closable="false" show-icon />
-  <section v-if="currentUser?.role === UserRole.CUSTOMER" v-show="!returnOrder" class="orders-panel" aria-label="租赁记录">
+  <section v-if="currentUser?.role === UserRole.CUSTOMER" v-show="!returnOrder" class="orders-panel" aria-label="租赁记录" @click="collapseDetailsFromBlank">
     <div class="order-hub-heading"><h2>我的订单</h2><ElButton text :disabled="ordersLoading || actionBusy || orderDetailLoading !== null" @click="filterStatus('')">全部订单 →</ElButton></div>
     <div class="order-shortcuts" aria-label="按订单状态查看">
       <button v-for="shortcut in orderShortcuts" :key="shortcut.status" type="button" :aria-pressed="status === shortcut.status" :disabled="ordersLoading || actionBusy || orderDetailLoading !== null" @click="filterStatus(shortcut.status)">
@@ -147,9 +160,7 @@ function showOverview() {
           </div>
         </div>
         <div class="order-card-overview">
-          <OrderCartridges :games="order.games" :order="orderDetails[order.id]"
-            :disabled="orderDetailLoading !== null || actionBusy" :controls-id="`order-details-${order.id}`"
-            @toggle="toggleOrderDetails(order)" />
+          <OrderCartridges :games="order.games" :order="orderDetails[order.id]" />
           <div v-show="!orderDetails[order.id]" class="order-card-copy">
             <h4 class="order-game-names">{{ gameNames(order) }}</h4>
             <p v-if="order.status === OrderStatus.PENDING_SHIPMENT" class="order-next-step">付款成功，等待商家发货</p>

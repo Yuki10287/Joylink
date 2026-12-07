@@ -130,7 +130,7 @@ it('展开全部卡带按编号关联封面和快照，保留原卡带节点，�
   expect(wrapper.find('.order-cartridge-info').exists()).toBe(false)
 })
 
-it('点击叠放卡带读取详情，等待时不提前展开，失败后保留总览并可重试', async () => {
+it('通过详情按钮读取订单，等待时不提前展开，失败后保留总览并可重试', async () => {
   const detail = multipleCartridges(), pending = deferred<Order>()
   let reads = 0
   http.defaults.adapter = async config => {
@@ -146,11 +146,13 @@ it('点击叠放卡带读取详情，等待时不提前展开，失败后保留�
   }
   await start('/account')
   await wrapper!.get('.order-cartridge').trigger('click'); await flushPromises()
+  expect(reads).toBe(0)
+  await wrapper!.get('.order-detail-toggle').trigger('click'); await flushPromises()
   expect(wrapper!.findAll('.order-cartridge')).toHaveLength(3)
   expect(wrapper!.get('.order-detail-toggle').attributes('aria-expanded')).toBe('false')
   await wrapper!.get('.order-detail-toggle').trigger('click')
   expect(wrapper!.get('.order-detail-toggle').text()).toBe('读取中…')
-  expect(wrapper!.get('.order-cartridge').attributes('disabled')).toBeDefined()
+  expect(wrapper!.get('.order-detail-toggle').attributes('disabled')).toBeDefined()
   pending.resolve(detail); await flushPromises()
   expect(reads).toBe(2)
   expect(wrapper!.findAll('.order-cartridge')).toHaveLength(5)
@@ -170,15 +172,36 @@ it('减少动态效果时直接展开，缺失封面仍展示快照与费用', a
   expect(animate).not.toHaveBeenCalled()
   expect(wrapper.findAll('.order-cartridge-info')).toHaveLength(5)
   expect(wrapper.get('.cover-placeholder').text()).toBe('暂无封面')
-  expect(wrapper.get('.order-cartridge').attributes('disabled')).toBeDefined()
+  expect(wrapper.find('button.order-cartridge').exists()).toBe(false)
 })
 
-it('展开后的封面可放大，关闭预览后焦点回到对应卡带', async () => {
-  wrapper = mount(OrderCartridges, { props: { games: order.games, order }, attachTo: document.body })
-  const cover = wrapper.get<HTMLButtonElement>('.order-cartridge')
-  cover.element.focus()
-  await cover.trigger('click'); await flushPromises()
-  expect(document.querySelector('.el-image-viewer__wrapper img')?.getAttribute('src')).toBe(game.coverUrl)
-  document.querySelector<HTMLElement>('.el-image-viewer__close')!.click(); await flushPromises()
-  expect(document.activeElement).toBe(cover.element)
+it('卡带不再打开图片，点击空白收起详情，查看信息与选中文字不误触', async () => {
+  const detail = multipleCartridges()
+  http.defaults.adapter = async config => {
+    if (config.url === '/api/account') return response(config, customer)
+    if (config.url === '/api/cart') return response(config, cart)
+    if (config.url?.startsWith('/api/orders?')) return response(config, page([detail]))
+    if (config.url === '/api/orders/101') return response(config, detail)
+    return response(config, [])
+  }
+  await start('/account')
+  await wrapper!.get('.order-detail-toggle').trigger('click'); await flushPromises()
+  const toggle = wrapper!.get('.order-detail-toggle')
+  for (const selector of ['.order-cartridge', '.order-cartridge .cover-frame', '.order-cartridge-info h4', '.order-fee-total dd', '.order-details summary', '.order-card-actions']) {
+    await wrapper!.get(selector).trigger('click'); await flushPromises()
+    expect(toggle.attributes('aria-expanded')).toBe('true')
+  }
+  expect(document.querySelector('.el-image-viewer__wrapper')).toBeNull()
+  expect(wrapper!.find('button.order-cartridge').exists()).toBe(false)
+  const selection = window.getSelection()!
+  selection.selectAllChildren(wrapper!.get('.order-address').element)
+  await wrapper!.get('.order-cartridge-fan').trigger('click'); await flushPromises()
+  expect(toggle.attributes('aria-expanded')).toBe('true')
+  selection.removeAllRanges()
+  await wrapper!.get('.order-cartridge-fan').trigger('click'); await flushPromises()
+  expect(toggle.attributes('aria-expanded')).toBe('false')
+  expect(wrapper!.findAll('.order-cartridge')).toHaveLength(3)
+  await toggle.trigger('click'); await flushPromises()
+  await wrapper!.get('.orders-panel').trigger('click'); await flushPromises()
+  expect(toggle.attributes('aria-expanded')).toBe('false')
 })
