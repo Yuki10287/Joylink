@@ -56,7 +56,7 @@ it('客户列表搜索后进入客户和订单，返回保留客户筛选、页�
   await expect.poll(() => view.find('.customer-order-row').exists()).toBe(true)
   await router.replace({ query: { status: OrderStatus.PENDING_SHIPMENT, ordersPage: '2' } }); await flushPromises()
   await view.get('.customer-order-row').trigger('click'); await flushPromises()
-  expect(view.text()).toContain('准备发货')
+  await expect.poll(() => view.text()).toContain('准备发货')
   expect(router.currentRoute.value.query.orderId).toBe(order.id)
   expect(paths.some(path => path.includes('customerId=' + customer.id) && path.includes('page=2'))).toBe(true)
   await button('返回客户记录').trigger('click')
@@ -156,6 +156,6 @@ it('从客户订单点击后台订单入口后恢复全店订单，不沿用客�
   const menu = view.findAll('.el-menu-item').find(item => item.text().trim() === '订单与发货')!
   await menu.trigger('click')
   await expect.poll(() => router.currentRoute.value.fullPath).toBe('/admin/orders')
-  await expect.poll(() => requests.at(-1)).not.toContain('customerId=')
+  await expect.poll(() => requests.filter(path => path.startsWith('/api/admin/orders?')).at(-1)).not.toContain('customerId=')
   expect(view.find('.admin-detail').exists()).toBe(false)
 })
