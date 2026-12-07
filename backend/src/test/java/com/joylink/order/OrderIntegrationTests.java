@@ -777,6 +777,15 @@ class OrderIntegrationTests {
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$.data.list[0].id").value(older.order().id().toString()))
                     .andExpect(jsonPath("$.data.list[0].games[0].gameId").value(a.getId().toString()));
+            mvc.perform(get("/api/admin/orders").session(session(admin))
+                    .param("customerId", first.getId().toString()))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.data.total").value(1))
+                    .andExpect(jsonPath("$.data.list[0].id").value(older.order().id().toString()));
+            mvc.perform(get("/api/orders").session(session(first)).param("customerId", recent.customerId().toString()))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.data.total").value(1))
+                    .andExpect(jsonPath("$.data.list[0].id").value(older.order().id().toString()));
         } finally {
             admin.setRole(AccountRole.CUSTOMER);
             accounts.updateById(admin);

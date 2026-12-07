@@ -18,10 +18,9 @@ info:
     406 无法满足 Accept 时允许空响应体；不使用 204。
 
     '
-  version: '1.6'
+  version: '1.7'
 servers:
-- url: http://localhost:8080/api
-  description: Generated server url
+- url: /api
 tags:
 - name: 收货地址
   description: 仅顾客（CUSTOMER）可访问；具体操作范围见接口说明。
@@ -39,6 +38,8 @@ tags:
   description: 仅管理员（ADMIN）可访问；具体操作范围见接口说明。
 - name: 顾客订单
   description: 仅顾客（CUSTOMER）可访问；具体操作范围见接口说明。
+- name: 客户管理
+  description: 仅管理员可查看顾客资料、租赁与浏览记录；不返回密码或会话信息。
 - name: 账户资料
   description: 登录用户可访问；具体操作范围见接口说明。
 - name: 认证
@@ -327,6 +328,48 @@ paths:
           $ref: '#/components/responses/Error404'
         '409':
           $ref: '#/components/responses/Error409'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '415':
+          $ref: '#/components/responses/Error415'
+        '401':
+          $ref: '#/components/responses/Error401'
+      security:
+      - sessionCookie: []
+  /admin/customers/{customerId}/profile:
+    put:
+      tags:
+      - 客户管理
+      summary: 修改顾客昵称和邮箱
+      description: 仅维护这两个字段；用户名、密码和角色不可修改。不会改写历史订单或已固定的发货邮件。成功修改与操作日志在同一事务提交。
+      operationId: updateAdminCustomer
+      parameters:
+      - name: customerId
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: ^[0-9]+$
+      - $ref: '#/components/parameters/CsrfToken'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateProfileRequest'
+        required: true
+      responses:
+        '200':
+          description: 请求成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponseAccountProfile'
+        '404':
+          $ref: '#/components/responses/Error404'
         '403':
           $ref: '#/components/responses/Error403'
         '500':
@@ -883,6 +926,40 @@ paths:
           $ref: '#/components/responses/Error400'
         '401':
           $ref: '#/components/responses/Error401'
+      security:
+      - sessionCookie: []
+  /games/{id}/visits:
+    post:
+      tags:
+      - 公开目录
+      summary: 记录本次游戏详情浏览
+      description: 仅顾客；身份、时间和游戏信息由服务端确定。仅主动打开详情时调用，不用于列表预加载；失败不会改变游戏或订单。
+      operationId: recordGameVisit
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: ^[0-9]+$
+      - $ref: '#/components/parameters/CsrfToken'
+      responses:
+        '200':
+          description: 记录成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponseVoid'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
       security:
       - sessionCookie: []
   /auth/register:
@@ -1683,6 +1760,14 @@ paths:
       description: 仅管理员；附订单卡带名称快照及当前封面，下架卡带仍可识别。
       operationId: listAdminOrders
       parameters:
+      - name: customerId
+        in: query
+        description: 只查询该顾客的订单；仅管理员接口接受此条件
+        required: false
+        schema:
+          type: string
+          description: 只查询该顾客的订单；仅管理员接口接受此条件
+          pattern: ^[0-9]+$
       - name: status
         in: query
         required: false
@@ -1858,7 +1943,7 @@ paths:
       tags:
       - 运营查询
       summary: 分页查看关键操作记录
-      description: 仅管理员，按记录编号倒序。
+      description: 仅管理员，按记录编号倒序；默认排除浏览，显式选择 GAME_VIEWED 时可查询浏览记录。
       operationId: listOperationLogs
       parameters:
       - name: action
@@ -1887,6 +1972,8 @@ paths:
           - GAME_CREATED
           - GAME_UPDATED
           - GAME_STOCK_CHANGED
+          - GAME_VIEWED
+          - CUSTOMER_PROFILE_UPDATED
       - name: entityType
         in: query
         required: false
@@ -1898,6 +1985,7 @@ paths:
           - ADDRESS
           - CATEGORY
           - GAME
+          - ACCOUNT
       - name: entityId
         in: query
         required: false
@@ -1938,6 +2026,149 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ApiResponsePageResultOperationLogView'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+      security:
+      - sessionCookie: []
+  /admin/customers:
+    get:
+      tags:
+      - 客户管理
+      summary: 搜索并分页查询顾客
+      description: 按昵称、用户名或邮箱包含匹配；注册较新的顾客在前，排除管理员账户。
+      operationId: listAdminCustomers
+      parameters:
+      - name: keyword
+        in: query
+        required: false
+        schema:
+          type: string
+          maxLength: 100
+          minLength: 0
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int64
+          default: 1
+          maximum: 9007199254740991
+          minimum: 1
+      - name: pageSize
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int64
+          default: 10
+          maximum: 100
+          minimum: 1
+      responses:
+        '200':
+          description: 请求成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponsePageResultAccountProfile'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+      security:
+      - sessionCookie: []
+  /admin/customers/{customerId}:
+    get:
+      tags:
+      - 客户管理
+      summary: 查看顾客资料
+      operationId: getAdminCustomer
+      parameters:
+      - name: customerId
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: ^[0-9]+$
+      responses:
+        '200':
+          description: 请求成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponseAccountProfile'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+      security:
+      - sessionCookie: []
+  /admin/customers/{customerId}/visits:
+    get:
+      tags:
+      - 客户管理
+      summary: 查看顾客浏览记录
+      description: 仅记录上线后已登录顾客主动打开的公开游戏详情；按北京时间筛选，结束日期包含当天，最新访问在前。
+      operationId: listCustomerGameVisits
+      parameters:
+      - name: customerId
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: ^[0-9]+$
+      - name: startDate
+        in: query
+        required: false
+        schema:
+          type: string
+          format: date
+      - name: endDate
+        in: query
+        required: false
+        schema:
+          type: string
+          format: date
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int64
+          maximum: 9007199254740991
+          minimum: 1
+      - name: pageSize
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int64
+          maximum: 100
+          minimum: 1
+      responses:
+        '200':
+          description: 请求成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponsePageResultGameVisitView'
+        '404':
+          $ref: '#/components/responses/Error404'
         '403':
           $ref: '#/components/responses/Error403'
         '500':
@@ -2317,50 +2548,6 @@ components:
           minimum: 0
       required:
       - totalStock
-    CategoryRequest:
-      type: object
-      properties:
-        name:
-          type: string
-          minLength: 1
-        enabled:
-          type: boolean
-      required:
-      - enabled
-      - name
-    ApiResponseCategoryView:
-      type: object
-      properties:
-        code:
-          type: string
-          enum:
-          - SUCCESS
-        message:
-          type: string
-        data:
-          $ref: '#/components/schemas/CategoryView'
-          description: 业务数据；字段始终存在。
-        requestId:
-          type: string
-      required:
-      - code
-      - data
-      - message
-      - requestId
-    CategoryView:
-      type: object
-      properties:
-        id:
-          type: string
-          pattern: ^[0-9]+$
-        name:
-          type: string
-        enabled:
-          type: boolean
-      required:
-      - enabled
-      - id
-      - name
     UpdateProfileRequest:
       type: object
       properties:
@@ -2423,6 +2610,50 @@ components:
       - data
       - message
       - requestId
+    CategoryRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+        enabled:
+          type: boolean
+      required:
+      - enabled
+      - name
+    ApiResponseCategoryView:
+      type: object
+      properties:
+        code:
+          type: string
+          enum:
+          - SUCCESS
+        message:
+          type: string
+        data:
+          $ref: '#/components/schemas/CategoryView'
+          description: 业务数据；字段始终存在。
+        requestId:
+          type: string
+      required:
+      - code
+      - data
+      - message
+      - requestId
+    CategoryView:
+      type: object
+      properties:
+        id:
+          type: string
+          pattern: ^[0-9]+$
+        name:
+          type: string
+        enabled:
+          type: boolean
+      required:
+      - enabled
+      - id
+      - name
     ChangePasswordRequest:
       type: object
       properties:
@@ -3489,6 +3720,8 @@ components:
           - GAME_CREATED
           - GAME_UPDATED
           - GAME_STOCK_CHANGED
+          - GAME_VIEWED
+          - CUSTOMER_PROFILE_UPDATED
         entityType:
           type: string
           enum:
@@ -3497,6 +3730,7 @@ components:
           - ADDRESS
           - CATEGORY
           - GAME
+          - ACCOUNT
         entityId:
           type:
           - string
@@ -3596,6 +3830,109 @@ components:
       - page
       - pageSize
       - total
+    ApiResponsePageResultAccountProfile:
+      type: object
+      properties:
+        code:
+          type: string
+          enum:
+          - SUCCESS
+        message:
+          type: string
+        data:
+          $ref: '#/components/schemas/PageResultAccountProfile'
+          description: 业务数据；字段始终存在。
+        requestId:
+          type: string
+      required:
+      - code
+      - data
+      - message
+      - requestId
+    PageResultAccountProfile:
+      type: object
+      properties:
+        list:
+          type: array
+          items:
+            $ref: '#/components/schemas/AccountProfile'
+        total:
+          type: integer
+          format: int64
+        page:
+          type: integer
+          format: int64
+        pageSize:
+          type: integer
+          format: int64
+      required:
+      - list
+      - page
+      - pageSize
+      - total
+    ApiResponsePageResultGameVisitView:
+      type: object
+      properties:
+        code:
+          type: string
+          enum:
+          - SUCCESS
+        message:
+          type: string
+        data:
+          $ref: '#/components/schemas/PageResultGameVisitView'
+          description: 业务数据；字段始终存在。
+        requestId:
+          type: string
+      required:
+      - code
+      - data
+      - message
+      - requestId
+    GameVisitView:
+      type: object
+      properties:
+        id:
+          type: string
+          pattern: ^[0-9]+$
+        gameId:
+          type: string
+          pattern: ^[0-9]+$
+        gameName:
+          type: string
+        coverUrl:
+          type: string
+        occurredAt:
+          type: string
+          format: local-date-time
+          description: 北京时间，无时区后缀
+      required:
+      - coverUrl
+      - gameId
+      - gameName
+      - id
+      - occurredAt
+    PageResultGameVisitView:
+      type: object
+      properties:
+        list:
+          type: array
+          items:
+            $ref: '#/components/schemas/GameVisitView'
+        total:
+          type: integer
+          format: int64
+        page:
+          type: integer
+          format: int64
+        pageSize:
+          type: integer
+          format: int64
+      required:
+      - list
+      - page
+      - pageSize
+      - total
     ApiResponseListAddressView:
       type: object
       properties:
@@ -3618,18 +3955,6 @@ components:
       - message
       - requestId
   responses:
-    Error401:
-      description: 会话未登录、已失效，或登录凭据错误。
-      content:
-        application/json:
-          schema:
-            $ref: '#/components/schemas/ErrorResponse'
-    Error415:
-      description: 请求体媒体类型不受支持，请使用接口声明的媒体类型。
-      content:
-        application/json:
-          schema:
-            $ref: '#/components/schemas/ErrorResponse'
     Error403:
       description: 角色无权操作，或 CSRF 凭据缺失、无效。
       content:
@@ -3668,6 +3993,18 @@ components:
             $ref: '#/components/schemas/ErrorResponse'
     Error400:
       description: 参数格式或字段校验失败；具体原因见 code，字段问题见 errors。
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    Error401:
+      description: 会话未登录、已失效，或登录凭据错误。
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    Error415:
+      description: 请求体媒体类型不受支持，请使用接口声明的媒体类型。
       content:
         application/json:
           schema:

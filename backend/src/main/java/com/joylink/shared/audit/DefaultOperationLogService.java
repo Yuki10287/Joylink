@@ -26,6 +26,7 @@ public class DefaultOperationLogService implements OperationLogService {
     @Transactional(readOnly = true)
     public PageResult<OperationLogView> list(OperationLogQuery query) {
         var filter = Wrappers.<OperationLog>lambdaQuery()
+                .ne(query.getAction() == null, OperationLog::getAction, OperationAction.GAME_VIEWED)
                 .eq(query.getAction() != null, OperationLog::getAction, query.getAction())
                 .eq(query.getEntityType() != null, OperationLog::getEntityType, query.getEntityType())
                 .eq(query.getEntityId() != null, OperationLog::getEntityId, query.getEntityId())
@@ -33,6 +34,22 @@ public class DefaultOperationLogService implements OperationLogService {
                 .orderByDesc(OperationLog::getId);
         return PageResult.from(logs.selectPage(new Page<>(query.getPage(), query.getPageSize()), filter),
                 OperationLogView::from);
+    }
+
+    @Override
+    @PreAuthorize("hasRole('ADMIN')")
+    @Transactional(readOnly = true)
+    public PageResult<GameVisitView> listGameVisits(long customerId, GameVisitQuery query) {
+        var filter = Wrappers.<OperationLog>lambdaQuery()
+                .eq(OperationLog::getActorKind, ActorKind.CUSTOMER)
+                .eq(OperationLog::getActorId, customerId)
+                .eq(OperationLog::getAction, OperationAction.GAME_VIEWED)
+                .eq(OperationLog::getEntityType, EntityType.GAME)
+                .eq(OperationLog::getResult, OperationResult.SUCCESS);
+        if (query.getStartDate() != null) filter.ge(OperationLog::getOccurredAt, query.getStartDate().atStartOfDay());
+        if (query.getEndDate() != null) filter.lt(OperationLog::getOccurredAt, query.getEndDate().plusDays(1).atStartOfDay());
+        filter.orderByDesc(OperationLog::getOccurredAt, OperationLog::getId);
+        return PageResult.from(logs.selectPage(new Page<>(query.getPage(), query.getPageSize()), filter), GameVisitView::from);
     }
 
     @Override

@@ -2,6 +2,7 @@ package com.joylink.catalog.service.impl;
 
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.joylink.account.service.AccountService;
 import com.fasterxml.jackson.databind.node.JsonNodeFactory;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.joylink.catalog.CategoryChangedException;
@@ -51,6 +52,20 @@ public class DefaultCatalogService implements CatalogService {
     private final CoverStorage covers;
     private final OperationLogService logs;
     private final PlatformTransactionManager transactionManager;
+    private final AccountService accounts;
+
+    @Override
+    @PreAuthorize("hasRole('CUSTOMER')")
+    @Transactional
+    public void recordGameVisit(long customerId, long authVersion, long gameId) {
+        accounts.checkSessionForOperation(customerId, authVersion);
+        var game = getGame(gameId, true);
+        var detail = JsonNodeFactory.instance.objectNode()
+                .put("gameName", game.name()).put("coverUrl", game.coverUrl());
+        logs.append(new OperationLogEntry(ActorKind.CUSTOMER, customerId, OperationSource.REQUEST,
+                OperationAction.GAME_VIEWED, EntityType.GAME, gameId, OperationResult.SUCCESS,
+                detail, LocalDateTime.now()));
+    }
 
     @Override
     @PreAuthorize("hasRole('CUSTOMER')")

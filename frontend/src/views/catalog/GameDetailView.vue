@@ -4,7 +4,7 @@ import { storeToRefs } from 'pinia'
 import { useRoute, useRouter } from 'vue-router'
 import { ElAlert, ElButton, ElSkeleton } from 'element-plus'
 import GameCover from '../../components/GameCover.vue'
-import { fetchGameById } from '../../api/catalog'
+import { fetchGameById, recordGameVisit } from '../../api/catalog'
 import { isCancelled } from '../../api/http'
 import { SiteView, UserRole } from '../../domain/enums'
 import type { Game } from '../../domain/types'
@@ -43,7 +43,10 @@ watch([() => route.params.gameId, active, reload], async ([id, isActive], _, onC
   loading.value = true
   try {
     const result = await fetchGameById(id, request.signal)
-    if (!request.signal.aborted) game.value = result
+    if (!request.signal.aborted) {
+      game.value = result
+      void trackVisit(result.id, request.signal)
+    }
   } catch (cause) {
     if (!request.signal.aborted && !isCancelled(cause)) error.value = errorMessage(cause)
   } finally {
@@ -56,6 +59,19 @@ watch([() => route.params.gameId, active, reload], async ([id, isActive], _, onC
 })
 onActivated(() => { active.value = true })
 onDeactivated(() => { active.value = false })
+
+async function trackVisit(id: string, signal: AbortSignal) {
+  await session.ensureLoaded()
+  if (signal.aborted || !active.value || session.currentUser?.role !== UserRole.CUSTOMER) return
+  try {
+    await recordGameVisit(id, signal)
+  } catch (cause) {
+    if (!signal.aborted && !isCancelled(cause)) {
+      // 浏览记录不阻塞查看或租赁；失败仍在请求和控制台中可见，不伪造成功或自动重试。
+      console.warn('浏览记录未保存：' + errorMessage(cause))
+    }
+  }
+}
 
 function goBack() {
   if (router.options.history.state.back) router.back()

@@ -28,7 +28,7 @@ jobs:
           filters: |
             backend:
               - 'backend/**'
-              - 'deploy/mysql/*.sql'
+              - 'deploy/mysql/**/*.sql'
               - 'deploy/dev/*.sql'
               - '.github/workflows/CICD.yml'
               - '!**/*.md'

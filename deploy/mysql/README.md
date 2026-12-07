@@ -1,6 +1,6 @@
 # MySQL 初始化与演示数据
 
-**版本：** 1.9 · **更新日期：** 2026-10-18
+**版本：** 1.10 · **更新日期：** 2026-12-07
 
 本目录由开发、测试、生产部署和本机 MySQL 共用；后端集成测试也直接读取这里的 SQL 脚本。
 
@@ -16,9 +16,9 @@
 
 容器将 `my.cnf` 只读挂载到 `/etc/mysql/conf.d/joylink.cnf`。服务端及 `mysql` 命令行客户端统一使用 `utf8mb4`，服务端排序规则保持 `utf8mb4_0900_ai_ci`，时区为 `+08:00`。首次增加挂载后，在对应部署目录执行 `docker compose up -d mysql` 重建 MySQL 容器，保留原数据卷；此后修改文件内容需重启 MySQL 生效。配置不会转换已有表的字符集，也不会修复已经写入的乱码数据。
 
-`schema.sql` 对应[数据库设计 1.6](../../docs/design/database-transactions.md)的 12 张表：`account`、`address`、`category`、`game`、`rental_cart`、`cart_item`、`checkout_confirmation`、`rental_order`、`order_item`、`shipment_notice`、`mail_attempt`、`operation_log`。
+`schema.sql` 对应[数据库设计 1.7](../../docs/design/database-transactions.md)的 12 张表：`account`、`address`、`category`、`game`、`rental_cart`、`cart_item`、`checkout_confirmation`、`rental_order`、`order_item`、`shipment_notice`、`mail_attempt`、`operation_log`。
 
-仅在新的空数据库中执行。开发和测试统一使用 MySQL 8.0，最低要求 8.0.16。脚本不删除表、不清数据；同名表已存在时会报错。当前开发数据均为可重建的演示数据，结构变更后重新初始化开发库，不维护旧版本数据库的升级脚本，步骤见下文。
+仅在新的空数据库中执行。开发和测试统一使用 MySQL 8.0，最低要求 8.0.16。脚本不删除表、不清数据；同名表已存在时会报错。当前开发数据均为可重建的演示数据，结构变更后重新初始化开发库，不迁移旧 16 表模型；已有当前 12 表模型的兼容增量使用 migrations 中明确说明的脚本，步骤见下文。
 
 更换 MySQL 主版本前先备份数据，并按目标版本的导入要求迁移；不要直接复用其他主版本的数据目录。
 
@@ -78,3 +78,7 @@ WHERE cover_url LIKE '/media/covers/%';
 ## 集成测试
 
 从仓库根目录执行 `bash backend/test-mysql.sh`。脚本在一次性 MySQL 容器中加载本目录的建表 SQL，验证新库中游戏、账号、地址及默认标记的数量，并检查重复导入不会覆盖游戏资料、价格、库存和默认选择，然后运行后端测试。命令及环境变量见[后端说明](../../backend/README.md#验证与启动)。
+
+## 客户浏览索引增量
+
+已有 12 表数据库执行 [20261207-customer-visits.sql](migrations/20261207-customer-visits.sql) 一次，添加 ix_log_customer_visit；先确认该索引尚不存在。全新库由 schema.sql 直接创建索引。此增量不清空或重建任何业务表，不回填旧浏览数据，也不需要重新导入演示数据。

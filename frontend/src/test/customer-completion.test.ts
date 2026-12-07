@@ -583,7 +583,9 @@ it('管理员确认整单收齐后显示完成时间和原押金退款，不重�
             : returning,
     )
   }
-  wrapper = mount(AdminOrdersView, { attachTo: document.body, global: { plugins: [pinia] } })
+  const adminRouter = createAppRouter(pinia, createMemoryHistory())
+  await adminRouter.push('/admin/orders')
+  wrapper = mount(AdminOrdersView, { attachTo: document.body, global: { plugins: [pinia, adminRouter] } })
   await flushPromises()
   await wrapper.get('.admin-order-row').trigger('click')
   await flushPromises()

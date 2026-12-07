@@ -45,7 +45,7 @@ function button(label: string) {
   if (!found) throw new Error('未找到按钮：' + label)
   return found
 }
-function render(
+async function render(
   component:
     | typeof AdminCategoriesView
     | typeof AdminCatalogView
@@ -53,7 +53,9 @@ function render(
     | typeof AdminStatisticsView
     | typeof AdminLogsView,
 ) {
-  wrapper = mount(component, { attachTo: document.body, global: { plugins: [pinia] } })
+  const router = createAppRouter(pinia, createMemoryHistory())
+  await router.push('/admin/orders')
+  wrapper = mount(component, { attachTo: document.body, global: { plugins: [pinia, router] } })
   return flushPromises()
 }
 

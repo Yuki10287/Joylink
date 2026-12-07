@@ -38,7 +38,7 @@ public class AdminOperationsController {
         return ApiResponse.ok(statistics.getStatistics(), RequestIdFilter.requestId(request));
     }
 
-    @Operation(operationId = "listOperationLogs", summary = "分页查看关键操作记录", description = "仅管理员，按记录编号倒序。")
+    @Operation(operationId = "listOperationLogs", summary = "分页查看关键操作记录", description = "仅管理员，按记录编号倒序；默认排除浏览，显式选择 GAME_VIEWED 时可查询浏览记录。")
     @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "请求成功", useReturnTypeSchema = true)
     @GetMapping("/operation-logs")
     public ApiResponse<PageResult<OperationLogView>> logs(@ParameterObject @Valid @ModelAttribute OperationLogQuery query,

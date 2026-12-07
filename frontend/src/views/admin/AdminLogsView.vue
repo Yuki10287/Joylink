@@ -171,7 +171,7 @@ onMounted(() => load())
       >
         <ElFormItem label="操作"
           ><ElSelect v-model="filters.action" clearable :empty-values="[null, undefined]" aria-label="操作类型"
-            ><ElOption label="全部操作" value="" /><ElOption
+            ><ElOption label="业务操作（不含浏览）" value="" /><ElOption
               v-for="(label, value) in operationActionLabels"
               :key="value"
               :value="value"

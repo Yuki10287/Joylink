@@ -1,6 +1,6 @@
 # JoyLink 前端
 
-**版本：** 1.21 · **更新日期：** 2026-11-11
+**版本：** 1.22 · **更新日期：** 2026-12-07
 
 Vue 3 + TypeScript + Vite 工程，使用 Vue Router、Element Plus、Axios 和 Pinia。顾客端与管理端采用独立布局和路由，共享认证、请求、业务类型和主题。
 
@@ -19,6 +19,7 @@ Vue 3 + TypeScript + Vite 工程，使用 Vue Router、Element Plus、Axios 和 
 | `#/cart` | 租赁车、租期和确认下单。 |
 | `#/orders` | 顾客订单及对应操作。 |
 | `#/admin/password` | 管理员修改本人密码。 |
+| `#/admin/customers`、`#/admin/customers/:customerId` | 客户搜索、昵称邮箱编辑、租赁和浏览记录；返回保留页签及筛选。 |
 | `#/admin/orders` | 管理员订单履约、发货与邮件结果核实。 |
 | `#/admin/catalog`、`#/admin/categories` | 游戏、封面、库存及分类管理。 |
 | `#/admin/statistics`、`#/admin/logs` | 运营统计与操作记录。 |
@@ -67,3 +68,5 @@ npm run build
 ## Docker 联调
 
 完整环境的构建、代理和启动步骤见[部署说明](../deploy/README.md#完整联调环境)。
+
+客户浏览只在已登录顾客成功进入独立游戏详情后记录；首页预览、目录加载及组件重绘不计入。浏览失败不会阻止详情和租赁，也不自动重试。后台订单支持 orderId 查询参数直接打开详情，客户记录与订单可相互导航。

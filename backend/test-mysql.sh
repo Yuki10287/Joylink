@@ -47,6 +47,19 @@ fixture_counts="$(mysql_test --batch --skip-column-names joylink_persistence_tes
 [[ "$fixture_counts" == "6:91:7" ]]
 printf 'Schema initialized; repeated fixture import preserved existing stock\n'
 
+# 验证已有 12 表数据库只追加浏览索引，不改动已有记录。
+sed -e 's/^CREATE DATABASE IF NOT EXISTS joylink$/CREATE DATABASE IF NOT EXISTS joylink_customer_migration_test/' \
+    -e 's/^USE joylink;$/USE joylink_customer_migration_test;/' \
+    -e '/KEY ix_log_customer_visit /d' "$task_root/deploy/mysql/schema.sql" | mysql_test
+mysql_test joylink_customer_migration_test --execute="INSERT INTO category(name, enabled) VALUES ('migration-sentinel', TRUE)"
+mysql_test joylink_customer_migration_test < "$task_root/deploy/mysql/migrations/20261207-customer-visits.sql"
+migration_counts="$(mysql_test --batch --skip-column-names joylink_customer_migration_test --execute=\
+"SELECT CONCAT((SELECT COUNT(*) FROM category WHERE name='migration-sentinel'), ':',
+ (SELECT COUNT(*) FROM information_schema.statistics WHERE table_schema=DATABASE()
+  AND table_name='operation_log' AND index_name='ix_log_customer_visit'))")"
+[[ "$migration_counts" == "1:4" ]]
+printf 'Customer browse index migration preserved existing rows\n'
+
 # 独立新库验证开发演示数据，不干扰业务测试中的账号场景。
 sed -e 's/^CREATE DATABASE IF NOT EXISTS joylink$/CREATE DATABASE IF NOT EXISTS joylink_demo_test/' \
     -e 's/^USE joylink;$/USE joylink_demo_test;/' "$task_root/deploy/mysql/schema.sql" | mysql_test

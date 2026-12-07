@@ -4,6 +4,10 @@ import com.joylink.catalog.dto.CategoryView;
 import com.joylink.catalog.dto.GameQuery;
 import com.joylink.catalog.dto.PublicGameView;
 import com.joylink.catalog.service.CatalogService;
+import com.joylink.account.security.AccountPrincipal;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.PostMapping;
 import com.joylink.shared.web.RequestIdFilter;
 import com.joylink.shared.web.response.ApiResponse;
 import com.joylink.shared.web.response.PageResult;
@@ -52,5 +56,18 @@ public class CatalogController {
     @GetMapping("/games/{id}")
     public ApiResponse<PublicGameView> game(@Parameter(schema = @Schema(implementation = String.class, pattern = "^[0-9]+$")) @PathVariable long id, HttpServletRequest request) {
         return ApiResponse.ok(PublicGameView.from(catalog.getGame(id, true)), RequestIdFilter.requestId(request));
+    }
+
+    @SecurityRequirement(name = "sessionCookie")
+    @Operation(operationId = "recordGameVisit", summary = "记录本次游戏详情浏览",
+            description = "仅顾客；身份、时间和游戏信息由服务端确定。仅主动打开详情时调用，不用于列表预加载；失败不会改变游戏或订单。")
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "记录成功", useReturnTypeSchema = true)
+    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404", ref = "#/components/responses/Error404")
+    @PostMapping("/games/{id}/visits")
+    public ApiResponse<Void> visit(@AuthenticationPrincipal AccountPrincipal principal,
+            @Parameter(schema = @Schema(type = "string", pattern = "^[0-9]+$")) @PathVariable long id,
+            HttpServletRequest request) {
+        catalog.recordGameVisit(principal.getAccountId(), principal.getAuthVersion(), id);
+        return ApiResponse.ok(RequestIdFilter.requestId(request));
     }
 }

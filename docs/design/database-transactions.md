@@ -1,6 +1,6 @@
 # JoyLink 数据库模型、事务与并发设计
 
-**版本：** 1.6 · **更新日期：** 2026-10-17
+**版本：** 1.7 · **更新日期：** 2026-12-07
 
 依据：[需求基线](../requirements.md)、[SRS](../requirements/srs.md)、[验收场景](../requirements/acceptance.md)及[系统架构](system-architecture.md)。本版将人数数组替换为最少与最多同机游玩人数（DEC-043），仍为 12 表，沿用五个业务模块和共用操作记录能力。
 
@@ -135,7 +135,7 @@
 
 | 表 | 字段与类型 | 主外键、约束与索引 |
 | --- | --- | --- |
-| `operation_log` | `id BIGINT`；`actor_kind VARCHAR(16)`；`actor_id BIGINT` 可空；`source VARCHAR(16)`；`action VARCHAR(48)`；`entity_type VARCHAR(32)`；`entity_id BIGINT` 可空；`result VARCHAR(16)`；`detail JSON` 可空；`occurred_at DATETIME(6)`；`recorded_at DATETIME(6)` | PK `id`；FK `actor_id → account.id`；INDEX `(entity_type,entity_id,id)`、`(recorded_at,id)`、`actor_id`。操作者为 `CUSTOMER/ADMIN/SYSTEM/ANONYMOUS`；来源为 `REQUEST/SCHEDULER`；结果为 `SUCCESS/REJECTED/FAILED`。 |
+| `operation_log` | `id BIGINT`；`actor_kind VARCHAR(16)`；`actor_id BIGINT` 可空；`source VARCHAR(16)`；`action VARCHAR(48)`；`entity_type VARCHAR(32)`；`entity_id BIGINT` 可空；`result VARCHAR(16)`；`detail JSON` 可空；`occurred_at DATETIME(6)`；`recorded_at DATETIME(6)` | PK `id`；FK `actor_id → account.id`；INDEX `(entity_type,entity_id,id)`、`(recorded_at,id)`、`actor_id`、`(actor_id,action,occurred_at,id)`。操作者为 `CUSTOMER/ADMIN/SYSTEM/ANONYMOUS`；来源为 `REQUEST/SCHEDULER`；结果为 `SUCCESS/REJECTED/FAILED`。 |
 
 `entity_type/entity_id` 是通用业务引用，允许记录已删除地址、空分类或尚未生成订单的失败，故不设目标外键。订单状态事件固定使用 `entity_type=ORDER`、订单编号及 `action=ORDER_STATE_CHANGED`。订单模块校验合法迁移并提供以下信息，共用操作记录检查必需字段后追加保存：
 
@@ -386,7 +386,7 @@ erDiagram
 | 模拟租金收入 | 支付成功且当前状态不是 CANCELLED 的订单，汇总 `rent_amount`。 |
 | 各游戏租赁次数 | 上述有效已支付订单连接 `order_item`，按 `game_id` 计数；复合主键确保每单每款只计一次。 |
 
-订单列表与详情依据 `rental_order` 的当前状态、关键时间、金额、单号以及明细快照展示历史订单；状态日志用于管理员审计和验收追踪，不构造前端时间线，也不新增时间线页面、组件或专门 API。顾客查询限定本人订单；管理员读取订单履约快照与邮件结果，账户资料和完整地址簿仍由账户模块按本人权限提供。
+订单列表与详情依据 `rental_order` 的当前状态、关键时间、金额、单号以及明细快照展示历史订单；状态日志用于管理员审计和验收追踪，不构造前端时间线，也不新增时间线页面、组件或专门 API。顾客查询限定本人订单；管理员读取订单履约快照与邮件结果，客户基本资料由账户模块同时按本人权限和已确认的管理员客户管理权限提供，完整地址簿仍仅向本人开放。
 
 公开可租库存直接计算 `total_stock - occupied_stock`，展示结果不替代建单的原子条件判断。上述三项经营统计继续只依据订单及明细汇总。
 
@@ -411,3 +411,12 @@ erDiagram
 | 状态日志与事务一致 | 每次真实迁移一条事件；重复请求无新增成功迁移；日志落库失败时状态、计数、退款全部回滚；自动收货区分生效/记录时间 | FR-ORD-05、NFR-AUD-01；AC-49/51/55/73 |
 
 计数一致性检查覆盖正常建单、失败回滚、重复请求、超时/主动取消、归还完成及并发场景；使用通过合法业务操作形成的订单数据，核对时包含所有游戏。该检查用于验证，不增加运行时统计表或库存修正任务。
+
+
+## 9. 客户管理与浏览记录增量（DEC-044）
+
+仍为 12 表。GAME_VIEWED 使用 operation_log 的 CUSTOMER 操作者、GAME 对象及 SUCCESS 结果；detail 仅保存游戏名称和封面路径快照，时间和身份由后端提供。查询限定 actor_id、action，按 occurred_at/id 倒序；日期结束边界为次日零点（不含），复合索引 ix_log_customer_visit 覆盖顾客、动作和访问顺序。
+
+管理员资料维护先共享锁定管理员账户并核验会话版本，再排他锁定目标顾客账户，仅更新昵称和邮箱，同事务追加 CUSTOMER_PROFILE_UPDATED；日志 detail 仅列出修改字段名。无变化直接返回，不重复追加。目标必须为 CUSTOMER；不会改动 auth_version、密码或订单/通知表。修改与首次发货读取邮箱沿用账户锁，已经生成的通知继续使用原邮箱。
+
+全新数据库使用 schema.sql；已有 12 表数据库执行 deploy/mysql/migrations/20261207-customer-visits.sql 一次，仅添加索引，不重建、清空或回填业务数据。浏览记录独立于订单事务，失败不改变库存、订单或游戏。

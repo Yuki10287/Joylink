@@ -82,7 +82,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @ActiveProfiles("test")
 @AutoConfigureMockMvc
 @Import({InfrastructureConfigurationTests.ProbeController.class, MockMvcContextConfiguration.class})
-@MockitoBean(types = {ShipmentNoticeService.class,
+@MockitoBean(types = {ShipmentNoticeService.class, com.joylink.notification.MailApiClient.class,
         OrderStatisticsService.class, AddressService.class, CatalogService.class, InventoryService.class, OperationLogService.class,
         CartService.class, OrderService.class})
 class InfrastructureConfigurationTests {
@@ -95,13 +95,61 @@ class InfrastructureConfigurationTests {
     @Autowired SessionAuthenticationStrategy sessionStrategy;
 
     @Test
+    void customerListEnforcesTheRealSessionRoleAndQueryValidation() throws Exception {
+        com.baomidou.mybatisplus.core.metadata.TableInfoHelper.initTableInfo(
+                new org.apache.ibatis.builder.MapperBuilderAssistant(
+                        new com.baomidou.mybatisplus.core.MybatisConfiguration(), "customer-role-test"),
+                com.joylink.account.entity.Account.class);
+        mvc.perform(get("/api/admin/customers")).andExpect(status().isUnauthorized());
+        for (var role : com.joylink.account.AccountRole.values()) {
+            var account = new com.joylink.account.entity.Account();
+            account.setId(9L); account.setUsername("role_probe"); account.setNickname("测试");
+            account.setPasswordHash("unused"); account.setAuthVersion(0L); account.setRole(role);
+            var principal = new com.joylink.account.security.AccountPrincipal(account);
+            var security = SecurityContextHolder.createEmptyContext();
+            security.setAuthentication(UsernamePasswordAuthenticationToken.authenticated(principal, null, principal.getAuthorities()));
+            var session = new MockHttpSession();
+            session.setAttribute(org.springframework.security.web.context.HttpSessionSecurityContextRepository.SPRING_SECURITY_CONTEXT_KEY, security);
+            org.mockito.Mockito.when(accounts.selectOne(org.mockito.ArgumentMatchers.any())).thenReturn(account);
+            org.mockito.Mockito.doAnswer(call -> {
+                        com.baomidou.mybatisplus.extension.plugins.pagination.Page<com.joylink.account.entity.Account> page = call.getArgument(0);
+                        page.setRecords(List.of()); page.setTotal(0); return page;
+                    }).when(accounts).selectPage(org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any());
+            if (role == com.joylink.account.AccountRole.ADMIN) {
+                mvc.perform(get("/api/admin/customers").session(session)).andExpect(status().isOk())
+                        .andExpect(jsonPath("$.data.total").value(0));
+                mvc.perform(get("/api/admin/customers").session(session).param("pageSize", "101"))
+                        .andExpect(status().isBadRequest());
+            } else {
+                mvc.perform(get("/api/admin/customers").session(session)).andExpect(status().isForbidden());
+            }
+        }
+    }
+
+    @Test
+    void customerManagementContractIsGeneratedFromControllers() throws Exception {
+        mvc.perform(get("/api/v3/api-docs")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.paths['/admin/customers'].get.operationId").value("listAdminCustomers"))
+                .andExpect(jsonPath("$.paths['/admin/customers/{customerId}/profile'].put.operationId").value("updateAdminCustomer"))
+                .andExpect(jsonPath("$.paths['/admin/customers/{customerId}/visits'].get.operationId").value("listCustomerGameVisits"))
+                .andExpect(jsonPath("$.paths['/games/{id}/visits'].post.operationId").value("recordGameVisit"));
+        if (Boolean.getBoolean("joylink.openapi.export")) {
+            var generated = mvc.perform(get("/api/v3/api-docs")).andExpect(status().isOk())
+                    .andReturn().getResponse().getContentAsByteArray();
+            var contract = (com.fasterxml.jackson.databind.node.ObjectNode) mapper.readTree(generated);
+            contract.putArray("servers").addObject().put("url", "/api");
+            java.nio.file.Files.write(java.nio.file.Path.of("target/customer-openapi.json"), mapper.writeValueAsBytes(contract));
+        }
+    }
+
+    @Test
     void bootSuppliesHealthAndApiMetadata() throws Exception {
         mvc.perform(get("/api/actuator/health")).andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("UP"))
                 .andExpect(jsonPath("$.components").doesNotExist());
         mvc.perform(get("/api/v3/api-docs")).andExpect(status().isOk())
                 .andExpect(jsonPath("$.info.title").value("JoyLink API"))
-                .andExpect(jsonPath("$.info.version").value("1.6"))
+                .andExpect(jsonPath("$.info.version").value("1.7"))
                 .andExpect(jsonPath("$.components.schemas.OrderListItem.properties.games.type").value("array"))
                 .andExpect(jsonPath("$.components.schemas.OrderGamePreview.properties.gameId.type").value("string"))
                 .andExpect(jsonPath("$.components.schemas.OrderGamePreview.properties.orderId").doesNotExist())

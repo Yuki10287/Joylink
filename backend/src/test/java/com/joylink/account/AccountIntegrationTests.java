@@ -81,6 +81,8 @@ class AccountIntegrationTests {
     @Autowired PasswordEncoder encoder;
     @Autowired PlatformTransactionManager transactions;
     @MockitoSpyBean AccountUserDetailsService users;
+    @MockitoSpyBean com.joylink.shared.audit.OperationLogService audit;
+    @Autowired org.springframework.jdbc.core.JdbcTemplate jdbc;
     @LocalServerPort int port;
 
     @Test
@@ -430,6 +432,157 @@ class AccountIntegrationTests {
         assertThatThrownBy(() -> service.register(invalid)).isInstanceOf(ConstraintViolationException.class);
         assertThatThrownBy(() -> service.initializeAdmin(invalid)).isInstanceOf(ConstraintViolationException.class);
         assertThat(account(invalid.getUsername())).isNull();
+    }
+
+    @Test
+    void customerManagementIsAdminOnlyAndNeverReturnsSecrets() throws Exception {
+        var name = register();
+        long id = account(name).getId();
+        var customer = login(name, PASSWORD);
+        for (var path : List.of("/api/admin/customers", "/api/admin/customers/" + id,
+                "/api/admin/customers/" + id + "/visits")) {
+            mvc.perform(get(path)).andExpect(status().isUnauthorized());
+            mvc.perform(get(path).session(customer)).andExpect(status().isForbidden());
+        }
+        write(put("/api/admin/customers/" + id + "/profile").session(customer),
+                Map.of("nickname", "其他昵称", "email", "other@example.invalid")).andExpect(status().isForbidden());
+        var admin = login("bootstrap_admin", "Bootstrap_Test9!");
+        mvc.perform(get("/api/admin/customers").session(admin).param("keyword", name))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.data.total").value(1))
+                .andExpect(jsonPath("$.data.list[0].id").value(Long.toString(id)))
+                .andExpect(jsonPath("$.data.list[0].role").value("CUSTOMER"))
+                .andExpect(jsonPath("$.data.list[0].passwordHash").doesNotExist())
+                .andExpect(jsonPath("$.data.list[0].authVersion").doesNotExist());
+        mvc.perform(get("/api/admin/customers").session(admin).param("keyword", "bootstrap_admin"))
+                .andExpect(jsonPath("$.data.total").value(0));
+        mvc.perform(get("/api/admin/customers/" + account("bootstrap_admin").getId()).session(admin))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void customerSearchSupportsAllFieldsAndLiteralUnderscoresWithPhysicalPagination() throws Exception {
+        var prefix = uniqueName();
+        for (var suffix : List.of("_x", "ax")) {
+            write(post("/api/auth/register"), registration(prefix + suffix)).andExpect(status().isCreated());
+        }
+        var admin = login("bootstrap_admin", "Bootstrap_Test9!");
+        mvc.perform(get("/api/admin/customers").session(admin).param("keyword", prefix + "_"))
+                .andExpect(jsonPath("$.data.total").value(1))
+                .andExpect(jsonPath("$.data.list[0].username").value(prefix + "_x"));
+        mvc.perform(get("/api/admin/customers").session(admin).param("keyword", prefix).param("pageSize", "1").param("page", "2"))
+                .andExpect(jsonPath("$.data.total").value(2))
+                .andExpect(jsonPath("$.data.list.length()").value(1))
+                .andExpect(jsonPath("$.data.list[0].username").value(prefix + "_x"));
+        long id = account(prefix + "_x").getId();
+        write(put("/api/admin/customers/" + id + "/profile").session(admin),
+                Map.of("nickname", "客户" + prefix, "email", prefix + "@example.invalid")).andExpect(status().isOk());
+        for (var keyword : List.of("客户" + prefix, prefix + "@example.invalid")) {
+            mvc.perform(get("/api/admin/customers").session(admin).param("keyword", keyword))
+                    .andExpect(jsonPath("$.data.total").value(1)).andExpect(jsonPath("$.data.list[0].id").value(Long.toString(id)));
+        }
+        mvc.perform(get("/api/admin/customers").session(admin).param("page", "0")).andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void adminProfileUpdateChangesOnlyNicknameAndEmailAndAuditsTheSameTransaction() throws Exception {
+        var name = register();
+        var before = account(name);
+        long id = before.getId();
+        var admin = login("bootstrap_admin", "Bootstrap_Test9!");
+        var input = Map.of("nickname", "新的昵称", "email", "new@example.invalid", "role", "ADMIN",
+                "username", "stolen_name", "password", "Another_Test9!");
+        write(put("/api/admin/customers/" + id + "/profile").session(admin), input)
+                .andExpect(status().isOk()).andExpect(jsonPath("$.data.nickname").value("新的昵称"));
+        var after = account(name);
+        assertThat(after.getEmail()).isEqualTo("new@example.invalid");
+        assertThat(after.getRole()).isEqualTo(AccountRole.CUSTOMER);
+        assertThat(after.getPasswordHash()).isEqualTo(before.getPasswordHash());
+        assertThat(after.getAuthVersion()).isEqualTo(before.getAuthVersion());
+        write(put("/api/admin/customers/" + id + "/profile").session(admin), input).andExpect(status().isOk());
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM operation_log WHERE action='CUSTOMER_PROFILE_UPDATED' AND entity_id=?", Long.class, id)).isEqualTo(1);
+        var detail = jdbc.queryForObject("SELECT CAST(detail AS CHAR) FROM operation_log WHERE action='CUSTOMER_PROFILE_UPDATED' AND entity_id=?", String.class, id);
+        assertThat(detail).contains("nickname", "email").doesNotContain("new@example.invalid", "新的昵称", before.getPasswordHash());
+        mvc.perform(put("/api/admin/customers/" + id + "/profile").session(admin)
+                .contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsBytes(input))).andExpect(status().isForbidden());
+    }
+
+    @Test
+    void invalidCustomerEditsAndFailedAuditLeaveTheStoredProfileUnchanged() throws Exception {
+        var name = register();
+        var before = account(name);
+        var admin = login("bootstrap_admin", "Bootstrap_Test9!");
+        var path = "/api/admin/customers/" + before.getId() + "/profile";
+        write(put(path).session(admin), Map.of("nickname", "", "email", "invalid")).andExpect(status().isBadRequest());
+        com.joylink.shared.audit.OperationLogService target = org.springframework.test.util.AopTestUtils.getUltimateTargetObject(audit);
+        org.mockito.Mockito.doThrow(new IllegalStateException("Simulated audit failure"))
+                .when(target).append(org.mockito.ArgumentMatchers.argThat(entry ->
+                        entry.action() == com.joylink.shared.audit.enums.OperationAction.CUSTOMER_PROFILE_UPDATED));
+        write(put(path).session(admin), Map.of("nickname", "未提交的昵称", "email", "rollback@example.invalid"))
+                .andExpect(status().isInternalServerError());
+        assertThat(account(name).getNickname()).isEqualTo(before.getNickname());
+        assertThat(account(name).getEmail()).isEqualTo(before.getEmail());
+    }
+
+    @Test
+    void browsingUsesSessionIdentityAndServerSnapshotsAndDoesNotFloodDefaultOperationLog() throws Exception {
+        var name = register();
+        long customerId = account(name).getId();
+        long gameId = browsingGame();
+        var customer = login(name, PASSWORD);
+        var admin = login("bootstrap_admin", "Bootstrap_Test9!");
+        String path = "/api/games/" + gameId + "/visits";
+        write(post(path), Map.of()).andExpect(status().isUnauthorized());
+        write(post(path).session(admin), Map.of()).andExpect(status().isForbidden());
+        mvc.perform(post(path).session(customer)).andExpect(status().isForbidden());
+        write(post(path).session(customer), Map.of("customerId", account("bootstrap_admin").getId(),
+                "gameName", "伪造名称", "occurredAt", "2000-01-01T00:00:00")).andExpect(status().isOk());
+        mvc.perform(get("/api/admin/customers/" + customerId + "/visits").session(admin))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.data.total").value(1))
+                .andExpect(jsonPath("$.data.list[0].gameName").value("浏览测试卡带"))
+                .andExpect(jsonPath("$.data.list[0].gameId").value(Long.toString(gameId)));
+        assertThat(jdbc.queryForObject("SELECT actor_id FROM operation_log WHERE action='GAME_VIEWED' AND entity_id=?", Long.class, gameId))
+                .isEqualTo(customerId);
+        mvc.perform(get("/api/admin/operation-logs").session(admin).param("entityId", Long.toString(gameId)).param("entityType", "GAME"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.data.total").value(0));
+        mvc.perform(get("/api/admin/operation-logs").session(admin).param("action", "GAME_VIEWED").param("entityId", Long.toString(gameId)))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.data.total").value(1));
+        jdbc.update("UPDATE game SET name='改名后的游戏', published=FALSE WHERE id=?", gameId);
+        mvc.perform(get("/api/admin/customers/" + customerId + "/visits").session(admin))
+                .andExpect(jsonPath("$.data.list[0].gameName").value("浏览测试卡带"));
+        write(post(path).session(customer), Map.of()).andExpect(status().isNotFound());
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM operation_log WHERE action='GAME_VIEWED' AND entity_id=?", Long.class, gameId)).isEqualTo(1);
+    }
+
+    @Test
+    void browsingDateRangeIncludesEndDayAndIsolatesCustomers() throws Exception {
+        var name = register();
+        long id = account(name).getId();
+        var customer = login(name, PASSWORD);
+        var admin = login("bootstrap_admin", "Bootstrap_Test9!");
+        long gameId = browsingGame();
+        for (int i = 0; i < 3; i++) write(post("/api/games/" + gameId + "/visits").session(customer), Map.of()).andExpect(status().isOk());
+        var ids = jdbc.queryForList("SELECT id FROM operation_log WHERE actor_id=? AND action='GAME_VIEWED' ORDER BY id", Long.class, id);
+        var day = java.time.LocalDate.now().minusDays(2);
+        jdbc.update("UPDATE operation_log SET occurred_at=? WHERE id=?", day.atStartOfDay(), ids.get(0));
+        jdbc.update("UPDATE operation_log SET occurred_at=? WHERE id=?", day.atTime(23, 59, 59), ids.get(1));
+        jdbc.update("UPDATE operation_log SET occurred_at=? WHERE id=?", day.plusDays(1).atStartOfDay(), ids.get(2));
+        var path = "/api/admin/customers/" + id + "/visits";
+        mvc.perform(get(path).session(admin).param("startDate", day.toString()).param("endDate", day.toString()).param("pageSize", "1"))
+                .andExpect(jsonPath("$.data.total").value(2))
+                .andExpect(jsonPath("$.data.list[0].id").value(ids.get(1).toString()));
+        mvc.perform(get(path).session(admin).param("startDate", day.toString()).param("endDate", day.minusDays(1).toString()))
+                .andExpect(status().isBadRequest());
+        long other = account(register()).getId();
+        mvc.perform(get("/api/admin/customers/" + other + "/visits").session(admin))
+                .andExpect(jsonPath("$.data.total").value(0));
+    }
+
+    private long browsingGame() {
+        var name = "browse-" + UUID.randomUUID();
+        jdbc.update("INSERT INTO category(name,enabled) VALUES(?,TRUE)", name);
+        long categoryId = jdbc.queryForObject("SELECT id FROM category WHERE name=?", Long.class, name);
+        jdbc.update("INSERT INTO game(category_id,name,languages,min_players,max_players,daily_rent,deposit,total_stock,published) VALUES(?,'浏览测试卡带',JSON_ARRAY('zh-CN'),1,2,1,100,2,TRUE)", categoryId);
+        return jdbc.queryForObject("SELECT id FROM game WHERE category_id=?", Long.class, categoryId);
     }
 
     private org.springframework.test.web.servlet.ResultActions write(

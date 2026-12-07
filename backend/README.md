@@ -1,6 +1,6 @@
 # JoyLink 后端
 
-**版本：** 1.12 · **更新日期：** 2026-10-30
+**版本：** 1.13 · **更新日期：** 2026-12-07
 
 Java 17、Spring Boot 3.x、Spring Security、MyBatis-Plus 和 Maven 工程，提供租赁业务 API、订单期限任务及发货邮件接入。
 
@@ -25,7 +25,7 @@ Java 17、Spring Boot 3.x、Spring Security、MyBatis-Plus 和 Maven 工程，�
 
 ## 接口文档
 
-Springdoc 从 Controller、DTO、校验约束及必要注解生成接口文档，API 契约版本为 **1.6**。后端启动后访问：
+Springdoc 从 Controller、DTO、校验约束及必要注解生成接口文档，API 契约版本为 **1.7**。后端启动后访问：
 
 - Swagger UI：`http://localhost:8080/api/swagger-ui/index.html`。
 - OpenAPI JSON：`http://localhost:8080/api/v3/api-docs`。
@@ -104,3 +104,5 @@ bash backend/test-mysql.sh
 ```
 
 默认端口为 `8080`，可用 `SERVER_PORT` 覆盖。本机开发启动步骤见[部署说明](../deploy/README.md#本机调试环境)。
+
+客户管理由账户模块按管理员权限提供，管理员订单查询支持客户条件；浏览记录沿用共用日志表并保存服务端游戏快照。已有数据库只需应用 [浏览索引增量脚本](../deploy/mysql/migrations/20261207-customer-visits.sql)，不要重跑建表脚本。

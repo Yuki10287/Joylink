@@ -33,6 +33,52 @@ async function start(path = '/catalog/1') {
   return wrapper
 }
 
+it('登录顾客每次主动进入详情只记录一次，界面刷新或查询参数变化不重复记录', async () => {
+  const visits: string[] = []
+  http.defaults.adapter = async config => {
+    if (config.url === '/api/account') return response(config, customer)
+    if (config.url === '/api/cart') return response(config, cart)
+    if (config.url?.endsWith('/visits')) { visits.push(config.url); return response(config, null) }
+    if (config.url === '/api/games/1') return response(config, game)
+    return response(config, config.url === '/api/categories' ? [] : page([game]))
+  }
+  await start()
+  expect(visits).toEqual(['/api/games/1/visits'])
+  await router.replace('/catalog/1?display=all'); await flushPromises()
+  expect(visits).toHaveLength(1)
+  await router.push('/catalog'); await flushPromises()
+  expect(visits).toHaveLength(1)
+  await router.push('/catalog/1'); await flushPromises()
+  expect(visits).toHaveLength(2)
+})
+
+it.each([null, admin])('访客和管理员浏览不产生顾客浏览记录', async identity => {
+  const visits: string[] = []
+  http.defaults.adapter = async config => {
+    if (config.url === '/api/account') return identity ? response(config, identity) : rejectResponse(config, 401, { code: ErrorCode.AUTHENTICATION_REQUIRED })
+    if (config.url?.endsWith('/visits')) visits.push(config.url)
+    return response(config, game)
+  }
+  const view = await start()
+  expect(view.get('h1').text()).toBe(game.name)
+  expect(visits).toEqual([])
+})
+
+it('浏览记录失败不阻塞详情和加入租赁车，也不自动重试', async () => {
+  let attempts = 0
+  http.defaults.adapter = async config => {
+    if (config.url === '/api/account') return response(config, customer)
+    if (config.url === '/api/cart') return response(config, { ...cart, items: [] })
+    if (config.url?.endsWith('/visits')) { attempts++; return rejectResponse(config, 503, { code: ErrorCode.SERVICE_UNAVAILABLE }) }
+    return response(config, game)
+  }
+  const view = await start()
+  expect(view.get('h1').text()).toBe(game.name)
+  expect(view.get('.detail-cart-button').attributes('disabled')).toBeUndefined()
+  expect(view.find('.game-detail-error').exists()).toBe(false)
+  expect(attempts).toBe(1)
+})
+
 it('详情直接访问仅读取当前卡带，失败可重试，没有站内上一页时返回目录', async () => {
   const paths: string[] = []
   let fail = true
@@ -125,7 +171,7 @@ it('详情加入按钮引导访客登录，成功后回到该详情，不自动�
   await view.get('.auth-form').trigger('submit'); await flushPromises()
   expect(router.currentRoute.value.path).toBe('/catalog/1')
   expect(view.get('h1').text()).toBe(game.name)
-  expect(writes).toEqual(['/api/auth/login'])
+  expect(writes).toEqual(['/api/auth/login', '/api/games/1/visits'])
 })
 
 it.each(['无库存', '管理员', '已在租赁车'])('%s 时详情禁用加入按钮', async reason => {

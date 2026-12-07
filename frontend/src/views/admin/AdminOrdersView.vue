@@ -15,6 +15,7 @@ import {
   type FormRules,
 } from 'element-plus'
 import { computed, onMounted, onBeforeUnmount, reactive, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import {
   fetchAdminOrders,
   fetchAdminOrder,
@@ -34,6 +35,7 @@ import { errorInfo, errorMessage } from '../../shared/errors'
 import { showMessage } from '../../shared/message'
 import {
   MailAttemptState,
+  SiteView,
   ErrorCode,
   OrderStatus,
   orderStatusLabels,
@@ -44,6 +46,7 @@ import type { Id, MailAttempt, Order, OrderListItem, OrderGamePreview, ShipmentN
 import { formatMoney as money, formatOrderDate as date } from '../../shared/format'
 
 const session = useSessionStore()
+const route = useRoute(), router = useRouter()
 watch(
   () => session.revision,
   () => {
@@ -61,9 +64,9 @@ watch(
   },
   { flush: 'sync' },
 )
-const status = ref<OrderStatus | ''>(OrderStatus.PENDING_SHIPMENT)
-const overdueOnly = ref(false)
-const page = ref(1)
+const status = ref<OrderStatus | ''>(route.query.status === 'all' ? '' : Object.values(OrderStatus).find(value => value === route.query.status) ?? OrderStatus.PENDING_SHIPMENT)
+const overdueOnly = ref(route.query.overdue === '1')
+const page = ref(Math.max(1, Number(route.query.page) || 1))
 const total = ref(0)
 const orders = ref<OrderListItem[]>([])
 const selected = ref<Order | null>(null)
@@ -124,29 +127,32 @@ function handleError(rawCause: unknown) {
 async function perform(task: (signal: AbortSignal) => Promise<void>) {
   if (busy.value || forbidden.value) return
   controller = new AbortController()
+  const request = controller
   busy.value = true
   error.value = ''
   try {
-    await task(controller.signal)
+    await task(request.signal)
   } catch (cause) {
-    handleError(cause)
+    if (!request.signal.aborted) handleError(cause)
   } finally {
-    if (!disposed) busy.value = false
+    if (!disposed && controller === request) busy.value = false
   }
 }
 
 async function readList(targetPage: number, signal?: AbortSignal): Promise<void> {
   const result = await fetchAdminOrders(
-    { status: status.value, overdue: overdueOnly.value ? true : undefined, page: targetPage },
+    { status: status.value, overdue: overdueOnly.value ? true : undefined, page: targetPage,
+      customerId: typeof route.query.customer === 'string' ? route.query.customer : undefined },
     signal,
   )
-  if (disposed) return
+  if (disposed || signal?.aborted) return
   // 发货后当前筛选页可能变空，回到仍然存在的最后一页。
   const lastPage = Math.max(1, Math.ceil(result.total / 10))
   if (targetPage > lastPage) return readList(lastPage, signal)
   orders.value = result.list
   page.value = result.page
   total.value = result.total
+  await router.replace({ query: { ...route.query, status: status.value || 'all', page: String(page.value), overdue: overdueOnly.value ? '1' : undefined } })
 }
 
 function load(targetPage = 1) {
@@ -189,17 +195,19 @@ function loadMailPage(targetPage: number) {
 }
 
 function openOrder(id: Id) {
+  if (busy.value) return
   if (!selected.value) {
     panelTrigger.value = document.activeElement as HTMLElement | null
-    selectedGames.value = orders.value.find(order => order.id === id)!.games
+    selectedGames.value = orders.value.find(order => order.id === id)?.games ?? []
   }
   return perform(async (signal) => {
     delivery.value = null
     mailHistory.value = []
     mailTotal.value = 0
     const detail = await fetchAdminOrder(id, signal)
-    if (disposed) return
+    if (disposed || signal.aborted) return
     selected.value = detail
+    if (route.query.orderId !== id) await router.push({ query: { ...route.query, orderId: id } })
     form.tracking = detail.shippingTracking || ''
     if (detail.shippedAt) {
       await readDelivery(id, signal)
@@ -276,7 +284,28 @@ function updateMail(retry = false) {
     if (!disposed) await readDelivery(orderId, signal)
   })
 }
-onMounted(() => load())
+onMounted(async () => {
+  await load(page.value)
+  if (typeof route.query.orderId === 'string') await openOrder(route.query.orderId)
+})
+watch(() => route.query.orderId, id => {
+  if (id === selected.value?.id) return
+  controller?.abort()
+  busy.value = false
+  if (typeof id === 'string') void openOrder(id)
+  else { selected.value = null; delivery.value = null; mailHistory.value = [] }
+})
+function closeOrder() {
+  if (typeof route.query.customer === 'string') {
+    const previous = router.options.history.state.back
+    if (typeof previous === 'string' && previous.split('?')[0] === '/admin/customers/' + route.query.customer) router.back()
+    else void router.replace({ name: SiteView.ADMIN_CUSTOMER, params: { customerId: route.query.customer } })
+  } else if (typeof router.options.history.state.back === 'string' && String(router.options.history.state.back).split('?')[0] === '/admin/orders') router.back()
+  else { selected.value = null; void router.replace({ query: { ...route.query, orderId: undefined } }) }
+}
+function viewCustomer() {
+  if (selected.value) void router.push({ name: SiteView.ADMIN_CUSTOMER, params: { customerId: selected.value.customerId } })
+}
 onBeforeUnmount(() => {
   disposed = true
   controller?.abort()
@@ -361,8 +390,8 @@ async function submitShipment() {
           :disabled="busy" :pager-count="5" layout="total, prev, pager, next" @current-change="load" />
       </div>
       <InPagePanel v-if="selected" class="admin-detail" aria-label="管理订单详情"
-        :title="'订单 #' + selected.id" back-label="返回订单列表" :busy="busy"
-        :return-focus="panelTrigger" @back="selected = null">
+        :title="'订单 #' + selected.id" :back-label="route.query.customer ? '返回客户记录' : '返回订单列表'" :busy="busy"
+        :return-focus="panelTrigger" @back="closeOrder">
         <div class="detail-summary">
           <div class="detail-status">
             <ElTag :type="statusTone(selected.status)" effect="light">{{ statuses[selected.status] }}</ElTag>
@@ -371,6 +400,7 @@ async function submitShipment() {
           </div>
           <div class="detail-total"><span>订单金额</span><strong>{{ money(selected.totalAmount) }}</strong></div>
           <ElButton :disabled="busy" @click="openOrder(selected.id)">刷新详情</ElButton>
+          <ElButton :disabled="busy" @click="viewCustomer">查看客户</ElButton>
         </div>
         <div class="admin-order-content">
           <div class="order-checklist">

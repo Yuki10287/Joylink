@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import { ElAlert, ElButton, ElMenu, ElMenuItem } from 'element-plus'
 import 'element-plus/es/components/menu/style/css'
@@ -15,11 +15,13 @@ const signingOut = ref(false)
 const logoutError = ref('')
 const navigation = [
   { path: '/admin/orders', name: SiteView.ADMIN, label: '订单与发货', icon: 'M6 3h12v18H6zM9 7h6M9 11h6M9 15h3' },
+  { path: '/admin/customers', name: SiteView.ADMIN_CUSTOMERS, label: '客户管理', icon: 'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75' },
   { path: '/admin/catalog', name: SiteView.ADMIN_CATALOG, label: '目录与库存', icon: 'M5 3h11l3 3v15H5zM8 3v6h8V3M8 15h8M8 18h5' },
   { path: '/admin/categories', name: SiteView.ADMIN_CATEGORIES, label: '游戏分类', icon: 'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z' },
   { path: '/admin/statistics', name: SiteView.ADMIN_STATISTICS, label: '运营统计', icon: 'M4 3v18h17M8 16v-4M13 16V7M18 16V4' },
   { path: '/admin/logs', name: SiteView.ADMIN_LOGS, label: '操作日志', icon: 'M6 3h12v18H6zM9 7h6M9 11h6M9 15h6' },
 ]
+const activePath = computed(() => navigation.find(item => route.path === item.path || route.path.startsWith(item.path + '/'))?.path ?? route.path)
 
 async function signOut() {
   signingOut.value = true
@@ -49,7 +51,7 @@ async function signOut() {
         >JoyLink
       </RouterLink>
       <nav aria-label="管理端导航">
-        <ElMenu router :default-active="route.path" class="admin-menu">
+        <ElMenu router :default-active="activePath" class="admin-menu">
           <ElMenuItem v-for="item in navigation" :key="item.path" :index="item.path" :route="{ name: item.name }">
             <svg aria-hidden="true" viewBox="0 0 24 24"><path :d="item.icon" /></svg>{{ item.label }}
           </ElMenuItem>
@@ -70,7 +72,11 @@ async function signOut() {
       </header>
       <main id="admin-main-content" ref="mainContent" tabindex="-1" class="admin-main">
         <ElAlert v-if="logoutError" :title="logoutError" type="error" :closable="false" show-icon />
-        <RouterView />
+        <RouterView v-slot="{ Component }">
+          <KeepAlive :key="session.revision" :include="['AdminCustomersView', 'AdminCustomerDetailView']" :max="8">
+            <component :is="Component" :key="route.name === SiteView.ADMIN_CUSTOMER ? String(route.params.customerId) : String(route.name)" />
+          </KeepAlive>
+        </RouterView>
       </main>
     </div>
   </div>

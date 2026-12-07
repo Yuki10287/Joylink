@@ -1,4 +1,4 @@
--- AI 辅助：按 docs/design/database-transactions.md 1.6 的 12 表模型编写。
+-- AI 辅助：按 docs/design/database-transactions.md 1.7 的 12 表模型编写。
 -- 仅用于全新数据库；不迁移、覆盖或清空旧 16 表数据，不预置凭据。
 -- 已有同名表时 CREATE TABLE 失败，避免 IF NOT EXISTS 掩盖模型不兼容。
 -- MySQL 8.0.16+，InnoDB；业务连接和本脚本统一使用北京时间（UTC+08:00）。
@@ -259,6 +259,7 @@ CREATE TABLE operation_log (
   KEY ix_log_entity (entity_type, entity_id, id),
   KEY ix_log_recorded (recorded_at, id),
   KEY ix_log_actor (actor_id),
+  KEY ix_log_customer_visit (actor_id, action, occurred_at, id),
   CONSTRAINT fk_log_actor FOREIGN KEY (actor_id) REFERENCES account (id),
   CONSTRAINT ck_log_actor_kind CHECK (actor_kind IN ('CUSTOMER', 'ADMIN', 'SYSTEM', 'ANONYMOUS')),
   CONSTRAINT ck_log_actor CHECK (

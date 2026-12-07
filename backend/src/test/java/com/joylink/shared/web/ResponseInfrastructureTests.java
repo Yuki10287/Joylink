@@ -94,7 +94,7 @@ import io.swagger.v3.oas.annotations.Hidden;
 @AutoConfigureMockMvc
 @Import({ResponseInfrastructureTests.ProbeController.class, MockMvcContextConfiguration.class})
 @ExtendWith(OutputCaptureExtension.class)
-@MockitoBean(types = {ShipmentNoticeService.class,
+@MockitoBean(types = {ShipmentNoticeService.class, com.joylink.notification.MailApiClient.class,
         OrderStatisticsService.class, AddressService.class, CatalogService.class, InventoryService.class, OperationLogService.class,
         CartService.class, OrderService.class})
 class ResponseInfrastructureTests {

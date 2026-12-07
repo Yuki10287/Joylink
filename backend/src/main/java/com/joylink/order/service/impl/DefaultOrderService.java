@@ -14,6 +14,7 @@ import com.joylink.order.dto.CreateOrderRequest;
 import com.joylink.order.dto.OrderListItem;
 import com.joylink.order.dto.OrderGamePreview;
 import com.joylink.order.dto.OrderQuery;
+import com.joylink.order.dto.AdminOrderQuery;
 import com.joylink.order.dto.OrderSummary;
 import com.joylink.order.dto.OrderView;
 import com.joylink.order.dto.TrackingRequest;
@@ -248,8 +249,8 @@ public class DefaultOrderService implements OrderService {
     @Override
     @PreAuthorize("hasRole('ADMIN')")
     @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
-    public PageResult<OrderListItem> listForAdmin(OrderQuery query) {
-        return withGamePreviews(listOrders(null, query));
+    public PageResult<OrderListItem> listForAdmin(AdminOrderQuery query) {
+        return withGamePreviews(listOrders(query.getCustomerId(), query));
     }
 
     @Override

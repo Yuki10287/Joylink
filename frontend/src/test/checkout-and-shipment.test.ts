@@ -115,7 +115,9 @@ it('发货返回 503 后只读取已保存订单和通知，不再次发货或�
   if (config.url?.endsWith('/shipment-notice')) return response(config, delivery)
   return response(config, shipped ? shippedOrder : { ...order, status: OrderStatus.PENDING_SHIPMENT })
  }
- wrapper = mount(AdminOrdersView, { global: { plugins: [pinia] } }); await flushPromises()
+ const adminRouter = createAppRouter(pinia, createMemoryHistory())
+ await adminRouter.push('/admin/orders')
+ wrapper = mount(AdminOrdersView, { global: { plugins: [pinia, adminRouter] } }); await flushPromises()
  await wrapper.get('.admin-order-row').trigger('click'); await flushPromises()
  await wrapper.get('.admin-shipment-form').trigger('submit'); await flushPromises()
  expect(writes).toHaveLength(0)
@@ -136,7 +138,9 @@ it('选择全部状态后清除状态请求参数，并保留可见的筛选标�
  useSessionStore(pinia).currentUser = admin
  const paths: string[] = []
  http.defaults.adapter = async config => { paths.push(config.url ?? ''); return response(config, page([])) }
- wrapper = mount(AdminOrdersView, { attachTo: document.body, global: { plugins: [pinia] } }); await flushPromises()
+ const adminRouter = createAppRouter(pinia, createMemoryHistory())
+ await adminRouter.push('/admin/orders')
+ wrapper = mount(AdminOrdersView, { attachTo: document.body, global: { plugins: [pinia, adminRouter] } }); await flushPromises()
  expect(paths[0]).toContain('status=PENDING_SHIPMENT')
  const allStatuses = wrapper.findAll('.status-filters button').find(button => button.text() === '全部订单')!
  await allStatuses.trigger('click'); await flushPromises()
@@ -180,7 +184,9 @@ it.each([MailAttemptState.UNKNOWN, MailAttemptState.QUEUED, MailAttemptState.SUB
  const shipped = { ...order, status: OrderStatus.SHIPPED, shippingTracking: 'SHIP-101', shippedAt: order.createdAt }
  http.defaults.adapter = async config => response(config, config.url?.includes('/attempts?') ? page([{ ...delivery.latestAttempt, state }]) : config.url?.includes('?') ? page([shipped]) :
   config.url?.endsWith('/shipment-notice') ? { ...delivery, latestAttempt: { ...delivery.latestAttempt, state } } : shipped)
- wrapper = mount(AdminOrdersView, { global: { plugins: [pinia] } }); await flushPromises()
+ const adminRouter = createAppRouter(pinia, createMemoryHistory())
+ await adminRouter.push('/admin/orders')
+ wrapper = mount(AdminOrdersView, { global: { plugins: [pinia, adminRouter] } }); await flushPromises()
  await wrapper.get('.admin-order-row').trigger('click'); await flushPromises()
  expect(wrapper.text().includes('重试发货邮件')).toBe(state === MailAttemptState.FAILED)
  expect(wrapper.text()).toContain('核实邮件结果')

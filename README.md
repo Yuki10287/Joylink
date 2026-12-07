@@ -1,12 +1,12 @@
 # JoyLink｜Switch 卡带租赁平台
 
-**版本：** 1.7 · **更新日期：** 2026-11-11
+**版本：** 1.8 · **更新日期：** 2026-12-07
 
 JoyLink 是单店运营的 Switch 卡带租赁平台，提供游戏查询、在线租赁、订单履约和运营管理功能。Web 顾客端与管理端共用一个 Vue 工程，后端采用 Spring Boot 模块化单体，业务数据保存在 MySQL。
 
 ## 业务范围
 
-顾客可以浏览卡带、维护资料和地址、管理租赁车、下单及处理本人订单。管理员负责目录与库存、订单履约、发货邮件和运营查询。支付与退款均为模拟操作。
+顾客可以浏览卡带、维护资料和地址、管理租赁车、下单及处理本人订单。管理员负责目录与库存、订单履约、发货邮件、客户资料维护及运营查询；可在客户详情查看真实租赁订单和上线后积累的浏览记录。支付与退款均为模拟操作。
 
 浏览与查询 → 租赁车 → 建单并预扣库存 → 模拟支付 → 发货及邮件通知 → 确认收货 → 整单归还 → 管理员确认完成。
 
@@ -36,7 +36,7 @@ JoyLink 是单店运营的 Switch 卡带租赁平台，提供游戏查询、在�
 | `Backend tests and package` | Java 17；执行 `bash backend/test-mysql.sh`，使用 Maven Wrapper 和一次性 MySQL 8.0 运行后端测试并打包。 |
 | `Frontend tests and build` | Node.js 24；执行 `npm ci`、Vitest 测试和 `npm run build`（已包含 TypeScript 检查）。 |
 
-`frontend/` 下的非 Markdown 文件触发前端检查；`backend/` 下的非 Markdown 文件及 `deploy/mysql/*.sql`、`deploy/dev/*.sql` 触发后端检查；修改工作流本身时检查两端。纯文档改动只执行变更检测。
+`frontend/` 下的非 Markdown 文件触发前端检查；`backend/` 下的非 Markdown 文件及 `deploy/mysql/**/*.sql`（包含索引增量）、`deploy/dev/*.sql` 触发后端检查；修改工作流本身时检查两端。纯文档改动只执行变更检测。
 
 推送到 `main` 且本次触发的检查全部通过后，使用现有 Dockerfile 构建并发布受影响组件的镜像；PR 和其他分支只执行检查。镜像地址如下，仓库所有者名称转换为小写：
 

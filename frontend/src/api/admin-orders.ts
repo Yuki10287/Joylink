@@ -13,13 +13,15 @@ export function fetchAdminOrders(
   {
     status = '',
     overdue,
+    customerId,
     page = 1,
     pageSize = 10,
-  }: { status?: OrderStatus | ''; overdue?: boolean; page?: number; pageSize?: number } = {},
+  }: { status?: OrderStatus | ''; overdue?: boolean; customerId?: Id; page?: number; pageSize?: number } = {},
   signal?: AbortSignal,
 ) {
   const params = new URLSearchParams({ page: String(page), pageSize: String(pageSize) })
   if (status) params.set('status', status)
+  if (customerId) params.set('customerId', customerId)
   if (overdue !== undefined) params.set('overdue', String(overdue))
   return requestJson<Page<OrderListItem>>('/api/admin/orders?' + params, { signal })
 }

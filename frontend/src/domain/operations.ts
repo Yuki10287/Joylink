@@ -26,6 +26,8 @@ export enum OperationAction {
   GAME_CREATED = 'GAME_CREATED',
   GAME_UPDATED = 'GAME_UPDATED',
   GAME_STOCK_CHANGED = 'GAME_STOCK_CHANGED',
+  GAME_VIEWED = 'GAME_VIEWED',
+  CUSTOMER_PROFILE_UPDATED = 'CUSTOMER_PROFILE_UPDATED',
 }
 export enum EntityType {
   ORDER = 'ORDER',
@@ -33,6 +35,7 @@ export enum EntityType {
   ADDRESS = 'ADDRESS',
   CATEGORY = 'CATEGORY',
   GAME = 'GAME',
+  ACCOUNT = 'ACCOUNT',
 }
 export enum OperationResult {
   SUCCESS = 'SUCCESS',
@@ -90,6 +93,8 @@ export const operationActionLabels: Record<OperationAction, string> = {
   GAME_CREATED: '新增游戏',
   GAME_UPDATED: '修改游戏资料',
   GAME_STOCK_CHANGED: '调整总库存',
+  GAME_VIEWED: '浏览游戏详情',
+  CUSTOMER_PROFILE_UPDATED: '修改客户资料',
 }
 export const entityTypeLabels: Record<EntityType, string> = {
   ORDER: '订单',
@@ -97,6 +102,7 @@ export const entityTypeLabels: Record<EntityType, string> = {
   ADDRESS: '地址',
   CATEGORY: '分类',
   GAME: '游戏',
+  ACCOUNT: '客户账户',
 }
 export const operationResultLabels: Record<OperationResult, string> = {
   SUCCESS: '成功',

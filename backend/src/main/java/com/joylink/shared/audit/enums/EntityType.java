@@ -6,5 +6,6 @@ public enum EntityType {
     SHIPMENT_NOTICE,
     ADDRESS,
     CATEGORY,
-    GAME
+    GAME,
+    ACCOUNT
 }
