@@ -130,7 +130,7 @@ async function saveProfile() {
         <div class="customer-profile-identity"><h1 id="customer-title">{{ customer.nickname }}</h1><p>@{{ customer.username }}<span>注册于 {{ date(customer.createdAt) }}</span></p><p class="customer-profile-email">{{ customer.email }}</p></div>
         <ElButton v-if="!editing" ref="editButton" @click="editProfile">编辑资料</ElButton>
       </header>
-      <ElForm v-if="editing" ref="profileForm" class="customer-edit" :model="form" :rules="rules" :disabled="saving" label-position="top" @submit.prevent="saveProfile">
+      <ElForm v-if="editing" ref="profileForm" class="customer-edit" :model="form" :rules="rules" :disabled="saving" label-position="top" novalidate @submit.prevent="saveProfile">
         <h2>编辑客户资料</h2>
         <div class="customer-edit-fields">
           <ElFormItem label="昵称" prop="nickname" :error="fieldErrors.nickname"><ElInput id="customer-nickname" v-model="form.nickname" maxlength="30" /></ElFormItem>

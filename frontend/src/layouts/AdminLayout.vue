@@ -5,7 +5,7 @@ import { ElAlert, ElButton, ElMenu, ElMenuItem } from 'element-plus'
 import 'element-plus/es/components/menu/style/css'
 import 'element-plus/es/components/menu-item/style/css'
 import { useSessionStore } from '../stores/session'
-import { SiteView } from '../domain/enums'
+import { SiteView, UserRole } from '../domain/enums'
 import { authErrorMessage } from '../shared/errors'
 
 const session = useSessionStore()
@@ -73,7 +73,7 @@ async function signOut() {
       <main id="admin-main-content" ref="mainContent" tabindex="-1" class="admin-main">
         <ElAlert v-if="logoutError" :title="logoutError" type="error" :closable="false" show-icon />
         <RouterView v-slot="{ Component }">
-          <KeepAlive :key="session.revision" :include="['AdminCustomersView', 'AdminCustomerDetailView']" :max="8">
+          <KeepAlive v-if="session.currentUser?.role === UserRole.ADMIN" :key="session.revision" :include="['AdminCustomersView', 'AdminCustomerDetailView']" :max="8">
             <component :is="Component" :key="route.name === SiteView.ADMIN_CUSTOMER ? String(route.params.customerId) : String(route.name)" />
           </KeepAlive>
         </RouterView>

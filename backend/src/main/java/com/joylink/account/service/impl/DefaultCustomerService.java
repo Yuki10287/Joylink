@@ -47,8 +47,11 @@ public class DefaultCustomerService implements CustomerService {
                 .select(Account::getId, Account::getUsername, Account::getNickname, Account::getEmail,
                         Account::getRole, Account::getCreatedAt)
                 .eq(Account::getRole, AccountRole.CUSTOMER)
-                .and(StringUtils.hasText(keyword), q -> q.like(Account::getUsername, literal)
-                        .or().like(Account::getNickname, literal).or().like(Account::getEmail, literal))
+                .and(StringUtils.hasText(keyword), q -> {
+                    q.like(Account::getNickname, literal).or().like(Account::getEmail, literal);
+                    // 用户名列只允许 ASCII；中文搜索不能传入该列的 LIKE，避免字符集转换失败。
+                    if (keyword.chars().allMatch(c -> c < 128)) q.or().like(Account::getUsername, literal);
+                })
                 .orderByDesc(Account::getId);
         return PageResult.from(accounts.selectPage(new Page<>(query.getPage(), query.getPageSize()), filter),
                 AccountProfile::from);

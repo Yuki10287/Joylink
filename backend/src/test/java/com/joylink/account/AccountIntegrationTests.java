@@ -478,7 +478,8 @@ class AccountIntegrationTests {
                 Map.of("nickname", "客户" + prefix, "email", prefix + "@example.invalid")).andExpect(status().isOk());
         for (var keyword : List.of("客户" + prefix, prefix + "@example.invalid")) {
             mvc.perform(get("/api/admin/customers").session(admin).param("keyword", keyword))
-                    .andExpect(jsonPath("$.data.total").value(1)).andExpect(jsonPath("$.data.list[0].id").value(Long.toString(id)));
+                    .andExpect(status().isOk()).andExpect(jsonPath("$.data.total").value(1))
+                    .andExpect(jsonPath("$.data.list[0].id").value(Long.toString(id)));
         }
         mvc.perform(get("/api/admin/customers").session(admin).param("page", "0")).andExpect(status().isBadRequest());
     }

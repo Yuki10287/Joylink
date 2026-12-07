@@ -152,7 +152,9 @@ async function readList(targetPage: number, signal?: AbortSignal): Promise<void>
   orders.value = result.list
   page.value = result.page
   total.value = result.total
-  await router.replace({ query: { ...route.query, status: status.value || 'all', page: String(page.value), overdue: overdueOnly.value ? '1' : undefined } })
+  const query = { ...route.query, status: status.value === OrderStatus.PENDING_SHIPMENT ? undefined : status.value || 'all',
+    page: page.value > 1 ? String(page.value) : undefined, overdue: overdueOnly.value ? '1' : undefined }
+  if (router.resolve({ query }).fullPath !== route.fullPath) await router.replace({ query })
 }
 
 function load(targetPage = 1) {
@@ -288,7 +290,18 @@ onMounted(async () => {
   await load(page.value)
   if (typeof route.query.orderId === 'string') await openOrder(route.query.orderId)
 })
-watch(() => route.query.orderId, id => {
+watch([() => route.query.orderId, () => route.query.customer], async ([id, customer], [, previousCustomer]) => {
+  if (route.name !== SiteView.ADMIN) return
+  if (customer !== previousCustomer) {
+    controller?.abort()
+    busy.value = false
+    selected.value = null
+    status.value = route.query.status === 'all' ? '' : Object.values(OrderStatus).find(value => value === route.query.status) ?? OrderStatus.PENDING_SHIPMENT
+    overdueOnly.value = route.query.overdue === '1'
+    await load(Math.max(1, Number(route.query.page) || 1))
+    if (typeof route.query.orderId === 'string') await openOrder(route.query.orderId)
+    return
+  }
   if (id === selected.value?.id) return
   controller?.abort()
   busy.value = false

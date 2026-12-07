@@ -52,6 +52,8 @@ it('客户列表搜索后进入客户和订单，返回保留客户筛选、页�
   }
   const view = await start('/admin/customers?q=顾客&page=2')
   await view.get('.customer-row').trigger('click'); await flushPromises()
+  await expect.poll(() => router.currentRoute.value.path).toBe('/admin/customers/' + customer.id)
+  await expect.poll(() => view.find('.customer-order-row').exists()).toBe(true)
   await router.replace({ query: { status: OrderStatus.PENDING_SHIPMENT, ordersPage: '2' } }); await flushPromises()
   await view.get('.customer-order-row').trigger('click'); await flushPromises()
   expect(view.text()).toContain('准备发货')
@@ -91,7 +93,7 @@ it('资料编辑校验邮箱，失败保留输入，成功只提交昵称邮箱�
   await view.get('.customer-edit input[type="email"]').setValue('bad')
   await view.get('.customer-edit').trigger('submit'); await flushPromises()
   expect(writes).toHaveLength(0)
-  expect(view.text()).toContain('请填写有效的邮箱')
+  await expect.poll(() => view.text()).toContain('请填写有效的邮箱')
   await view.get('.customer-edit input[type="email"]').setValue('new@example.com')
   await view.get('.customer-edit').trigger('submit'); await flushPromises()
   expect(view.text()).toContain('暂时无法保存资料')
@@ -138,4 +140,22 @@ it('客户不存在时显示错误和重试入口，不展示其他客户的数�
   expect(view.text()).toContain('客户不存在')
   expect(button('重新读取').exists()).toBe(true)
   expect(view.find('.customer-record-tabs').exists()).toBe(false)
+})
+
+it('从客户订单点击后台订单入口后恢复全店订单，不沿用客户筛选', async () => {
+  const requests: string[] = []
+  const pending = { ...order, status: OrderStatus.PENDING_SHIPMENT }
+  http.defaults.adapter = async config => {
+    requests.push(config.url!)
+    if (config.url === '/api/account') return response(config, admin)
+    if (config.url === '/api/admin/orders/' + order.id) return response(config, pending)
+    return response(config, page([pending]))
+  }
+  const view = await start('/admin/orders?customer=' + customer.id + '&orderId=' + order.id)
+  await expect.poll(() => view.find('.admin-detail').exists()).toBe(true)
+  const menu = view.findAll('.el-menu-item').find(item => item.text().trim() === '订单与发货')!
+  await menu.trigger('click')
+  await expect.poll(() => router.currentRoute.value.fullPath).toBe('/admin/orders')
+  await expect.poll(() => requests.at(-1)).not.toContain('customerId=')
+  expect(view.find('.admin-detail').exists()).toBe(false)
 })
