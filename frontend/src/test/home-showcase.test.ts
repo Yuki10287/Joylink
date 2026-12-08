@@ -9,7 +9,7 @@ import { ErrorCode, SiteView } from '../domain/enums'
 import { deferred, game, page, rejectResponse, response } from './fixtures'
 import App from '../App.vue'
 import GameCover from '../components/GameCover.vue'
-import zeldaSquareCover from '../assets/square-covers/zelda-tears-of-the-kingdom.jpg'
+import zeldaSquareCover from '../assets/square-covers/web/zelda-tears-of-the-kingdom.webp'
 
 const second = { ...game, id: '2', name: '双人合作卡带', minPlayers: 2, maxPlayers: 2, availableStock: 0 }
 const originalAdapter = http.defaults.adapter
@@ -285,6 +285,30 @@ it('上架游戏超过单页时继续读取，不把首页固定为前三款或�
   expect(view.get('.screen-position').text()).toBe('1 / 101')
   await view.get('.key-left').trigger('click')
   expect(view.get('.screen-position').text()).toBe('101 / 101')
+})
+
+it('长菜单只加载附近封面，首尾切换仍保留可见卡带和详情', async () => {
+  catalogGames = Array.from({ length: 91 }, (_, index) => ({ ...game, id: String(index + 1), name: `卡带 ${index + 1}` }))
+  const adapter = http.defaults.adapter as AxiosAdapter
+  http.defaults.adapter = config => config.url?.startsWith('/api/games?')
+    ? Promise.resolve(response(config, { list: catalogGames, page: 1, pageSize: 100, total: catalogGames.length }))
+    : adapter(config)
+  const view = await start()
+  const tiles = view.findAll('.screen-cover')
+  expect(tiles).toHaveLength(91)
+  expect(view.get('.screen-game-track').findAllComponents(GameCover)).toHaveLength(5)
+  expect(tiles[20]!.findComponent(GameCover).exists()).toBe(false)
+  await view.get('.key-left').trigger('click')
+  expect(view.get('.screen-position').text()).toBe('91 / 91')
+  for (const index of [87, 88, 89, 90]) expect(tiles[index]!.findComponent(GameCover).exists()).toBe(true)
+  expect(tiles[0]!.findComponent(GameCover).exists()).toBe(false)
+  await view.get('.key-a').trigger('click')
+  expect(view.get('.screen-info h2').text()).toBe('卡带 91')
+  expect(view.get('.screen-info').getComponent(GameCover).props('src')).toBe(zeldaSquareCover)
+  await view.get('.key-b').trigger('click')
+  await view.get('.key-right').trigger('click')
+  expect(view.get('.screen-position').text()).toBe('1 / 91')
+  expect(view.get('.screen-cover.is-selected').getComponent(GameCover).props('src')).toBe(zeldaSquareCover)
 })
 
 it('首页读取期间离开会取消请求，过期结果不能覆盖返回后的卡带', async () => {

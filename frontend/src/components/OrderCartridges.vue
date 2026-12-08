@@ -93,7 +93,7 @@ onBeforeUnmount(() => {
 .order-cartridge-item { position: absolute; top: 15px; left: calc(50% + var(--card-position) * 35px); width: 86px; margin: 0; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; min-width: 0; }
 .order-cartridge { display: block; position: relative; width: 86px; height: 110px; padding: 9px 5px 19px; border: 2px solid #45413c; border-radius: 5px 13px 5px 5px; background: var(--jl-ink); box-shadow: 0 10px 14px -9px #29272466; transform: rotate(calc(var(--card-position) * 16deg)); transition: width .4s, height .4s, padding .4s, transform .4s cubic-bezier(.22,.7,.2,1); }
 .order-cartridge :deep(.cover-frame) { width: 100%; height: auto; min-height: 0; aspect-ratio: 1; border-radius: 2px; background: var(--jl-surface); }
-.order-cartridge :deep(.el-image__inner) { object-fit: contain !important; }
+.order-cartridge :deep(.el-image__inner) { min-height: 0; object-fit: contain !important; }
 .order-cartridge :deep(.cover-placeholder) { padding: 3px; font-size: 10px; }
 .order-cartridge-contacts { position: absolute; bottom: 5px; left: 12px; right: 12px; height: 10px; border-radius: 1px; background: repeating-linear-gradient(90deg, #b79b60 0 4px, #292724 4px 6px); }
 .order-cartridge-count { display: inline-block; color: var(--jl-muted); font-size: 12px; padding-top: 3px; }

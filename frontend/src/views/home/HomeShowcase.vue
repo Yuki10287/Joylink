@@ -173,7 +173,8 @@ function onKeydown(event: KeyboardEvent) {
                         :aria-label="`查看《${game.name}》资料`"
                         :aria-current="index === selectedIndex ? 'true' : undefined" :tabindex="index === selectedIndex ? 0 : -1"
                         @focus="menuArea = 'games'" @click="openGameInfo(index)">
-                        <GameCover :src="squareCover(game.coverUrl)" :name="game.name" />
+                        <!-- 限制横向菜单预取；末尾停靠时也保留前方可见的卡带。 -->
+                        <GameCover v-if="Math.abs(index - selectedIndex) <= 4" :src="squareCover(game.coverUrl)" :name="game.name" />
                       </button>
                     </li>
                   </ol>

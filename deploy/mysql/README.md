@@ -1,6 +1,6 @@
 # MySQL 初始化与演示数据
 
-**版本：** 1.10 · **更新日期：** 2026-12-07
+**版本：** 1.11 · **更新日期：** 2026-12-08
 
 本目录由开发、测试、生产部署和本机 MySQL 共用；后端集成测试也直接读取这里的 SQL 脚本。
 
@@ -82,3 +82,27 @@ WHERE cover_url LIKE '/media/covers/%';
 ## 客户浏览索引增量
 
 已有 12 表数据库执行 [20261207-customer-visits.sql](migrations/20261207-customer-visits.sql) 一次，添加 ix_log_customer_visit；先确认该索引尚不存在。全新库由 schema.sql 直接创建索引。此增量不清空或重建任何业务表，不回填旧浏览数据，也不需要重新导入演示数据。
+
+### 生产库操作命令
+
+由服务器维护者使用具有该库 `ALTER` 权限的账号连接生产 MySQL。若使用 Docker，先运行 `docker ps --format 'table {{.Names}}\t{{.Image}}'` 确认实际 MySQL 容器名，再运行 `docker exec -it <实际MySQL容器名> mysql -u root -p joylink`，按提示在服务器输入密码。容器名不能从 Compose 的网络名推断；已有数据库客户端连接也可直接执行下列 SQL。
+
+先查询当前连接和索引：
+
+```sql
+USE joylink;
+SELECT @@hostname AS mysql_host, DATABASE() AS database_name;
+SHOW INDEX FROM operation_log WHERE Key_name = 'ix_log_customer_visit';
+```
+
+若索引查询返回四行，且 `Seq_in_index` 1～4 对应 `actor_id`、`action`、`occurred_at`、`id`，并且 `Non_unique = 1`，则已存在，不需要执行增量。同名索引的列或顺序不同，应先核对原因，不删除重建。
+
+**仅在索引查询为空时**执行与迁移脚本一致的语句，然后再次核对结果：
+
+```sql
+ALTER TABLE operation_log
+  ADD INDEX ix_log_customer_visit (actor_id, action, occurred_at, id);
+SHOW INDEX FROM operation_log WHERE Key_name = 'ix_log_customer_visit';
+```
+
+该迁移只需执行一次；自动部署只更新容器，不会执行本脚本。无需运行 `schema.sql`、重建数据库或重新导入演示数据。
