@@ -4,8 +4,8 @@ import type { Order, OrderGamePreview, OrderItem } from '../domain/types'
 import { formatMoney, rentalSubtotal } from '../shared/format'
 import GameCover from './GameCover.vue'
 
-defineEmits<{ blankClick: [] }>()
-const props = defineProps<{ games: OrderGamePreview[]; order?: Order }>()
+defineEmits<{ expand: []; blankClick: [] }>()
+const props = defineProps<{ games: OrderGamePreview[]; order?: Order; disabled?: boolean; controlsId?: string }>()
 const expanded = computed(() => Boolean(props.order))
 type Cartridge = OrderGamePreview & { snapshot?: OrderItem }
 const cartridges = computed<Cartridge[]>(() => props.order
@@ -68,6 +68,9 @@ onBeforeUnmount(() => {
     :aria-label="`本订单共 ${count} 款卡带`">
     <div v-if="order" class="cartridges-heading"><h4>本单卡带</h4><span>共 {{ count }} 张 · 租 {{ order.rentalDays }} 天</span></div>
     <div ref="gallery" class="order-cartridge-fan" @click.self="$emit('blankClick')" :style="{ '--columns': Math.min(count, 3), '--mobile-columns': Math.min(count, 2) }">
+      <button v-if="!expanded" type="button" class="order-cartridge-expand" :disabled="disabled"
+        :aria-label="`展开本订单的 ${count} 款卡带`" aria-expanded="false" :aria-controls="controlsId"
+        @click.stop="$emit('expand')"></button>
       <figure v-for="(game, index) in cartridges" :key="game.gameId" class="order-cartridge-item" :data-game-id="game.gameId"
         :style="{ '--card-position': position(index), zIndex: index === 1 ? 3 : 2 - Math.min(index, 2) }">
         <div class="order-cartridge">
@@ -90,6 +93,9 @@ onBeforeUnmount(() => {
 <style scoped>
 .order-cartridges { width: 170px; flex: none; text-align: center; min-width: 0; }
 .order-cartridge-fan { position: relative; height: 135px; }
+.order-cartridge-expand { position: absolute; inset: 0 -8px; z-index: 4; padding: 0; border: 0; border-radius: 8px; background: transparent; cursor: pointer; }
+.order-cartridge-expand:disabled { cursor: wait; }
+.order-cartridge-expand:focus-visible { outline: 2px solid var(--jl-primary-strong); outline-offset: 3px; }
 .order-cartridge-item { position: absolute; top: 15px; left: calc(50% + var(--card-position) * 35px); width: 86px; margin: 0; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; min-width: 0; }
 .order-cartridge { display: block; position: relative; width: 86px; height: 110px; padding: 9px 5px 19px; border: 2px solid #45413c; border-radius: 5px 13px 5px 5px; background: var(--jl-ink); box-shadow: 0 10px 14px -9px #29272466; transform: rotate(calc(var(--card-position) * 16deg)); transition: width .4s, height .4s, padding .4s, transform .4s cubic-bezier(.22,.7,.2,1); }
 .order-cartridge :deep(.cover-frame) { width: 100%; height: auto; min-height: 0; aspect-ratio: 1; border-radius: 2px; background: var(--jl-surface); }
