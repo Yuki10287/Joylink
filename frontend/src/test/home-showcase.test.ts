@@ -9,6 +9,7 @@ import { ErrorCode, SiteView } from '../domain/enums'
 import { deferred, game, page, rejectResponse, response } from './fixtures'
 import App from '../App.vue'
 import GameCover from '../components/GameCover.vue'
+import zeldaSquareCover from '../assets/square-covers/zelda-tears-of-the-kingdom.jpg'
 
 const second = { ...game, id: '2', name: '双人合作卡带', minPlayers: 2, maxPlayers: 2, availableStock: 0 }
 const originalAdapter = http.defaults.adapter
@@ -119,7 +120,7 @@ it.each([game, second])('点击《$name》封面一次就打开带封面的屏�
   await flushPromises()
   expect(router.currentRoute.value.path).toBe('/')
   expect(view.get('.screen-info h2').text()).toBe(selectedGame.name)
-  expect(view.get('.screen-info').getComponent(GameCover).props()).toMatchObject({ name: selectedGame.name, src: selectedGame.coverUrl })
+  expect(view.get('.screen-info').getComponent(GameCover).props()).toMatchObject({ name: selectedGame.name, src: zeldaSquareCover })
   expect(document.activeElement).toBe(view.get('.screen-info').element)
   expect(view.get('.showcase-game').attributes('href')).toBe(`/catalog/${selectedGame.id}`)
   await view.get('.key-b').trigger('click')

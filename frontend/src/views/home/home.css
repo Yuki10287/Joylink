@@ -98,7 +98,7 @@
 .screen-cover:focus-visible { outline: 3px solid var(--menu-cyan); outline-offset: 2px; }
 .screen-cover .cover-frame { height: 100%; min-height: 0; border-radius: 0; aspect-ratio: 1; background: #dededb; }
 .screen-cover .cover-frame img { min-height: 0; }
-.screen-cover .el-image__inner { object-fit: cover !important; }
+.screen-cover .el-image__inner { object-fit: contain !important; }
 .screen-actions { display: flex; flex: none; justify-content: center; gap: 16px; padding: 8px 0; }
 .screen-action { display: flex; flex-direction: column; align-items: center; gap: 5px; min-width: 54px; min-height: 44px; padding: 0; border: 0; border-radius: 4px; background: transparent; color: #535651; font: inherit; text-decoration: none; cursor: pointer; }
 .screen-action-icon { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px #29272414; }

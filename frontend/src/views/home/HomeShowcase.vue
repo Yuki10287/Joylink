@@ -3,6 +3,7 @@ import { computed, nextTick, onActivated, onDeactivated, onMounted, onUnmounted,
 import { useRouter } from 'vue-router'
 import ConsoleStick, { type StickDirection } from './ConsoleStick.vue'
 import GameCover from '../../components/GameCover.vue'
+import { squareCover } from '../../shared/square-cover'
 import { SiteView } from '../../domain/enums'
 import type { Game } from '../../domain/types'
 import { formatMoney, formatPlayers, formatLanguages } from '../../shared/format'
@@ -152,7 +153,7 @@ function onKeydown(event: KeyboardEvent) {
             </div>
             <div class="screen-content">
               <div v-if="showInfo" ref="infoPanel" class="screen-info" tabindex="0" aria-label="当前卡带资料">
-                <GameCover :key="selectedGame.id" :src="selectedGame.coverUrl" :name="selectedGame.name" />
+                <GameCover :key="selectedGame.id" :src="squareCover(selectedGame.coverUrl)" :name="selectedGame.name" />
                 <div class="screen-info-copy">
                   <h2>{{ selectedGame.name }}</h2>
                   <p>{{ selectedGame.description }}</p>
@@ -172,7 +173,7 @@ function onKeydown(event: KeyboardEvent) {
                         :aria-label="`查看《${game.name}》资料`"
                         :aria-current="index === selectedIndex ? 'true' : undefined" :tabindex="index === selectedIndex ? 0 : -1"
                         @focus="menuArea = 'games'" @click="openGameInfo(index)">
-                        <GameCover :src="game.coverUrl" :name="game.name" />
+                        <GameCover :src="squareCover(game.coverUrl)" :name="game.name" />
                       </button>
                     </li>
                   </ol>
