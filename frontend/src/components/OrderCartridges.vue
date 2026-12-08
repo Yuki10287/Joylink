@@ -2,9 +2,9 @@
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import type { Order, OrderGamePreview, OrderItem } from '../domain/types'
 import { formatMoney, rentalSubtotal } from '../shared/format'
-import { squareCover } from '../shared/square-cover'
 import GameCover from './GameCover.vue'
 
+defineEmits<{ blankClick: [] }>()
 const props = defineProps<{ games: OrderGamePreview[]; order?: Order }>()
 const expanded = computed(() => Boolean(props.order))
 type Cartridge = OrderGamePreview & { snapshot?: OrderItem }
@@ -67,11 +67,11 @@ onBeforeUnmount(() => {
   <div class="order-cartridges" :class="{ 'is-expanded': expanded }"
     :aria-label="`本订单共 ${count} 款卡带`">
     <div v-if="order" class="cartridges-heading"><h4>本单卡带</h4><span>共 {{ count }} 张 · 租 {{ order.rentalDays }} 天</span></div>
-    <div ref="gallery" class="order-cartridge-fan" :style="{ '--columns': Math.min(count, 3), '--mobile-columns': Math.min(count, 2) }">
+    <div ref="gallery" class="order-cartridge-fan" @click.self="$emit('blankClick')" :style="{ '--columns': Math.min(count, 3), '--mobile-columns': Math.min(count, 2) }">
       <figure v-for="(game, index) in cartridges" :key="game.gameId" class="order-cartridge-item" :data-game-id="game.gameId"
         :style="{ '--card-position': position(index), zIndex: index === 1 ? 3 : 2 - Math.min(index, 2) }">
         <div class="order-cartridge">
-          <GameCover :src="squareCover(game.coverUrl)" :name="game.gameName" />
+          <GameCover :src="game.coverUrl" :name="game.gameName" />
           <span class="order-cartridge-contacts" aria-hidden="true"></span>
         </div>
         <figcaption v-if="game.snapshot && order" class="order-cartridge-info">

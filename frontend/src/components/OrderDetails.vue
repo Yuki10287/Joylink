@@ -2,7 +2,7 @@
 import type { Order } from '../domain/types'
 import { OrderStatus, cancelReasonLabels, paymentResultLabels, receiptSourceLabels, refundResultLabels } from '../domain/enums'
 import { formatMoney as money, formatOrderDate as date } from '../shared/format'
-withDefaults(defineProps<{ order: Order; recordsExpanded?: boolean }>(), { recordsExpanded: false })
+defineProps<{ order: Order }>()
 </script>
 
 <template>
@@ -33,7 +33,7 @@ withDefaults(defineProps<{ order: Order; recordsExpanded?: boolean }>(), { recor
         <p v-else class="order-fee-note">未产生退款</p>
       </section>
     </div>
-    <details class="order-records" :open="recordsExpanded">
+    <details class="order-records">
       <summary>更多订单信息<span>订单编号、关键时间与处理记录</span></summary>
       <dl class="order-record-facts">
         <div><dt>订单编号</dt><dd>{{ order.id }}</dd></div>

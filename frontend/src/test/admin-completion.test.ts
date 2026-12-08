@@ -2,7 +2,7 @@ import { afterEach, beforeEach, expect, it } from 'vitest'
 import { createPinia, disposePinia, setActivePinia, type Pinia } from 'pinia'
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import { ElSelect } from 'element-plus'
-import { createMemoryHistory } from 'vue-router'
+import { createMemoryHistory, RouterView } from 'vue-router'
 import { http } from '../api/http'
 import { createAppRouter } from '../router'
 import { useSessionStore } from '../stores/session'
@@ -55,7 +55,7 @@ async function render(
 ) {
   const router = createAppRouter(pinia, createMemoryHistory())
   await router.push('/admin/orders')
-  wrapper = mount(component, { attachTo: document.body, global: { plugins: [pinia, router] } })
+  wrapper = mount(component === AdminOrdersView ? RouterView : component, { attachTo: document.body, global: { plugins: [pinia, router] } })
   return flushPromises()
 }
 
@@ -187,6 +187,7 @@ it('邮件历史按页读取，旧失败记录不允许绕过最新请求的重�
   }
   await render(AdminOrdersView)
   await wrapper!.get('.admin-order-row').trigger('click')
+  await expect.poll(() => wrapper!.find('.admin-detail').exists()).toBe(true)
   await flushPromises()
   expect(wrapper!.text()).toContain(delivery.recipientEmail)
   expect(wrapper!.text()).toContain('邮件服务拒绝')
@@ -196,7 +197,7 @@ it('邮件历史按页读取，旧失败记录不允许绕过最新请求的重�
   expect(paths.at(-1)).toBe('/api/admin/orders/101/shipment-notice/attempts?page=2&pageSize=5')
 })
 
-it('管理订单页内详情返回后保留筛选与列表，恢复入口焦点且不重复读取', async () => {
+it('管理订单独立详情返回后保留筛选并重新读取最新列表', async () => {
   const paths: string[] = []
   http.defaults.adapter = async (config) => {
     paths.push(config.url!)
@@ -208,16 +209,18 @@ it('管理订单页内详情返回后保留筛选与列表，恢复入口焦点�
   const entry = wrapper!.get('.admin-order-row').element as HTMLButtonElement
   entry.focus()
   entry.click()
+  await expect.poll(() => wrapper!.find('.admin-detail').exists()).toBe(true)
   await flushPromises()
-  expect(wrapper!.get('.admin-list-pane').isVisible()).toBe(false)
+  expect(wrapper!.find('.admin-list-pane').exists()).toBe(false)
   expect(wrapper!.get('.admin-detail').isVisible()).toBe(true)
   const reads = paths.length
   button('返回订单列表').click()
+  await expect.poll(() => wrapper!.find('.admin-list-pane').exists()).toBe(true)
   await flushPromises()
   expect(wrapper!.get('.admin-list-pane').isVisible()).toBe(true)
   expect((wrapper!.get('input[type="checkbox"]').element as HTMLInputElement).checked).toBe(true)
-  expect(document.activeElement).toBe(entry)
-  expect(paths).toHaveLength(reads)
+  expect(paths.length).toBeGreaterThan(reads)
+  expect(paths.at(-1)).toContain('overdue=true')
 })
 
 it('统计展示服务端全历史结果，刷新失败不伪造零收入', async () => {

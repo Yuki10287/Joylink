@@ -57,7 +57,7 @@ it('客户列表搜索后进入客户和订单，返回保留客户筛选、页�
   await router.replace({ query: { status: OrderStatus.PENDING_SHIPMENT, ordersPage: '2' } }); await flushPromises()
   await view.get('.customer-order-row').trigger('click'); await flushPromises()
   await expect.poll(() => view.text()).toContain('准备发货')
-  expect(router.currentRoute.value.query.orderId).toBe(order.id)
+  expect(router.currentRoute.value.params.orderId).toBe(order.id)
   expect(paths.some(path => path.includes('customerId=' + customer.id) && path.includes('page=2'))).toBe(true)
   await button('返回客户记录').trigger('click')
   await expect.poll(() => router.currentRoute.value.path).toBe('/admin/customers/' + customer.id)
@@ -158,4 +158,66 @@ it('从客户订单点击后台订单入口后恢复全店订单，不沿用客�
   await expect.poll(() => router.currentRoute.value.fullPath).toBe('/admin/orders')
   await expect.poll(() => requests.filter(path => path.startsWith('/api/admin/orders?')).at(-1)).not.toContain('customerId=')
   expect(view.find('.admin-detail').exists()).toBe(false)
+})
+
+
+it('直接打开订单详情只读取该订单，刷新仍有封面且没有嵌套折叠', async () => {
+  const paths: string[] = []
+  const pending = { ...order, status: OrderStatus.PENDING_SHIPMENT,
+    games: [{ gameId: game.id, gameName: game.name, coverUrl: '/api/media/covers/thumbnails/current.jpg' }] }
+  http.defaults.adapter = async config => {
+    paths.push(config.url!)
+    if (config.url === '/api/account') return response(config, admin)
+    if (config.url === '/api/admin/orders/' + order.id) return response(config, pending)
+    throw new Error('详情不应读取列表：' + config.url)
+  }
+  let view = await start('/admin/orders/' + order.id)
+  await expect.poll(() => view.find('.admin-detail').exists()).toBe(true)
+  expect(view.get('.checklist-games img').attributes('src')).toBe(pending.games[0]!.coverUrl)
+  expect(view.find('details details').exists()).toBe(false)
+  expect(view.findAll('.order-details > details')).toHaveLength(1)
+  const detailUrl = router.currentRoute.value.fullPath
+  wrapper!.unmount(); wrapper = undefined
+  view = await start(detailUrl)
+  await expect.poll(() => view.find('.admin-detail').exists()).toBe(true)
+  expect(view.get('.checklist-games img').attributes('src')).toBe(pending.games[0]!.coverUrl)
+  expect(paths.filter(path => path === '/api/admin/orders/' + order.id)).toHaveLength(2)
+  expect(paths.some(path => path.startsWith('/api/admin/orders?'))).toBe(false)
+})
+
+it('列表进入详情后浏览器返回和前进恢复路径与筛选，不把详情当列表查询', async () => {
+  const paths: string[] = []
+  http.defaults.adapter = async config => {
+    paths.push(config.url!)
+    if (config.url === '/api/account') return response(config, admin)
+    if (config.url === '/api/admin/orders/' + order.id) return response(config, order)
+    return response(config, { ...page([order]), page: 2, total: 15 })
+  }
+  const source = '/admin/orders?status=all&page=2&overdue=1'
+  const view = await start(source)
+  await view.get('.admin-order-row').trigger('click')
+  await expect.poll(() => view.find('.admin-detail').exists()).toBe(true)
+  expect(router.currentRoute.value.query.returnTo).toBe(source)
+  router.back()
+  await expect.poll(() => router.currentRoute.value.fullPath).toBe(source)
+  await expect.poll(() => view.find('.admin-list-pane').exists()).toBe(true)
+  expect((view.get('input[type="checkbox"]').element as HTMLInputElement).checked).toBe(true)
+  router.forward()
+  await expect.poll(() => view.find('.admin-detail').exists()).toBe(true)
+  expect(router.currentRoute.value.params.orderId).toBe(order.id)
+  expect(paths.filter(path => path === '/api/admin/orders/' + order.id)).toHaveLength(2)
+})
+
+it('不存在的订单显示错误与返回入口，不残留上一个订单', async () => {
+  http.defaults.adapter = async config => {
+    if (config.url === '/api/account') return response(config, admin)
+    if (config.url === '/api/admin/orders/' + order.id) return response(config, order)
+    return rejectResponse(config, 404, { code: ErrorCode.RESOURCE_NOT_FOUND, message: '订单不存在' })
+  }
+  const view = await start('/admin/orders/' + order.id)
+  await expect.poll(() => view.find('.admin-detail').exists()).toBe(true)
+  await router.push('/admin/orders/999')
+  await expect.poll(() => view.text()).toContain('订单不存在')
+  expect(view.find('.admin-detail').exists()).toBe(false)
+  expect(button('返回').exists()).toBe(true)
 })

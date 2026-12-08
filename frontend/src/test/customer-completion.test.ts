@@ -2,7 +2,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { createPinia, disposePinia, setActivePinia, type Pinia } from 'pinia'
 import { defineComponent, h, KeepAlive } from 'vue'
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
-import { createMemoryHistory } from 'vue-router'
+import { createMemoryHistory, RouterView } from 'vue-router'
 import { http } from '../api/http'
 import { createAppRouter } from '../router'
 import { useSessionStore } from '../stores/session'
@@ -23,7 +23,6 @@ import AccountView from '../views/account/AccountView.vue'
 import App from '../App.vue'
 import OrdersView from '../views/orders/OrdersView.vue'
 import CatalogView from '../views/catalog/CatalogView.vue'
-import AdminOrdersView from '../views/admin/AdminOrdersView.vue'
 
 let pinia: Pinia
 let wrapper: VueWrapper | undefined
@@ -585,9 +584,10 @@ it('管理员确认整单收齐后显示完成时间和原押金退款，不重�
   }
   const adminRouter = createAppRouter(pinia, createMemoryHistory())
   await adminRouter.push('/admin/orders')
-  wrapper = mount(AdminOrdersView, { attachTo: document.body, global: { plugins: [pinia, adminRouter] } })
+  wrapper = mount(RouterView, { attachTo: document.body, global: { plugins: [pinia, adminRouter] } })
   await flushPromises()
   await wrapper.get('.admin-order-row').trigger('click')
+  await expect.poll(() => wrapper!.find('.admin-detail').exists()).toBe(true)
   await flushPromises()
   button('确认整单收齐').click()
   await flushPromises()

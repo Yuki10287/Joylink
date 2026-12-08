@@ -2,7 +2,6 @@ package com.joylink.catalog.service.impl;
 
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.joylink.account.service.AccountService;
 import com.fasterxml.jackson.databind.node.JsonNodeFactory;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.joylink.catalog.CategoryChangedException;
@@ -52,20 +51,8 @@ public class DefaultCatalogService implements CatalogService {
     private final CoverStorage covers;
     private final OperationLogService logs;
     private final PlatformTransactionManager transactionManager;
-    private final AccountService accounts;
-
     @Override
-    @PreAuthorize("hasRole('CUSTOMER')")
-    @Transactional
-    public void recordGameVisit(long customerId, long authVersion, long gameId) {
-        accounts.checkSessionForOperation(customerId, authVersion);
-        var game = getGame(gameId, true);
-        var detail = JsonNodeFactory.instance.objectNode()
-                .put("gameName", game.name()).put("coverUrl", game.coverUrl());
-        logs.append(new OperationLogEntry(ActorKind.CUSTOMER, customerId, OperationSource.REQUEST,
-                OperationAction.GAME_VIEWED, EntityType.GAME, gameId, OperationResult.SUCCESS,
-                detail, LocalDateTime.now()));
-    }
+    public String thumbnailUrl(String coverUrl) { return covers.thumbnailUrl(coverUrl); }
 
     @Override
     @PreAuthorize("hasRole('CUSTOMER')")
@@ -86,7 +73,7 @@ public class DefaultCatalogService implements CatalogService {
     @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
     public PageResult<GameView> listGames(GameQuery query, boolean publicOnly) {
         var page = games.selectCatalogPage(new Page<>(query.getPage(), query.getPageSize()), query, publicOnly);
-        return PageResult.from(page, row -> GameView.from(row.game(), row.categoryName()));
+        return PageResult.from(page, row -> GameView.from(row.game(), row.categoryName(), covers.thumbnailUrl(row.game().getCoverUrl())));
     }
 
     @Override
@@ -98,7 +85,7 @@ public class DefaultCatalogService implements CatalogService {
         if (publicOnly && (!game.getPublished() || !category.getEnabled())) {
             throw new BusinessException(ErrorCode.RESOURCE_NOT_FOUND);
         }
-        return GameView.from(game, category.getName());
+        return GameView.from(game, category.getName(), covers.thumbnailUrl(game.getCoverUrl()));
     }
 
     @Override
@@ -149,7 +136,7 @@ public class DefaultCatalogService implements CatalogService {
         games.insert(game);
         log(actorId, OperationAction.GAME_CREATED, EntityType.GAME, game.getId(),
                 gameDetail(game).put("totalStock", game.getTotalStock()));
-        return GameView.from(game, category.getName());
+        return GameView.from(game, category.getName(), covers.thumbnailUrl(game.getCoverUrl()));
     }
 
     @Override
@@ -181,7 +168,7 @@ public class DefaultCatalogService implements CatalogService {
         copyDetails(game, request);
         games.updateById(game);
         log(actorId, OperationAction.GAME_UPDATED, EntityType.GAME, id, gameDetail(game));
-        return GameView.from(game, categories.selectById(game.getCategoryId()).getName());
+        return GameView.from(game, categories.selectById(game.getCategoryId()).getName(), covers.thumbnailUrl(game.getCoverUrl()));
     }
 
     @Override
@@ -199,7 +186,7 @@ public class DefaultCatalogService implements CatalogService {
         log(actorId, OperationAction.GAME_STOCK_CHANGED, EntityType.GAME, id,
                 JsonNodeFactory.instance.objectNode().put("totalStock", game.getTotalStock())
                         .put("occupiedStock", game.getOccupiedStock()));
-        return GameView.from(game, categories.selectById(game.getCategoryId()).getName());
+        return GameView.from(game, categories.selectById(game.getCategoryId()).getName(), covers.thumbnailUrl(game.getCoverUrl()));
     }
 
     private Game requireGame(long id) {

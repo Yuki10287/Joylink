@@ -9,6 +9,6 @@ public interface OperationLogService {
     void append(@NotNull @Valid OperationLogEntry entry);
 
     PageResult<OperationLogView> list(@NotNull @Valid OperationLogQuery query);
+    PageResult<OperationLogView> list(@NotNull @Valid OperationLogQuery query, @NotNull OperationLogScope scope);
 
-    PageResult<GameVisitView> listGameVisits(long customerId, @NotNull @Valid GameVisitQuery query);
 }

@@ -1,6 +1,6 @@
 # 操作记录服务
 
-**版本：** 1.2 · **更新日期：** 2026-12-07
+**版本：** 1.3 · **更新日期：** 2026-12-08
 
 `shared.audit.OperationLogService.append(OperationLogEntry)` 是模块内部协作接口，对应 FR-LOG-01/02、NFR-AUD-01，以及[数据库设计](database-transactions.md)中的 `operation_log`。业务模块通过该接口追加记录，不直接使用日志 Mapper。
 
@@ -43,4 +43,4 @@
 
 运营入口通过 `OperationLogService.list(OperationLogQuery)` 分页读取记录，Service 校验管理员角色。查询可按动作、对象类型、对象编号和结果筛选，按记录编号倒序返回；详情沿用业务方保存的受控内容。该能力使用只读事务，不提供修改或删除记录的入口。
 
-客户浏览使用 GAME_VIEWED、CUSTOMER 操作者和 GAME 对象，保存服务端的游戏名称和封面快照；客户资料修改使用 CUSTOMER_PROFILE_UPDATED、ADMIN 操作者和 ACCOUNT 对象，仅记录修改字段名。默认操作日志排除浏览，显式选择 GAME_VIEWED 时可查询。客户详情通过 listGameVisits 限定顾客和日期读取浏览，按访问时间及编号倒序分页，账户模块先验证目标为顾客。两类记录均只追加，资料修改与其日志在同一事务提交。
+客户浏览使用 GAME_VIEWED、CUSTOMER 操作者和 GAME 对象，保存服务端的游戏名称和封面快照；客户资料修改使用 CUSTOMER_PROFILE_UPDATED、ADMIN 操作者和 ACCOUNT 对象，仅记录修改字段名。管理端运营入口决定默认排除浏览，显式选择 GAME_VIEWED 时可查询；共用 list 默认查询全部事件，不写死浏览特例。运营模块 CustomerVisitService 用 OperationLogScope 的通用操作者、时间区间、排除事件与排序条件读取浏览，先通过账户公开 Service 验证目标为顾客。GameVisitDetail 在运营模块集中序列化和解析事件字段，缺失必填字段显式报错。两类记录均只追加，资料修改与其日志在同一事务提交。

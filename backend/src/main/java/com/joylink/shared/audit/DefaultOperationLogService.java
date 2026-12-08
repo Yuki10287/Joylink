@@ -25,31 +25,27 @@ public class DefaultOperationLogService implements OperationLogService {
     @PreAuthorize("hasRole('ADMIN')")
     @Transactional(readOnly = true)
     public PageResult<OperationLogView> list(OperationLogQuery query) {
-        var filter = Wrappers.<OperationLog>lambdaQuery()
-                .ne(query.getAction() == null, OperationLog::getAction, OperationAction.GAME_VIEWED)
-                .eq(query.getAction() != null, OperationLog::getAction, query.getAction())
-                .eq(query.getEntityType() != null, OperationLog::getEntityType, query.getEntityType())
-                .eq(query.getEntityId() != null, OperationLog::getEntityId, query.getEntityId())
-                .eq(query.getResult() != null, OperationLog::getResult, query.getResult())
-                .orderByDesc(OperationLog::getId);
-        return PageResult.from(logs.selectPage(new Page<>(query.getPage(), query.getPageSize()), filter),
-                OperationLogView::from);
+        return list(query, OperationLogScope.ALL);
     }
 
     @Override
     @PreAuthorize("hasRole('ADMIN')")
     @Transactional(readOnly = true)
-    public PageResult<GameVisitView> listGameVisits(long customerId, GameVisitQuery query) {
+    public PageResult<OperationLogView> list(OperationLogQuery query, OperationLogScope scope) {
         var filter = Wrappers.<OperationLog>lambdaQuery()
-                .eq(OperationLog::getActorKind, ActorKind.CUSTOMER)
-                .eq(OperationLog::getActorId, customerId)
-                .eq(OperationLog::getAction, OperationAction.GAME_VIEWED)
-                .eq(OperationLog::getEntityType, EntityType.GAME)
-                .eq(OperationLog::getResult, OperationResult.SUCCESS);
-        if (query.getStartDate() != null) filter.ge(OperationLog::getOccurredAt, query.getStartDate().atStartOfDay());
-        if (query.getEndDate() != null) filter.lt(OperationLog::getOccurredAt, query.getEndDate().plusDays(1).atStartOfDay());
-        filter.orderByDesc(OperationLog::getOccurredAt, OperationLog::getId);
-        return PageResult.from(logs.selectPage(new Page<>(query.getPage(), query.getPageSize()), filter), GameVisitView::from);
+                .notIn(!scope.excludedActions().isEmpty(), OperationLog::getAction, scope.excludedActions())
+                .eq(scope.actorKind() != null, OperationLog::getActorKind, scope.actorKind())
+                .eq(scope.actorId() != null, OperationLog::getActorId, scope.actorId())
+                .ge(scope.from() != null, OperationLog::getOccurredAt, scope.from())
+                .lt(scope.before() != null, OperationLog::getOccurredAt, scope.before())
+                .eq(query.getAction() != null, OperationLog::getAction, query.getAction())
+                .eq(query.getEntityType() != null, OperationLog::getEntityType, query.getEntityType())
+                .eq(query.getEntityId() != null, OperationLog::getEntityId, query.getEntityId())
+                .eq(query.getResult() != null, OperationLog::getResult, query.getResult())
+                .orderByDesc(scope.chronological(), OperationLog::getOccurredAt)
+                .orderByDesc(OperationLog::getId);
+        return PageResult.from(logs.selectPage(new Page<>(query.getPage(), query.getPageSize()), filter),
+                OperationLogView::from);
     }
 
     @Override

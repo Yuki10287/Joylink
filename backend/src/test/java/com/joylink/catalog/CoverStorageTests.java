@@ -45,8 +45,38 @@ class CoverStorageTests {
         var restarted = new CoverStorage(directory);
         restarted.requireExisting(url);
         restarted.requireExisting("/api/media/covers/existing.jpg");
-        try (var files = Files.list(directory)) { assertThat(files.count()).isEqualTo(2); }
+        try (var files = Files.list(directory)) { assertThat(files.count()).isEqualTo(3); }
         assertThat(Files.readAllBytes(directory.resolve(url.substring(CoverStorage.PREFIX.length())))).isEqualTo(uploaded);
         assertThatThrownBy(() -> restarted.requireExisting("/api/media/covers/../secret.png")).isInstanceOf(BusinessException.class);
+    }
+
+    @Test
+    void thumbnailsArePersistentSmallAndDoNotCropOrMatchForeignUrls() throws Exception {
+        var storage = new CoverStorage(directory);
+        var source = new BufferedImage(1024, 512, BufferedImage.TYPE_INT_ARGB);
+        var bytes = new ByteArrayOutputStream();
+        ImageIO.write(source, "png", bytes);
+        var url = storage.upload(bytes.toByteArray());
+        var thumbnailUrl = storage.thumbnailUrl(url);
+        assertThat(thumbnailUrl).startsWith(CoverStorage.PREFIX + "thumbnails/");
+        var thumbnail = ImageIO.read(directory.resolve(thumbnailUrl.substring(CoverStorage.PREFIX.length())).toFile());
+        assertThat(thumbnail.getWidth()).isEqualTo(384);
+        assertThat(thumbnail.getHeight()).isEqualTo(192);
+        assertThat(thumbnail.getRGB(0, 0) & 0xffffff).isEqualTo(0xffffff);
+        assertThat(ImageIO.read(directory.resolve(url.substring(CoverStorage.PREFIX.length())).toFile()).getWidth()).isEqualTo(1024);
+        assertThat(new CoverStorage(directory).thumbnailUrl(url)).isEqualTo(thumbnailUrl);
+        for (var unmatched : new String[] {"https://example.test" + url, "/another/" + url, "/api/media/covers/missing.jpg", "/api/media/covers/../secret.jpg"}) {
+            assertThat(storage.thumbnailUrl(unmatched)).isEqualTo(unmatched);
+        }
+    }
+
+    @Test
+    void thumbnailFailureDoesNotLeaveAnUploadedOriginal() throws Exception {
+        var storage = new CoverStorage(directory);
+        Files.writeString(directory.resolve("thumbnails"), "cannot create a directory here");
+        var bytes = new ByteArrayOutputStream();
+        ImageIO.write(new BufferedImage(8, 8, BufferedImage.TYPE_INT_RGB), "jpeg", bytes);
+        assertThatThrownBy(() -> storage.upload(bytes.toByteArray())).isInstanceOf(java.io.IOException.class);
+        try (var files = Files.list(directory)) { assertThat(files.map(p -> p.getFileName().toString())).containsExactly("thumbnails"); }
     }
 }

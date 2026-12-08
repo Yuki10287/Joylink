@@ -1,6 +1,6 @@
 # 开发、联调与服务器部署
 
-**版本：** 1.13 · **更新日期：** 2026-11-11
+**版本：** 1.14 · **更新日期：** 2026-12-08
 
 本说明提供本机调试、容器联调和 Linux 服务器部署步骤。需要 Docker Engine 与 Docker Compose v2；本机使用 WSL 工具链，开发另需 Java 17 和 Node.js 24。
 
@@ -18,7 +18,7 @@
 
 ## 服务器部署
 
-[`prod/docker-compose.yml`](prod/docker-compose.yml) 只启动前端、后端和 MySQL，前后端使用 CI 发布的 GHCR 镜像。前端映射到 `127.0.0.1:18091`，后端映射到 `127.0.0.1:18090`，MySQL 不映射宿主机端口。生产数据库使用独立卷；新卷只执行建表脚本，演示数据按[数据库说明](mysql/README.md)另行导入。
+[`prod/docker-compose.yml`](prod/docker-compose.yml) 启动前端和后端，使用 CI 发布的 GHCR 镜像。前端映射到 `127.0.0.1:18091`，后端映射到 `127.0.0.1:18090`，通过外部 `shared-mysql` 网络连接已有 MySQL；此 Compose 不创建或初始化生产数据库。已有数据库按[数据库说明](mysql/README.md)执行必要的增量脚本。
 
 服务器部署目录为 SSH 登录用户的 `~/joylink`。首次部署时按下表放置文件，已有部署保留原 `.env`、数据库卷和上传图片：
 
@@ -28,7 +28,7 @@
 | `deploy/prod/.env.example` | `~/joylink/.env`，填写实际配置 |
 | `deploy/mysql/my.cnf` | `~/joylink/mysql/my.cnf` |
 | `deploy/mysql/schema.sql` | `~/joylink/mysql/schema.sql` |
-| `deploy/covers/` 中的图片 | `~/joylink/covers/` |
+| `deploy/covers/` 中的图片及 `thumbnails/` 子目录 | `~/joylink/covers/` |
 
 文件准备后，在服务器执行：
 
@@ -181,3 +181,17 @@ docker compose down
 只修改入口 Nginx 配置时，执行 `docker compose exec nginx nginx -t && docker compose exec nginx nginx -s reload`。
 
 MySQL 初始化脚本只在全新数据卷上执行。已有卷不会因重启、重建容器或修改 `.env` 而更新表结构、演示数据或数据库密码。开发库重建见[数据库说明](mysql/README.md#重新初始化开发库)。
+
+## 本次封面更新的生产准备
+
+合并 main 会自动更新应用镜像，CI 不会复制持久化封面或执行 SQL。先把本分支 `deploy/covers/thumbnails/` 中的 91 张图片上传至服务器临时目录，例如 `~/joylink-cover-update/thumbnails/`，再执行：
+
+```bash
+mkdir -p "$HOME/joylink/covers/thumbnails"
+cp -n "$HOME/joylink-cover-update/thumbnails/"*.jpg "$HOME/joylink/covers/thumbnails/"
+find "$HOME/joylink/covers/thumbnails" -maxdepth 1 -type f -name '*.jpg' | wc -l
+```
+
+首次复制应有 91 张图。只新增缩略图，不覆盖现有封面或上传文件；不要将归档的官方原图复制到前端或容器镜像。后端运行用户需能读取缩略图，并能在该目录写入后续上传产生的缩略图，沿用现有 covers 目录的用户和权限。升级应用后验证公开游戏返回 thumbnailUrl，订单详情和列表返回 games 中的缩略图地址，且图片 HTTP 200、Content-Type 为 image/jpeg。旧图片与原地址继续可读。
+
+数据库仅需核对原有浏览索引，具体命令见[生产库操作命令](mysql/README.md#生产库操作命令)。本次重构不新增表、列或数据迁移，不能重复执行已存在的 ADD INDEX。

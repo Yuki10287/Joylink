@@ -4,6 +4,9 @@ import com.joylink.order.dto.OrderStatistics;
 import com.joylink.order.service.OrderStatisticsService;
 import com.joylink.shared.audit.OperationLogQuery;
 import com.joylink.shared.audit.OperationLogService;
+import com.joylink.shared.audit.OperationLogScope;
+import com.joylink.shared.audit.enums.OperationAction;
+import java.util.Set;
 import com.joylink.shared.audit.OperationLogView;
 import com.joylink.shared.web.RequestIdFilter;
 import com.joylink.shared.web.response.ApiResponse;
@@ -43,6 +46,8 @@ public class AdminOperationsController {
     @GetMapping("/operation-logs")
     public ApiResponse<PageResult<OperationLogView>> logs(@ParameterObject @Valid @ModelAttribute OperationLogQuery query,
             HttpServletRequest request) {
-        return ApiResponse.ok(logs.list(query), RequestIdFilter.requestId(request));
+        var scope = new OperationLogScope(null, null, null, null,
+                query.getAction() == null ? Set.of(OperationAction.GAME_VIEWED) : Set.of(), false);
+        return ApiResponse.ok(logs.list(query, scope), RequestIdFilter.requestId(request));
     }
 }

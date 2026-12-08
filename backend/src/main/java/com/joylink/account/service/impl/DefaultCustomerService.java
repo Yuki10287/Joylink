@@ -11,8 +11,6 @@ import com.joylink.account.entity.Account;
 import com.joylink.account.mapper.AccountMapper;
 import com.joylink.account.service.AccountService;
 import com.joylink.account.service.CustomerService;
-import com.joylink.shared.audit.GameVisitQuery;
-import com.joylink.shared.audit.GameVisitView;
 import com.joylink.shared.audit.OperationLogEntry;
 import com.joylink.shared.audit.OperationLogService;
 import com.joylink.shared.audit.enums.*;
@@ -82,13 +80,6 @@ public class DefaultCustomerService implements CustomerService {
                 OperationAction.CUSTOMER_PROFILE_UPDATED, EntityType.ACCOUNT, customerId,
                 OperationResult.SUCCESS, detail, LocalDateTime.now()));
         return AccountProfile.from(customer);
-    }
-
-    @Override
-    @Transactional(readOnly = true)
-    public PageResult<GameVisitView> visits(long customerId, GameVisitQuery query) {
-        requireCustomer(customerId, false);
-        return logs.listGameVisits(customerId, query);
     }
 
     private Account requireCustomer(long id, boolean lock) {

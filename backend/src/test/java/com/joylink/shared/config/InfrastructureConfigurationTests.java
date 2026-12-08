@@ -149,7 +149,7 @@ class InfrastructureConfigurationTests {
                 .andExpect(jsonPath("$.components").doesNotExist());
         mvc.perform(get("/api/v3/api-docs")).andExpect(status().isOk())
                 .andExpect(jsonPath("$.info.title").value("JoyLink API"))
-                .andExpect(jsonPath("$.info.version").value("1.7"))
+                .andExpect(jsonPath("$.info.version").value("1.8"))
                 .andExpect(jsonPath("$.components.schemas.OrderListItem.properties.games.type").value("array"))
                 .andExpect(jsonPath("$.components.schemas.OrderGamePreview.properties.gameId.type").value("string"))
                 .andExpect(jsonPath("$.components.schemas.OrderGamePreview.properties.orderId").doesNotExist())
@@ -295,7 +295,7 @@ class InfrastructureConfigurationTests {
         pending.setAddressText("测试地址");
         Map<String, Object> examples = Map.of(
                 "OrderListItem", new OrderListItem(OrderSummary.from(pending, 0), List.of()),
-                "OrderView", OrderView.from(pending, List.of(), 0),
+                "OrderView", OrderView.from(pending, List.of(), 0, List.of()),
                 "CartView", CartView.from(null, List.of()),
                 "ConfirmationView", new ConfirmationView(UUID.randomUUID(), new CheckoutRequest(List.of(1L), 3, 1L), null),
                 "MailAttemptView", new MailAttemptView(1L, null, MailAttemptState.PENDING, now, now, null),

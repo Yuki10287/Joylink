@@ -74,7 +74,7 @@ async function signOut() {
         <ElAlert v-if="logoutError" :title="logoutError" type="error" :closable="false" show-icon />
         <RouterView v-slot="{ Component }">
           <KeepAlive v-if="session.currentUser?.role === UserRole.ADMIN" :key="session.revision" :include="['AdminCustomersView', 'AdminCustomerDetailView']" :max="8">
-            <component :is="Component" :key="route.name === SiteView.ADMIN_CUSTOMER ? String(route.params.customerId) : String(route.name)" />
+            <component :is="Component" :key="route.name === SiteView.ADMIN_CUSTOMER ? 'customer-' + route.params.customerId : route.name === SiteView.ADMIN_ORDER ? 'order-' + route.params.orderId : String(route.name)" />
           </KeepAlive>
         </RouterView>
       </main>

@@ -1,0 +1,79 @@
+.admin-detail { min-width: 0; }
+.section-heading .section-hint { margin: 8px 0 0; }
+.order-filters { margin-bottom: 18px; }
+.status-filters { display: flex; flex-wrap: wrap; gap: 8px; padding-bottom: 18px; border-bottom: 1px solid var(--jl-border); }
+.status-filters button { border: 1px solid transparent; padding: 9px 16px; border-radius: 8px; background: transparent; color: var(--jl-muted); font: inherit; font-size: 14px; cursor: pointer; }
+.status-filters button:hover { background: var(--jl-surface); color: var(--jl-ink); }
+.status-filters button[aria-pressed="true"] { color: var(--jl-primary-strong); background: var(--jl-primary-soft); font-weight: 600; }
+.status-filters button:focus-visible, summary:focus-visible { outline: 2px solid var(--jl-primary-strong); outline-offset: 3px; }
+.status-filters button:disabled { cursor: wait; opacity: .6; }
+.filter-summary { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding-top: 12px; color: var(--jl-muted); font-size: 13px; }
+.filter-summary strong { color: var(--jl-ink); }
+.order-identity { display: flex; align-items: center; gap: 14px; }
+.order-cover-pair { display: flex; gap: 4px; flex: 0 0 auto; }
+.order-cover-pair :deep(.cover-frame) { width: 56px; height: 42px; border-radius: 4px; }
+.admin-orders :deep(.cover-frame), .admin-orders :deep(.cover-frame img) { min-height: 0; }
+.admin-orders :deep(.cover-placeholder) { padding: 2px; font-size: 10px; line-height: 1.4; text-align: center; }
+.order-game-names { min-width: 0; }
+.order-game-names > strong { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; font-size: 14px; font-weight: 600; line-height: 1.65; }
+.order-game-names .table-meta { margin-top: 5px; font-size: 12px; }
+.order-game-names .table-meta span { white-space: nowrap; }
+.order-amount { font-size: 16px; font-variant-numeric: tabular-nums; }
+.order-created { font-size: 13px; color: var(--jl-muted); }
+.overdue-label { margin-top: 6px; color: var(--el-color-danger); font-size: 12px; }
+.detail-summary { display: flex; align-items: center; flex-wrap: wrap; gap: 20px; padding: 0 0 22px; border-bottom: 1px solid var(--jl-border); }
+.detail-status { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; color: var(--jl-muted); font-size: 13px; }
+.detail-total { display: flex; align-items: baseline; gap: 10px; margin-left: auto; }
+.detail-total span { font-size: 12px; color: var(--jl-muted); }
+.detail-total strong { font-size: 24px; font-variant-numeric: tabular-nums; }
+.admin-orders .admin-order-content { grid-template-columns: minmax(0, 1.35fr) minmax(280px, 1fr); gap: 24px; }
+.order-checklist { min-width: 0; padding: 24px; background: var(--jl-surface); border: 1px solid var(--jl-border); border-radius: 12px; }
+.card-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 18px; }
+.card-heading h3, .admin-order-operations h3 { font-size: 18px; margin: 0; }
+.card-heading > span, .minor-label { font-size: 12px; color: var(--jl-muted); }
+.minor-label { margin: 0 0 12px; }
+.checklist-games { list-style: none; padding: 0; margin: 0; }
+.checklist-games li { display: flex; align-items: center; gap: 14px; padding: 14px 0; }
+.checklist-games li:first-child { padding-top: 0; }
+.checklist-games :deep(.cover-frame) { width: 88px; height: 60px; border-radius: 4px; flex: 0 0 auto; }
+.checklist-games li > div { min-width: 0; }
+.checklist-games strong { font-size: 14px; line-height: 1.6; }
+.checklist-games p { margin: 7px 0 0; font-size: 12px; color: var(--jl-muted); }
+.checklist-games p span { display: inline-block; margin-left: 12px; }
+.item-quantity { margin-left: auto; white-space: nowrap; font-size: 13px; color: var(--jl-muted); }
+.recipient-card { padding-top: 20px; margin-top: 8px; border-top: 1px solid var(--jl-border); overflow-wrap: anywhere; }
+.recipient-card strong { display: flex; flex-wrap: wrap; gap: 12px; font-size: 14px; }
+.recipient-card strong span { font-weight: 400; }
+.recipient-card > p:last-child { font-size: 13px; line-height: 1.7; margin: 8px 0 0; color: var(--jl-muted); }
+.operation-hint { color: var(--jl-muted); font-size: 14px; line-height: 1.8; margin: 12px 0 20px; }
+.operation-note { color: var(--jl-muted); font-size: 12px; line-height: 1.8; margin: 14px 0 0; }
+.admin-shipment-form { margin-top: 20px; }
+.admin-shipment-form > .el-button, .complete-return-button { width: 100%; min-height: 40px; }
+.tracking-card { display: grid; gap: 9px; padding: 16px; margin: 20px 0; border-radius: 8px; background: var(--jl-background); overflow-wrap: anywhere; }
+.tracking-card span { font-size: 12px; color: var(--jl-muted); }
+.tracking-card strong { font-size: 15px; font-weight: 600; }
+.admin-shipment-result { padding: 24px; border: 1px solid var(--jl-border); border-radius: 12px; background: var(--jl-surface); overflow-wrap: anywhere; }
+.mail-overview { display: flex; gap: 20px; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+.mail-overview p { font-size: 14px; line-height: 1.7; margin: 10px 0 6px; }
+.mail-recipient { color: var(--jl-muted); font-size: 12px; }
+.mail-actions { display: flex; flex-wrap: wrap; gap: 8px; flex-shrink: 0; }
+.mail-actions .el-button { margin-left: 0; }
+.record-disclosure { border-top: 1px solid var(--jl-border); margin-top: 20px; }
+.record-disclosure > summary { padding: 18px 0; cursor: pointer; font-size: 14px; font-weight: 600; }
+.record-disclosure > summary::marker { color: var(--jl-muted); }
+.record-disclosure > summary span { margin-left: 16px; color: var(--jl-muted); font-size: 12px; font-weight: 400; }
+.mail-request-info { font-size: 12px; color: var(--jl-muted); line-height: 1.8; }
+.order-records :deep(.order-details) { padding: 0 0 20px; margin-top: 0; border-top: 0; }
+@media (max-width: 1000px) {
+  .admin-orders .admin-order-content { grid-template-columns: minmax(0, 1fr); }
+  .mail-overview { align-items: flex-start; flex-direction: column; }
+}
+@media (max-width: 640px) {
+  .status-filters { gap: 4px; }
+  .status-filters button { padding: 8px 10px; }
+  .detail-summary { gap: 14px; }
+  .detail-status { width: 100%; }
+  .detail-total { margin-left: 0; margin-right: auto; }
+  .order-checklist, .admin-shipment-result { padding: 18px; }
+  .record-disclosure > summary span { display: block; margin: 8px 0 0 16px; }
+}

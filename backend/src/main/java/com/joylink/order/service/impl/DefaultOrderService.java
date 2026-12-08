@@ -6,6 +6,7 @@ import com.fasterxml.jackson.databind.node.JsonNodeFactory;
 import com.joylink.account.service.AccountService;
 import com.joylink.account.service.AddressService;
 import com.joylink.catalog.CategoryChangedException;
+import com.joylink.catalog.service.CatalogService;
 import com.joylink.catalog.service.InventoryService;
 import com.joylink.notification.service.ShipmentNoticeService;
 import com.joylink.order.dto.CheckoutRequest;
@@ -75,6 +76,7 @@ public class DefaultOrderService implements OrderService {
     private final AccountService accounts;
     private final AddressService addresses;
     private final InventoryService inventory;
+    private final CatalogService catalog;
     private final ShipmentNoticeService notices;
     private final OperationLogService logs;
     private final PlatformTransactionManager transactionManager;
@@ -233,6 +235,7 @@ public class DefaultOrderService implements OrderService {
     private PageResult<OrderListItem> withGamePreviews(PageResult<OrderSummary> page) {
         if (page.list().isEmpty()) return new PageResult<>(List.of(), page.total(), page.page(), page.pageSize());
         var previews = items.selectPreviews(page.list().stream().map(OrderSummary::id).toList()).stream()
+                .map(cover -> new OrderGamePreview(cover.orderId(), cover.gameId(), cover.gameName(), catalog.thumbnailUrl(cover.coverUrl())))
                 .collect(Collectors.groupingBy(OrderGamePreview::orderId));
         return new PageResult<>(page.list().stream()
                 .map(order -> new OrderListItem(order, previews.getOrDefault(order.id(), List.of())))
@@ -462,7 +465,10 @@ public class DefaultOrderService implements OrderService {
     }
 
     private OrderView view(RentalOrder order) {
-        return OrderView.from(order, items.selectByOrderId(order.getId()), overdueDays(order, orders.currentTime()));
+        var previews = items.selectPreviews(List.of(order.getId())).stream()
+                .map(cover -> new OrderGamePreview(cover.orderId(), cover.gameId(), cover.gameName(), catalog.thumbnailUrl(cover.coverUrl())))
+                .toList();
+        return OrderView.from(order, items.selectByOrderId(order.getId()), overdueDays(order, orders.currentTime()), previews);
     }
 
     private long overdueDays(RentalOrder order, LocalDateTime now) {

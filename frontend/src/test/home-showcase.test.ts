@@ -9,7 +9,6 @@ import { ErrorCode, SiteView } from '../domain/enums'
 import { deferred, game, page, rejectResponse, response } from './fixtures'
 import App from '../App.vue'
 import GameCover from '../components/GameCover.vue'
-import zeldaSquareCover from '../assets/square-covers/web/zelda-tears-of-the-kingdom.webp'
 
 const second = { ...game, id: '2', name: '双人合作卡带', minPlayers: 2, maxPlayers: 2, availableStock: 0 }
 const originalAdapter = http.defaults.adapter
@@ -120,7 +119,7 @@ it.each([game, second])('点击《$name》封面一次就打开带封面的屏�
   await flushPromises()
   expect(router.currentRoute.value.path).toBe('/')
   expect(view.get('.screen-info h2').text()).toBe(selectedGame.name)
-  expect(view.get('.screen-info').getComponent(GameCover).props()).toMatchObject({ name: selectedGame.name, src: zeldaSquareCover })
+  expect(view.get('.screen-info').getComponent(GameCover).props()).toMatchObject({ name: selectedGame.name, src: game.thumbnailUrl })
   expect(document.activeElement).toBe(view.get('.screen-info').element)
   expect(view.get('.showcase-game').attributes('href')).toBe(`/catalog/${selectedGame.id}`)
   await view.get('.key-b').trigger('click')
@@ -304,11 +303,11 @@ it('长菜单只加载附近封面，首尾切换仍保留可见卡带和详情'
   expect(tiles[0]!.findComponent(GameCover).exists()).toBe(false)
   await view.get('.key-a').trigger('click')
   expect(view.get('.screen-info h2').text()).toBe('卡带 91')
-  expect(view.get('.screen-info').getComponent(GameCover).props('src')).toBe(zeldaSquareCover)
+  expect(view.get('.screen-info').getComponent(GameCover).props('src')).toBe(game.thumbnailUrl)
   await view.get('.key-b').trigger('click')
   await view.get('.key-right').trigger('click')
   expect(view.get('.screen-position').text()).toBe('1 / 91')
-  expect(view.get('.screen-cover.is-selected').getComponent(GameCover).props('src')).toBe(zeldaSquareCover)
+  expect(view.get('.screen-cover.is-selected').getComponent(GameCover).props('src')).toBe(game.thumbnailUrl)
 })
 
 it('首页读取期间离开会取消请求，过期结果不能覆盖返回后的卡带', async () => {

@@ -16,7 +16,8 @@ public interface CatalogService {
     List<CategoryView> listCategories(boolean publicOnly);
     PageResult<GameView> listGames(@Valid GameQuery query, boolean publicOnly);
     GameView getGame(long id, boolean publicOnly);
-    void recordGameVisit(long customerId, long authVersion, long gameId);
+    /** 由目录媒体存储解析当前封面的缩略图地址，调用方不拼接文件名。 */
+    String thumbnailUrl(String coverUrl);
     /** 租赁车保留已下架条目，返回当前可租资格供顾客调整。 */
     List<RentalGameView> getRentalGames(List<Long> gameIds);
     CategoryView createCategory(long actorId, @Valid CategoryRequest request);

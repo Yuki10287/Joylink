@@ -25,6 +25,14 @@ public class CoverStorage {
 
     public Path directory() { return directory; }
 
+    /** 缩略图与原封面同属持久化媒体目录；旧封面尚未生成时继续返回原地址。 */
+    public String thumbnailUrl(String coverUrl) {
+        if (coverUrl == null || !coverUrl.matches("/api/media/covers/[a-zA-Z0-9-]+\\.(png|jpg)")) return coverUrl;
+        String filename = coverUrl.substring(PREFIX.length()) + ".jpg";
+        return Files.isRegularFile(directory.resolve("thumbnails").resolve(filename))
+                ? PREFIX + "thumbnails/" + filename : coverUrl;
+    }
+
     public void requireExisting(String url) {
         if (url == null || !url.matches("/api/media/covers/[a-zA-Z0-9-]+\\.(png|jpg)")
                 || !Files.isRegularFile(directory.resolve(url.substring(PREFIX.length())))) {
@@ -55,15 +63,40 @@ public class CoverStorage {
                 catch (IOException exception) { throw invalidImage(); }
                 String filename = UUID.randomUUID() + (format.equalsIgnoreCase("png") ? ".png" : ".jpg");
                 var target = directory.resolve(filename);
+                var thumbnail = directory.resolve("thumbnails").resolve(filename + ".jpg");
                 try {
                     if (!ImageIO.write(image, format, target.toFile())) throw new IOException("Image encoder unavailable");
+                    Files.createDirectories(thumbnail.getParent());
+                    writeThumbnail(image, thumbnail);
                 } catch (IOException exception) {
                     Files.deleteIfExists(target);
+                    Files.deleteIfExists(thumbnail);
                     throw exception;
                 }
                 return PREFIX + filename;
             } finally { reader.dispose(); }
         }
+    }
+
+    private void writeThumbnail(java.awt.image.BufferedImage image, Path target) throws IOException {
+        double scale = Math.min(1, 384.0 / Math.max(image.getWidth(), image.getHeight()));
+        var small = new java.awt.image.BufferedImage(Math.max(1, (int) Math.round(image.getWidth() * scale)),
+                Math.max(1, (int) Math.round(image.getHeight() * scale)), java.awt.image.BufferedImage.TYPE_INT_RGB);
+        var graphics = small.createGraphics();
+        try {
+            graphics.setColor(java.awt.Color.WHITE);
+            graphics.fillRect(0, 0, small.getWidth(), small.getHeight());
+            graphics.setRenderingHint(java.awt.RenderingHints.KEY_INTERPOLATION, java.awt.RenderingHints.VALUE_INTERPOLATION_BICUBIC);
+            graphics.drawImage(image, 0, 0, small.getWidth(), small.getHeight(), null);
+        } finally { graphics.dispose(); }
+        var writer = ImageIO.getImageWritersByFormatName("jpeg").next();
+        try (var output = ImageIO.createImageOutputStream(target.toFile())) {
+            writer.setOutput(output);
+            var parameters = writer.getDefaultWriteParam();
+            parameters.setCompressionMode(javax.imageio.ImageWriteParam.MODE_EXPLICIT);
+            parameters.setCompressionQuality(0.82f);
+            writer.write(null, new javax.imageio.IIOImage(small, null, null), parameters);
+        } finally { writer.dispose(); }
     }
 
     private BusinessException invalidImage() {

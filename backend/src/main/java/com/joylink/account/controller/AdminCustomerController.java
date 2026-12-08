@@ -5,8 +5,6 @@ import com.joylink.account.dto.CustomerQuery;
 import com.joylink.account.dto.UpdateProfileRequest;
 import com.joylink.account.security.AccountPrincipal;
 import com.joylink.account.service.CustomerService;
-import com.joylink.shared.audit.GameVisitQuery;
-import com.joylink.shared.audit.GameVisitView;
 import com.joylink.shared.web.RequestIdFilter;
 import com.joylink.shared.web.response.ApiResponse;
 import com.joylink.shared.web.response.PageResult;
@@ -62,14 +60,4 @@ public class AdminCustomerController {
                 RequestIdFilter.requestId(request));
     }
 
-    @Operation(operationId = "listCustomerGameVisits", summary = "查看顾客浏览记录",
-            description = "仅记录上线后已登录顾客主动打开的公开游戏详情；按北京时间筛选，结束日期包含当天，最新访问在前。")
-    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200", description = "请求成功", useReturnTypeSchema = true)
-    @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "404", ref = "#/components/responses/Error404")
-    @GetMapping("/{customerId}/visits")
-    public ApiResponse<PageResult<GameVisitView>> visits(
-            @Parameter(schema = @Schema(type = "string", pattern = "^[0-9]+$")) @PathVariable long customerId,
-            @ParameterObject @Valid @ModelAttribute GameVisitQuery query, HttpServletRequest request) {
-        return ApiResponse.ok(customers.visits(customerId, query), RequestIdFilter.requestId(request));
-    }
 }

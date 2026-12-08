@@ -12,7 +12,7 @@ export interface PasswordInput { currentPassword: string; newPassword: string }
 export interface Category { id: Id; name: string; enabled: boolean }
 export interface Game {
  id: Id; categoryId: Id; categoryName: string; name: string; languages: string[]; minPlayers: number; maxPlayers: number;
- coverUrl: string; description: string;
+ coverUrl: string; thumbnailUrl: string; description: string;
  dailyRent: Money; deposit: Money; availableStock: number; published: boolean;
 }
 export interface CatalogQuery {
@@ -37,7 +37,7 @@ export interface OrderSummary {
  autoReceiveAt: string | null; receivedAt: string | null; receiptSource: ReceiptSource | null; returnDueAt: string | null;
  returnTracking: string | null; returnSubmittedAt: string | null; completedAt: string | null; overdueDays: number;
 }
-export interface Order extends OrderSummary, AddressInput { customerId: Id; items: OrderItem[] }
+export interface Order extends OrderSummary, AddressInput { customerId: Id; items: OrderItem[]; games: OrderGamePreview[] }
 export interface MailAttempt { id: Id; platformMessageId: string | null; state: MailAttemptState; createdAt: string; updatedAt: string; failureReason: string | null }
 export interface ShipmentNotice { orderId: Id; recipientEmail: string; createdAt: string; latestAttempt: MailAttempt }
 export interface ShipmentInput { tracking: string }

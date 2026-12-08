@@ -82,7 +82,7 @@ function back() {
   else void router.replace({ name: SiteView.ADMIN_CUSTOMERS })
 }
 function openOrder(id: Id) {
-  void router.push({ name: SiteView.ADMIN, query: { orderId: id, customer: customerId, status: status.value || 'all', page: String(page.value) } })
+  void router.push({ name: SiteView.ADMIN_ORDER, params: { orderId: id }, query: { returnTo: route.fullPath } })
 }
 async function editProfile() {
   if (!customer.value) return

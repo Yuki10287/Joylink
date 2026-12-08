@@ -101,24 +101,17 @@ function showOverview() {
   overdueOnly.value = false
   void loadOrders({ page: 1 })
 }
-function collapseDetailsFromBlank(event: MouseEvent) {
-  const target = event.target
-  if (!(target instanceof HTMLElement) || !target.matches('article, section, div') ||
-      target.closest('.order-cartridge-item, .order-card-actions, button, a, input, label, textarea, select, summary, [role="button"]') ||
-      window.getSelection()?.type === 'Range') return
-  const orderId = target.closest<HTMLElement>('.order-card')?.dataset.orderId
-  if (orderId) {
-    const detail = orderDetails[orderId]
-    if (detail) void toggleOrderDetails(detail)
-  } else {
-    Object.values(orderDetails).forEach(detail => { void toggleOrderDetails(detail) })
-  }
+function collapseDetailsFromBlank(orderId?: string) {
+  if (window.getSelection()?.type === 'Range') return
+  const expanded = orderId ? [orderDetails[orderId]] : Object.values(orderDetails)
+  expanded.forEach(detail => { if (detail) void toggleOrderDetails(detail) })
 }
+
 </script>
 <template>
   <ElAlert v-if="ordersError && !returnOrder" :title="ordersError" type="error" :closable="false" show-icon />
-  <section v-if="currentUser?.role === UserRole.CUSTOMER" v-show="!returnOrder" class="orders-panel" aria-label="租赁记录" @click="collapseDetailsFromBlank">
-    <div class="order-hub-heading"><h2>我的订单</h2><ElButton text :disabled="ordersLoading || actionBusy || orderDetailLoading !== null" @click="filterStatus('')">全部订单 →</ElButton></div>
+  <section v-if="currentUser?.role === UserRole.CUSTOMER" v-show="!returnOrder" class="orders-panel" aria-label="租赁记录" @click.self="collapseDetailsFromBlank()">
+    <div class="order-hub-heading" @click.self="collapseDetailsFromBlank()"><h2>我的订单</h2><ElButton text :disabled="ordersLoading || actionBusy || orderDetailLoading !== null" @click="filterStatus('')">全部订单 →</ElButton></div>
     <div class="order-shortcuts" aria-label="按订单状态查看">
       <button v-for="shortcut in orderShortcuts" :key="shortcut.status" type="button" :aria-pressed="status === shortcut.status" :disabled="ordersLoading || actionBusy || orderDetailLoading !== null" @click="filterStatus(shortcut.status)">
         <SiteIcon :name="shortcut.icon" /><span>{{ shortcut.label }}</span>
@@ -140,12 +133,12 @@ function collapseDetailsFromBlank(event: MouseEvent) {
       >
       <ElFormItem><ElButton native-type="submit" :loading="ordersLoading">刷新订单</ElButton></ElFormItem>
     </ElForm>
-    <div class="order-list-heading"><h3>{{ listTitle }}</h3><ElButton v-if="!overview" text :disabled="ordersLoading || actionBusy || orderDetailLoading !== null" @click="showOverview">返回概览</ElButton></div>
+    <div class="order-list-heading" @click.self="collapseDetailsFromBlank()"><h3>{{ listTitle }}</h3><ElButton v-if="!overview" text :disabled="ordersLoading || actionBusy || orderDetailLoading !== null" @click="showOverview">返回概览</ElButton></div>
     <ElSkeleton v-if="ordersLoading" :rows="4" animated aria-label="正在读取订单" />
-    <div v-else-if="orderList.length" class="orders-list">
+    <div v-else-if="orderList.length" class="orders-list" @click.self="collapseDetailsFromBlank()">
       <article v-for="order in visibleOrders" :key="order.id" class="order-card"
-        :class="{ 'is-expanded': Boolean(orderDetails[order.id]) }" :data-order-id="order.id">
-        <div class="order-card-heading">
+        :class="{ 'is-expanded': Boolean(orderDetails[order.id]) }" :data-order-id="order.id" @click.self="collapseDetailsFromBlank(order.id)">
+        <div class="order-card-heading" @click.self="collapseDetailsFromBlank(order.id)">
           <div>
             <strong>订单 #{{ order.id }}</strong
             ><span>{{ formatOrderDate(order.createdAt) }}</span>
@@ -159,9 +152,9 @@ function collapseDetailsFromBlank(event: MouseEvent) {
             >
           </div>
         </div>
-        <div class="order-card-overview">
-          <OrderCartridges :games="order.games" :order="orderDetails[order.id]" />
-          <div v-show="!orderDetails[order.id]" class="order-card-copy">
+        <div class="order-card-overview" @click.self="collapseDetailsFromBlank(order.id)">
+          <OrderCartridges :games="order.games" :order="orderDetails[order.id]" @blank-click="collapseDetailsFromBlank(order.id)" />
+          <div v-show="!orderDetails[order.id]" class="order-card-copy" @click.self="collapseDetailsFromBlank(order.id)">
             <h4 class="order-game-names">{{ gameNames(order) }}</h4>
             <p v-if="order.status === OrderStatus.PENDING_SHIPMENT" class="order-next-step">付款成功，等待商家发货</p>
             <p v-else-if="order.status === OrderStatus.SHIPPED" class="order-next-step">卡带已寄出，收到后请确认收货</p>
@@ -176,7 +169,7 @@ function collapseDetailsFromBlank(event: MouseEvent) {
             </div>
           </div>
         </div>
-        <div class="order-actions-row">
+        <div class="order-actions-row" @click.self="collapseDetailsFromBlank(order.id)">
           <ElButton
             class="order-detail-toggle"
             :aria-expanded="Boolean(orderDetails[order.id])"
@@ -256,7 +249,7 @@ function collapseDetailsFromBlank(event: MouseEvent) {
         </div>
         </div>
         <ElCollapseTransition>
-          <div v-if="orderDetails[order.id]" class="order-expanded-details">
+          <div v-if="orderDetails[order.id]" class="order-expanded-details" @click.self="collapseDetailsFromBlank(order.id)">
             <OrderDetails :id="`order-details-${order.id}`" :order="orderDetails[order.id]!" />
           </div>
         </ElCollapseTransition>
