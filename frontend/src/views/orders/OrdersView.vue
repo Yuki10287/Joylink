@@ -153,7 +153,9 @@ function collapseDetailsFromBlank(orderId?: string) {
           </div>
         </div>
         <div class="order-card-overview" @click.self="collapseDetailsFromBlank(order.id)">
-          <OrderCartridges :games="order.games" :order="orderDetails[order.id]" @blank-click="collapseDetailsFromBlank(order.id)" />
+          <OrderCartridges :games="order.games" :order="orderDetails[order.id]"
+            :disabled="orderDetailLoading !== null || actionBusy" :controls-id="`order-details-${order.id}`"
+            @expand="toggleOrderDetails(order)" @blank-click="collapseDetailsFromBlank(order.id)" />
           <div v-show="!orderDetails[order.id]" class="order-card-copy" @click.self="collapseDetailsFromBlank(order.id)">
             <h4 class="order-game-names">{{ gameNames(order) }}</h4>
             <p v-if="order.status === OrderStatus.PENDING_SHIPMENT" class="order-next-step">付款成功，等待商家发货</p>

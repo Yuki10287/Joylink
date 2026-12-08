@@ -130,7 +130,10 @@ it('展开全部卡带按编号关联封面和快照，保留原卡带节点，�
   expect(wrapper.find('.order-cartridge-info').exists()).toBe(false)
 })
 
-it('通过详情按钮读取订单，等待时不提前展开，失败后保留总览并可重试', async () => {
+it.each([
+  ['堆叠卡带', '.order-cartridge-expand'],
+  ['详情按钮', '.order-detail-toggle'],
+])('通过%s读取订单，等待时不提前展开或重复请求，失败后可重试', async (_, triggerSelector) => {
   const detail = multipleCartridges(), pending = deferred<Order>()
   let reads = 0
   http.defaults.adapter = async config => {
@@ -145,22 +148,31 @@ it('通过详情按钮读取订单，等待时不提前展开，失败后保留�
     return response(config, [])
   }
   await start('/account')
-  await wrapper!.get('.order-cartridge').trigger('click'); await flushPromises()
-  expect(reads).toBe(0)
-  await wrapper!.get('.order-detail-toggle').trigger('click'); await flushPromises()
+  expect(wrapper!.get('.order-cartridge-expand').attributes('aria-label')).toBe('展开本订单的 5 款卡带')
+  expect(wrapper!.get('.order-cartridge-expand').attributes('aria-controls')).toBe('order-details-101')
+  await wrapper!.get(triggerSelector).trigger('click'); await flushPromises()
+  expect(reads).toBe(1)
   expect(wrapper!.findAll('.order-cartridge')).toHaveLength(3)
   expect(wrapper!.get('.order-detail-toggle').attributes('aria-expanded')).toBe('false')
-  await wrapper!.get('.order-detail-toggle').trigger('click')
+  expect(wrapper!.get('.order-cartridge-expand').attributes('disabled')).toBeUndefined()
+  await wrapper!.get(triggerSelector).trigger('click'); await flushPromises()
   expect(wrapper!.get('.order-detail-toggle').text()).toBe('读取中…')
   expect(wrapper!.get('.order-detail-toggle').attributes('disabled')).toBeDefined()
+  expect(wrapper!.get('.order-cartridge-expand').attributes('disabled')).toBeDefined()
+  expect(wrapper!.findAll('.order-cartridge')).toHaveLength(3)
+  await wrapper!.get('.order-cartridge-expand').trigger('click')
+  await wrapper!.get('.order-detail-toggle').trigger('click'); await flushPromises()
+  expect(reads).toBe(2)
   pending.resolve(detail); await flushPromises()
   expect(reads).toBe(2)
   expect(wrapper!.findAll('.order-cartridge')).toHaveLength(5)
+  expect(wrapper!.find('.order-cartridge-expand').exists()).toBe(false)
   expect(wrapper!.get('.order-fee-total').text()).toContain('¥51.50')
   expect(wrapper!.get('.order-details .order-records').attributes('open')).toBeUndefined()
   await wrapper!.get('.order-detail-toggle').trigger('click'); await flushPromises()
   expect(wrapper!.get('.order-detail-toggle').attributes('aria-expanded')).toBe('false')
   expect(wrapper!.findAll('.order-cartridge')).toHaveLength(3)
+  expect(wrapper!.get('.order-cartridge-expand').attributes('disabled')).toBeUndefined()
 })
 
 it('减少动态效果时直接展开，缺失封面仍展示快照与费用', async () => {
@@ -175,7 +187,7 @@ it('减少动态效果时直接展开，缺失封面仍展示快照与费用', a
   expect(wrapper.find('button.order-cartridge').exists()).toBe(false)
 })
 
-it('卡带不再打开图片，点击空白收起详情，查看信息与选中文字不误触', async () => {
+it('堆叠卡带可展开，展开后点击封面不收起也不放大，空白可收起且选中文字不误触', async () => {
   const detail = multipleCartridges()
   http.defaults.adapter = async config => {
     if (config.url === '/api/account') return response(config, customer)
@@ -185,7 +197,7 @@ it('卡带不再打开图片，点击空白收起详情，查看信息与选中�
     return response(config, [])
   }
   await start('/account')
-  await wrapper!.get('.order-detail-toggle').trigger('click'); await flushPromises()
+  await wrapper!.get('.order-cartridge-expand').trigger('click'); await flushPromises()
   const toggle = wrapper!.get('.order-detail-toggle')
   for (const selector of ['.order-cartridge', '.order-cartridge .cover-frame', '.order-cartridge-info h4', '.order-fee-total dd', '.order-details summary', '.order-card-actions']) {
     await wrapper!.get(selector).trigger('click'); await flushPromises()
