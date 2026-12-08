@@ -1,6 +1,6 @@
 # 开发、联调与服务器部署
 
-**版本：** 1.14 · **更新日期：** 2026-12-08
+**版本：** 1.15 · **更新日期：** 2026-12-08
 
 本说明提供本机调试、容器联调和 Linux 服务器部署步骤。需要 Docker Engine 与 Docker Compose v2；本机使用 WSL 工具链，开发另需 Java 17 和 Node.js 24。
 
@@ -46,7 +46,7 @@ docker compose ps
 
 管理员创建后清空 `.env` 中的三项初始化配置。后续更新镜像执行 `docker compose pull && docker compose up -d --wait`；停止服务执行 `docker compose down`，数据库卷与封面目录保留。首次部署前需有一次成功的 CI 镜像发布。
 
-[`prod/joylink.conf`](prod/joylink.conf) 是完整的宿主机 Nginx 站点配置，域名为 `joylink.trueisdui.online`，包含 HTTP 到 HTTPS 的跳转和 Let's Encrypt 验证目录。确认其中证书路径有效后，将其放入宿主机 Nginx 的站点配置目录（例如主配置在 `http` 块内加载的 `/etc/nginx/conf.d/joylink.conf`），同一站点只保留一份配置。
+[`prod/joylink.conf`](prod/joylink.conf) 是完整的宿主机 Nginx 站点配置，域名为 `joylink.yuliland.me`，包含 HTTP 到 HTTPS 的跳转和 Let's Encrypt 验证目录。确认其中证书路径有效后，将其放入宿主机 Nginx 的站点配置目录（例如主配置在 `http` 块内加载的 `/etc/nginx/conf.d/joylink.conf`），同一站点只保留一份配置。
 
 执行 `sudo nginx -t && sudo systemctl reload nginx` 检查并加载。该配置将页面和 `/api/` 请求分别转发到上述本机端口，并禁止外部访问 `/api/actuator`。生产 Compose 已启用 Secure Cookie，浏览器通过 HTTPS 访问。
 
