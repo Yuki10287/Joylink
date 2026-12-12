@@ -1,46 +1,119 @@
-# JoyLink｜Switch 卡带租赁平台
+# JoyLink · Switch 卡带租赁平台
 
-**版本：** 1.8 · **更新日期：** 2026-12-07
+[**在线体验**](https://joylink.yuliland.me/#/) · [卡带库](https://joylink.yuliland.me/#/catalog) · [系统架构](#系统架构) · [快速启动](#快速启动) · [项目文档](#项目文档)
 
-JoyLink 是单店运营的 Switch 卡带租赁平台，提供游戏查询、在线租赁、订单履约和运营管理功能。Web 顾客端与管理端共用一个 Vue 工程，后端采用 Spring Boot 模块化单体，业务数据保存在 MySQL。
+JoyLink 是一个 Switch 实体卡带租赁网站。玩家可以一次租多款游戏，租期自选 **3～30 天**，从确认收货时算起。店主在后台管理卡带和库存，处理发货与归还。
 
-## 业务范围
+[![JoyLink 首页，右侧是一台可以操作的虚拟 Switch](docs/images/readme/home.jpg)](https://joylink.yuliland.me/#/)
 
-顾客可以浏览卡带、维护资料和地址、管理租赁车、下单及处理本人订单。管理员负责目录与库存、订单履约、发货邮件、客户资料维护及运营查询；可在客户详情查看真实租赁订单和上线后积累的浏览记录。支付与退款均为模拟操作。
+**试试首页的手柄。** 拖动左摇杆挑选游戏，按 `A` 查看资料，再按一次进入租赁详情。在资料页按 `B` 可以回到卡带菜单。
 
-浏览与查询 → 租赁车 → 建单并预扣库存 → 模拟支付 → 发货及邮件通知 → 确认收货 → 整单归还 → 管理员确认完成。
+## 界面预览
 
-## 规格与设计
+访客可以直接浏览卡带库。登录后，顾客可以管理租赁车、收货地址和历史订单。店主还可以在后台维护游戏分类和客户资料，查询操作日志。
 
-- [需求基线](docs/requirements.md)：项目目标、范围和核心规则。
-- [SRS](docs/requirements/srs.md)：正式业务行为。
-- [验收场景](docs/requirements/acceptance.md)：具体场景与预期结果。
-- [系统架构](docs/design/system-architecture.md)：技术选择、模块职责、依赖和部署边界。
-- [文档导航](docs/README.md)：详细设计、界面约定和历史资料。
+| 顾客端 | 管理端 |
+| :---: | :---: |
+| [![卡带库，可按语言、同机人数和库存筛选游戏](docs/images/readme/catalog.jpg)](docs/images/readme/catalog.jpg) **卡带库** · 按语言、同机人数和库存挑选游戏 | [![运营统计，展示订单总数、模拟租金收入和各游戏租赁次数](docs/images/readme/statistics.jpg)](docs/images/readme/statistics.jpg) **运营统计** · 查看租金收入和各款游戏的租赁次数 |
+| [![路易吉洋馆 3 的游戏简介、日租金、押金和库存](docs/images/readme/detail.jpg)](docs/images/readme/detail.jpg) **卡带详情** · 查看玩法、日租金、押金和余量 | [![订单与发货，按订单状态筛选和处理租赁订单](docs/images/readme/orders.jpg)](docs/images/readme/orders.jpg) **订单与发货** · 按状态筛选订单，处理发货和验收 |
 
-## 开发与运行
+## 租赁流程
 
-| 文档 | 内容 |
-| --- | --- |
-| [部署说明](deploy/README.md) | 本机配置、Docker 环境、启动与停止、持久化目录。 |
-| [后端说明](backend/README.md) | 代码组织、接口文档、管理员初始化与测试命令。 |
-| [前端说明](frontend/README.md) | 页面入口、工程组织、开发与构建。 |
-| [数据库说明](deploy/mysql/README.md) | 建表、演示数据导入及开发库重建。 |
+待支付 → 待发货 → 已发货 → 租赁中 → 归还中 → 已完成
+
+1. **选卡下单**　将游戏加入租赁车，为整单选择租期和收货地址。同一款游戏每单限租一张，提交订单成功后才占用库存。
+2. **付款发货**　顾客在 5 分钟内完成模拟支付。超时未付的订单自动取消并释放库存。店主填入物流单号并确认发货后，系统向顾客发送邮件。
+3. **收货起租**　顾客确认收货时开始计算租期。发货满 72 小时仍未手动确认，系统自动确认收货。
+4. **寄回验收**　顾客整单寄回卡带并填写归还单号。店主确认收齐后，系统在同一事务中完成订单、释放库存并模拟退还押金。
+
+> **为什么订单 #8 的金额是 229.20 元，店铺只计入 3.60 元租金？**
+>
+> 上图中《路易吉洋馆 3》的日租金是 1.20 元，租 3 天共 3.60 元。下单时还要支付 225.60 元押金，合计 229.20 元。店主验收后，系统将押金全额退还给顾客。
+
+## 系统架构
+
+![浏览器通过 Nginx 访问 Vue 页面和 Spring Boot 接口，后端连接 MySQL、封面目录及邮件服务](docs/images/readme/architecture.svg)
+
+### 技术栈
+
+- **前端**　Vue 3、TypeScript、Vite、Vue Router、Pinia、Element Plus 和 Axios。顾客端和管理端共用一个工程，各自使用独立的布局和路由。
+- **后端**　Java 17、Spring Boot 3、Spring Security 和 MyBatis-Plus。账户、目录、订单、通知和运营五个模块打包为一个应用，服务端通过 Session 识别用户并校验权限。
+- **数据与部署**　业务数据存入 MySQL 8.0，游戏封面保存在宿主机。Docker Compose 管理前后端容器，Nginx 将同一域名下的页面请求和 `/api/` 请求分别转发给两端。
+
+### 订单处理
+
+- **库存竞争**　两位顾客同时租最后一张卡带时，只有一人能成功。服务端在[同一条 SQL](backend/src/main/java/com/joylink/catalog/mapper/GameMapper.java) 中检查余量并占用库存。若一单中有任何一款缺货，整单回滚。
+- **重复提交**　[结算页](frontend/src/views/cart/CheckoutPanel.vue)为每次确认生成唯一标识，[订单服务](backend/src/main/java/com/joylink/order/service/impl/DefaultOrderService.java)用它识别重复请求。即使连续点击两次下单，同一次结算也只生成一笔订单、占用一次库存。
+- **发货邮件**　发货事务提交后，系统调用[邮件服务](backend/src/main/java/com/joylink/notification/service/impl/DefaultShipmentNoticeService.java)发送通知。若发送失败，店主可以单独重发邮件。
+
+## 代码导览
+
+| 目录 | 主要职责 | 源码入口 |
+| --- | --- | --- |
+| [`frontend/`](frontend/README.md) | 页面交互、路由与接口请求 | [首页手柄](frontend/src/views/home/HomeShowcase.vue) · [卡带筛选](frontend/src/views/catalog/useCatalog.ts) · [请求封装](frontend/src/api/http.ts) |
+| [`backend/`](backend/README.md) | 租赁业务、库存控制与发货通知 | [库存服务](backend/src/main/java/com/joylink/catalog/service/impl/DefaultInventoryService.java) · [订单定时任务](backend/src/main/java/com/joylink/order/OrderDeadlineTask.java) · [发货邮件](backend/src/main/java/com/joylink/notification/service/impl/DefaultShipmentNoticeService.java) |
+| [`deploy/`](deploy/README.md) | 数据库初始化、本地联调与线上部署 | [建表脚本](deploy/mysql/schema.sql) · [本地 Compose](deploy/test/docker-compose.yml) · [线上 Nginx](deploy/prod/joylink.conf) |
+| [`docs/`](docs/README.md) | 需求、设计、验收与接口文档 | [文档导航](docs/README.md) · [OpenAPI 契约](docs/generated/openapi.yaml) |
+
+## 快速启动
+
+在 Linux 或 WSL 中准备好 Git、Docker 和 Docker Compose v2，确认本机端口 `80` 和 `3307` 可用。
+
+### 1. 获取代码
+
+```bash
+git clone https://github.com/Yuki10287/Joylink.git
+cd Joylink/deploy/test
+cp .env.example .env
+```
+
+### 2. 配置本地环境
+
+编辑 `deploy/test/.env`，各项配置可对照[示例文件](deploy/test/.env.example)。
+
+- 给 `MYSQL_ROOT_PASSWORD` 和 `MYSQL_PASSWORD` 设置两个不同的密码。
+- 将 `JOYLINK_UID` 和 `JOYLINK_GID` 设为 `../covers` 目录所有者的用户 ID 和组 ID。可运行 `stat -c '%u %g' ../covers` 查看。
+- 如需体验管理端，首次启动前填写 `JOYLINK_ADMIN_USERNAME`、`JOYLINK_ADMIN_PASSWORD` 和 `JOYLINK_ADMIN_EMAIL`。创建管理员后清空这三项。发货邮件可按[邮件接入说明](docs/integrations/mail-api.md)单独配置。
+
+### 3. 启动并导入游戏
+
+继续在 `deploy/test` 下执行。新数据库首次启动时会自动建表，最后一条命令导入 91 款演示游戏。
+
+```bash
+docker compose config --quiet
+docker compose up -d --build --wait
+docker compose exec -T mysql sh -c \
+  'MYSQL_PWD="$MYSQL_PASSWORD" mysql -u"$MYSQL_USER" "$MYSQL_DATABASE"' \
+  < ../mysql/catalog-demo.sql
+```
+
+打开[本地卡带库](http://localhost/#/catalog)即可浏览在架游戏。注册顾客账号并添加收货地址后可以下单。使用管理员账号[登录](http://localhost/#/login)可以处理订单。接口调试入口为 [Swagger UI](http://localhost/api/swagger-ui/index.html)。
+
+使用 `docker compose down` 停止服务并保留数据库卷。需要分别运行前后端时，参阅[本机调试说明](deploy/README.md#本机调试环境)。
+
+<a name="持续集成"></a>
 
 ## 持续集成与部署
 
-[GitHub Actions 工作流](.github/workflows/CICD.yml) 在推送和 PR 创建或更新时检测变更范围，按需运行以下检查：
+[GitHub Actions](.github/workflows/CICD.yml) 按变更范围运行检查。前端使用 Node.js 24，后端使用 Java 17、Docker 和 OpenSSL。
 
-| 检查名称 | 内容 |
-| --- | --- |
-| `Backend tests and package` | Java 17；执行 `bash backend/test-mysql.sh`，使用 Maven Wrapper 和一次性 MySQL 8.0 运行后端测试并打包。 |
-| `Frontend tests and build` | Node.js 24；执行 `npm ci`、Vitest 测试和 `npm run build`（已包含 TypeScript 检查）。 |
+| 检查 | 本地执行方式 | 验证内容 |
+| --- | --- | --- |
+| 前端 | 在 `frontend/` 依次执行 `npm ci`、`npm test`、`npm run build` | Vitest 测试、TypeScript 类型检查和生产构建 |
+| 后端 | 在仓库根目录执行 `bash backend/test-mysql.sh` | 在临时 MySQL 8.0 实例上验证建表、业务事务与[库存并发](backend/src/test/java/com/joylink/order/InventoryConsistencyIntegrationTests.java)，并打包应用 |
 
-`frontend/` 下的非 Markdown 文件触发前端检查；`backend/` 下的非 Markdown 文件及 `deploy/mysql/**/*.sql`（包含索引增量）、`deploy/dev/*.sql` 触发后端检查；修改工作流本身时检查两端。纯文档改动只执行变更检测。
+前后端代码变更各自触发对应检查，数据库脚本变更触发后端检查。修改工作流会检查两端，纯文档改动只检测变更范围。
 
-推送到 `main` 且本次触发的检查全部通过后，使用现有 Dockerfile 构建并发布受影响组件的镜像；PR 和其他分支只执行检查。镜像地址如下，仓库所有者名称转换为小写：
+推送到 `main` 且相关检查通过后，工作流将有变更的组件镜像发布到 GitHub Container Registry，再通过 SSH 在服务器上更新对应容器并等待健康检查通过。拉取请求和其他分支只执行检查。
 
-- `ghcr.io/<仓库所有者>/joylink-backend:latest`
-- `ghcr.io/<仓库所有者>/joylink-frontend:latest`
+## 项目文档
 
-发布使用 GitHub 自动提供的 `GITHUB_TOKEN`。镜像发布成功后，工作流通过 SSH 进入服务器的 `~/joylink`，仅拉取并更新本次发布的前端或后端容器，等待健康检查通过。SSH Secrets 和服务器准备步骤见[自动部署配置](deploy/README.md#自动部署cd)。结果查看 Actions 日志；通过检查不代表完成全部业务验收。
+- **业务规则**　[需求基线](docs/requirements.md) · [需求规格](docs/requirements/srs.md) · [验收场景](docs/requirements/acceptance.md)
+- **系统设计**　[架构设计](docs/design/system-architecture.md) · [数据库与事务](docs/design/database-transactions.md) · [界面设计](DESIGN.md)
+- **运行维护**　[数据库初始化](deploy/mysql/README.md) · [服务器部署](deploy/README.md#服务器部署) · [完整文档索引](docs/README.md)
+
+---
+
+**作者**　马嘉欣　·　**学号**　202430451263
+
+README 1.9 · 更新于 2026-12-12
